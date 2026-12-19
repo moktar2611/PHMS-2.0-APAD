@@ -1,0 +1,126 @@
+@page "/perancang/hentian"
+@using System.Text.Json
+@inject PmhsApiClient Api
+
+<PageTitle>@T("Papan ketibaan hentian") · PMHS 2.0</PageTitle>
+
+<div class="jp" data-langsung-selang="30">
+    <JpBar Bahasa="@Bahasa" Tajuk="@T("Papan ketibaan hentian")" Semasa="hentian" />
+
+    <div class="jp-grid">
+        <section class="panel jp-carian">
+            <form method="get" action="/perancang/hentian" class="borang">
+                <input type="hidden" name="bahasa" value="@Bahasa" />
+                <label>@T("Cari hentian")
+                    <input name="carian" placeholder="@T("Taip nama hentian, terminal atau tempat")" autocomplete="off" data-cari="hentian"
+                           data-pautan="/perancang/hentian?@(TeksJp.Inggeris(Bahasa) ? "bahasa=en&" : "")kod=" />
+                </label>
+            </form>
+            <div class="jp-cip">
+                @foreach (var h in utama)
+                {
+                    <a class="cip @(string.Equals(h.Kod, Kod, StringComparison.OrdinalIgnoreCase) ? "aktif" : "")" href="@Pautan(h.Kod)">@h.Nama</a>
+                }
+            </div>
+            <button type="button" class="sekunder kecil" data-berdekatan="@(TeksJp.Inggeris(Bahasa) ? "bahasa=en&" : "")">⌖ @T("Hentian berdekatan")</button>
+            @if (berdekatan.Count > 0)
+            {
+                <h2>@T("Hentian berdekatan")</h2>
+                <ul class="jp-senarai">
+                    @foreach (var h in berdekatan)
+                    {
+                        <li><a href="@Pautan(h.Kod)">@h.Nama</a> <span class="kecil">@TeksJp.Jarak(h.JarakM)</span> @if (h.MesraOku) { <span title="@T("Kebolehcapaian OKU tersedia")">♿</span> }</li>
+                    }
+                </ul>
+            }
+            <p class="jp-jam-digital" data-langsung="jam">@TeksJp.Jam(DateTimeOffset.UtcNow)</p>
+        </section>
+
+        <section class="jp-hasil">
+            @if (Kod is not null && papan is null)
+            {
+                <p class="notis">@T("Hentian tidak dijumpai.")</p>
+            }
+            @if (papan is not null)
+            {
+                <div class="panel" data-langsung="papan">
+                    <div class="tajuk">
+                        <h2>@papan.Nama <span class="kecil">(@papan.Kod)</span></h2>
+                        @if (papan.MesraOku) { <span class="status baik">♿ @T("Kebolehcapaian OKU tersedia")</span> }
+                    </div>
+                    @foreach (var n in papan.Notis)
+                    {
+                        <p class="notis penting"><strong>@n.NamaJenis:</strong> @(TeksJp.Inggeris(Bahasa) && n.TajukEn is { Length: > 0 } te ? te : n.Tajuk). @(TeksJp.Inggeris(Bahasa) && n.IsiEn is { Length: > 0 } ie ? ie : n.Isi)</p>
+                    }
+                    @if (papan.Ketibaan.Count == 0)
+                    {
+                        <p>@T("Tiada bas dijadualkan dalam tempoh terdekat.")</p>
+                    }
+                    else
+                    {
+                        <table class="jp-papan" data-testid="papan-ketibaan">
+                            <thead><tr><th>@T("Laluan")</th><th>@T("Destinasi")</th><th>@T("Jadual")</th><th>@T("Jangkaan")</th><th>@T("Bas")</th></tr></thead>
+                            <tbody>
+                                @foreach (var k in papan.Ketibaan)
+                                {
+                                    <tr>
+                                        <td><span class="cip-bas">@k.KodLaluan</span></td>
+                                        <td><a href="@($"/perancang/perjalanan/{k.PerjalananId}{(TeksJp.Inggeris(Bahasa) ? "?bahasa=en" : "")}")">@k.Destinasi</a></td>
+                                        <td>@TeksJp.Jam(k.Jadual)</td>
+                                        <td>
+                                            <strong>@TeksJp.Jam(k.Jangkaan)</strong>
+                                            @if (k.Status == "LEWAT") { <span class="status amaran">@T("Lewat") @k.LewatMinit @T("minit")</span> }
+                                            else if (k.Langsung) { <span class="status baik">@T("Tepat masa")</span> }
+                                            else { <span class="status">@T("Dijadualkan")</span> }
+                                            @if (k.Langsung) { <span class="kecil">● @T("Langsung")</span> }
+                                        </td>
+                                        <td>@(k.NoPendaftaran ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    <p class="kecil">@T("Dikemas kini") @TeksJp.Jam(papan.Masa)</p>
+                </div>
+            }
+            <div class="peta jp-peta" data-geojson="@geojson"></div>
+        </section>
+    </div>
+</div>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/peta-bas.js"]"></script>
+<script src="@Assets["js/jp.js"]"></script>
+<script src="@Assets["js/langsung.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery] public string? Bahasa { get; set; }
+    [SupplyParameterFromQuery] public string? Kod { get; set; }
+    [SupplyParameterFromQuery] public double? Lat { get; set; }
+    [SupplyParameterFromQuery] public double? Lon { get; set; }
+
+    private string T(string bm) => TeksJp.T(Bahasa, bm);
+    private string Pautan(string kod) => $"/perancang/hentian?{(TeksJp.Inggeris(Bahasa) ? "bahasa=en&" : "")}kod={Uri.EscapeDataString(kod)}";
+
+    private IReadOnlyList<HentianBerdekatan> utama = [];
+    private IReadOnlyList<HentianBerdekatan> berdekatan = [];
+    private PapanKetibaan? papan;
+    private string geojson = """{"type":"FeatureCollection","features":[]}""";
+
+    protected override async Task OnInitializedAsync()
+    {
+        utama = await Api.HentianUtamaAsync();
+        if (Lat is { } la && Lon is { } lo) berdekatan = await Api.HentianBerdekatanAsync(la, lo);
+        var kod = Kod ?? (berdekatan.Count > 0 ? berdekatan[0].Kod : utama.FirstOrDefault()?.Kod);
+        if (kod is not null) papan = await Api.PapanKetibaanAsync(kod);
+        var f = new List<object>();
+        if (papan is not null)
+            f.Add(new { type = "Feature", properties = new { kelas = "terminal", nama = papan.Nama }, geometry = new { type = "Point", coordinates = new[] { papan.Longitud, papan.Latitud } } });
+        foreach (var h in berdekatan.Where(h => h.Kod != papan?.Kod))
+            f.Add(new { type = "Feature", properties = new { kelas = "hentian", nama = h.Nama }, geometry = new { type = "Point", coordinates = new[] { h.Longitud, h.Latitud } } });
+        if (Lat is { } a && Lon is { } b)
+            f.Add(new { type = "Feature", properties = new { kelas = "asal", nama = T("Lokasi semasa saya") }, geometry = new { type = "Point", coordinates = new[] { b, a } } });
+        geojson = JsonSerializer.Serialize(new { type = "FeatureCollection", features = f });
+    }
+}

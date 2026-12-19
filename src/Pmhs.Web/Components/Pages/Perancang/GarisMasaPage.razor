@@ -1,0 +1,72 @@
+@page "/perancang/perjalanan/{Id:long}"
+@using System.Text.Json
+@inject PmhsApiClient Api
+
+<PageTitle>@T("Garis masa") · PMHS 2.0</PageTitle>
+
+<div class="jp" data-langsung-selang="30">
+    <JpBar Bahasa="@Bahasa" Tajuk="@T("Garis masa")" Semasa="" />
+    @if (g is null)
+    {
+        <p class="notis">@T("Perjalanan tidak dijumpai atau sudah tamat.")</p>
+    }
+    else
+    {
+        <div class="jp-grid">
+            <section class="panel" data-langsung="garis">
+                <h2><span class="cip-bas">@g.KodLaluan</span> @g.NamaLaluan</h2>
+                <p>
+                    @if (g.Status == "BERJALAN") { <span class="status baik">● @T("Langsung")</span> } else { <span class="status">@T("Dijadualkan")</span> }
+                    @if (g.LewatMinit >= 2) { <span class="status amaran">@T("Lewat") @g.LewatMinit @T("minit")</span> }
+                    @if (g.NoPendaftaran is not null) { <span class="kecil">@T("Bas") @g.NoPendaftaran</span> }
+                    @if (g.MasaKedudukan is { } mk) { <span class="kecil">· @T("Kedudukan terkini") @TeksJp.Jam(mk)</span> }
+                </p>
+                <ol class="jp-garis" data-testid="garis-masa">
+                    @foreach (var h in g.Hentian)
+                    {
+                        <li class="@(h.Sebenar is not null ? "lalu" : "")">
+                            <span class="jp-jam">@TeksJp.Jam(h.Sebenar ?? h.Jangkaan)</span>
+                            <div>
+                                <strong>@h.Nama</strong>
+                                <span class="kecil">@T("Jadual") @TeksJp.Jam(h.Rancang)@(h.Sebenar is not null ? $" · {T("Sebenar")}" : "")</span>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                <a href="javascript:history.back()" class="kecil">← @T("Kembali")</a>
+            </section>
+            <section><div class="peta jp-peta" data-geojson="@geojson"></div></section>
+        </div>
+    }
+</div>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/peta-bas.js"]"></script>
+<script src="@Assets["js/jp.js"]"></script>
+<script src="@Assets["js/langsung.js"]"></script>
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [SupplyParameterFromQuery] public string? Bahasa { get; set; }
+
+    private string T(string bm) => TeksJp.T(Bahasa, bm);
+    private GarisMasaPerjalanan? g;
+    private string geojson = """{"type":"FeatureCollection","features":[]}""";
+
+    protected override async Task OnInitializedAsync()
+    {
+        g = await Api.GarisMasaAsync(Id);
+        if (g is null) return;
+        var f = new List<object>
+        {
+            new { type = "Feature", properties = new { kelas = "laluan", nama = g.KodLaluan },
+                  geometry = g.BentukGeoJson is { } b ? JsonSerializer.Deserialize<JsonElement>(b) : (object)new { type = "LineString", coordinates = g.Hentian.Select(h => new[] { h.Longitud, h.Latitud }) } },
+        };
+        foreach (var h in g.Hentian)
+            f.Add(new { type = "Feature", properties = new { kelas = h.Sebenar is not null ? "dilawati" : "hentian", nama = h.Nama, info = TeksJp.Jam(h.Sebenar ?? h.Jangkaan) }, geometry = new { type = "Point", coordinates = new[] { h.Longitud, h.Latitud } } });
+        if (g.Latitud is { } la && g.Longitud is { } lo)
+            f.Add(new { type = "Feature", properties = new { kelas = "kenderaan", nama = g.NoPendaftaran ?? "" }, geometry = new { type = "Point", coordinates = new[] { lo, la } } });
+        geojson = JsonSerializer.Serialize(new { type = "FeatureCollection", features = f });
+    }
+}

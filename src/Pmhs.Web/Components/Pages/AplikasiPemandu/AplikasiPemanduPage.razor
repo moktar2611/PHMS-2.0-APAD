@@ -1,0 +1,277 @@
+@page "/aplikasi-pemandu"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Aplikasi pemandu · PMHS 2.0</PageTitle>
+
+<h1>Aplikasi mudah alih pemandu</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<nav class="tab" aria-label="Bahagian aplikasi pemandu">
+    @foreach (var (kod, nama) in Tab)
+    {
+        <a href="/aplikasi-pemandu?tab=@kod" class="@(Semasa == kod ? "aktif" : "")">@nama
+            @if (kod == "sos" && sosBaru > 0) { <span class="lencana merah">@sosBaru</span> }
+            @if (kod == "mesej" && mesejBaru > 0) { <span class="lencana">@mesejBaru</span> }
+        </a>
+    }
+</nav>
+
+<div data-langsung-selang="30">
+@switch (Semasa)
+{
+    case "kesediaan":
+        <section class="panel" data-langsung="kesediaan">
+            <div class="tajuk">
+                <h2>Kesediaan pemandu @Label.Tarikh(Hari)</h2>
+                <form method="get" class="penapis" data-enhance="false">
+                    <input type="hidden" name="tab" value="kesediaan" />
+                    <label>Tarikh <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <button type="submit">Tapis</button>
+                </form>
+            </div>
+            <p class="bantuan">Senarai semak harian kenderaan dan pemandu dengan tandatangan digital, dihantar melalui aplikasi sebelum memulakan perkhidmatan
+                (proposal 8.5). Item senarai semak diurus dalam <a href="/pentadbiran/senarai-kod">Senarai kod</a>.</p>
+            <div class="kad-kpi">
+                <div class="kad "><span>Pemandu aktif</span><span class="nilai">@(kesediaan.Count.ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad bergerak"><span>Lengkap &amp; lulus</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == true && k.Pemandu == true).ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad amaran"><span>Ada item tidak lulus</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == false || k.Pemandu == false).ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad tiada"><span>Belum dihantar</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan is null || k.Pemandu is null).ToString(CultureInfo.InvariantCulture))</span></div>
+            </div>
+            <table data-testid="senarai-kesediaan">
+                <thead><tr><th>Pemandu</th><th>Syarikat</th><th>Kenderaan ditugaskan</th><th>Semakan kenderaan</th><th>Semakan pemandu</th><th>Terakhir</th></tr></thead>
+                <tbody>
+                    @foreach (var k in kesediaan)
+                    {
+                        <tr>
+                            <td>@k.Nama</td>
+                            <td>@k.SyarikatId</td>
+                            <td>@(k.NoPendaftaran ?? "-")</td>
+                            <td>@Status(k.Kenderaan)</td>
+                            <td>@Status(k.Pemandu)</td>
+                            <td>@(k.MasaTerakhir is { } m ? Label.Masa(m) : "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        break;
+
+    case "semakan":
+        <section class="panel" data-langsung="semakan">
+            <div class="tajuk">
+                <h2>Senarai semak harian @Label.Tarikh(Hari) (@semakan.Count)</h2>
+                <form method="get" class="penapis" data-enhance="false">
+                    <input type="hidden" name="tab" value="semakan" />
+                    <label>Tarikh <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label class="pilihan"><input type="checkbox" name="gagal" value="true" checked="@Gagal" /> Tidak lulus sahaja</label>
+                    <button type="submit">Tapis</button>
+                </form>
+            </div>
+            <table data-testid="senarai-semakan">
+                <thead><tr><th>Masa ditandatangani</th><th>Pemandu</th><th>Jenis</th><th>Kenderaan</th><th>Keputusan</th><th>Tandatangan</th></tr></thead>
+                <tbody>
+                    @foreach (var s in semakan)
+                    {
+                        <tr>
+                            <td>@Label.Masa(s.MasaKlien)
+                                @if (s.DiterimaPada - s.MasaKlien > TimeSpan.FromMinutes(10)) { <br /><span class="kecil" title="Dihantar semasa luar talian">diterima @Label.Masa(s.DiterimaPada)</span> }
+                            </td>
+                            <td>@s.NamaPemandu<br /><span class="kecil">@s.SyarikatId</span></td>
+                            <td>@(s.Jenis == "KENDERAAN" ? "Kenderaan" : "Pemandu")</td>
+                            <td>@(s.NoPendaftaran ?? "-")</td>
+                            <td>
+                                @if (s.Lulus) { <span class="status baik">Lulus</span> }
+                                else
+                                {
+                                    <span class="status buruk">Tidak lulus</span>
+                                    <ul class="kecil">
+                                        @foreach (var i in s.Item.Where(i => !i.Ok)) { <li>@i.Nama@(i.Catatan is null ? "" : $": {i.Catatan}")</li> }
+                                    </ul>
+                                }
+                            </td>
+                            <td>
+                                <img class="tandatangan" src="/aplikasi-pemandu/data/semakan/@s.Id/tandatangan.png" alt="Tandatangan @s.NamaPemandu" loading="lazy" />
+                                <br /><span class="kecil" title="SHA-256 kandungan yang ditandatangani">#@s.CincangSha256[..12]</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        break;
+
+    case "sos":
+        <section class="panel" data-langsung="sos">
+            <div class="tajuk">
+                <h2>Butang kecemasan (SOS)</h2>
+                <a href="/aplikasi-pemandu?tab=sos@(Semua ? "" : "&semua=true")">@(Semua ? "Belum ditangani sahaja" : "Tunjuk semua")</a>
+            </div>
+            <p class="bantuan">SOS mencipta amaran kritikal pada Papan Pemuka dan membuka rakaman hentaman (accident reconstruction) bagi kenderaan yang ditugaskan.</p>
+            @if (sos.Count == 0) { <p>Tiada SOS.</p> }
+            <table data-testid="senarai-sos">
+                <thead><tr><th>Masa</th><th>Pemandu</th><th>Kenderaan</th><th>Lokasi</th><th>Catatan</th><th>Tindakan</th></tr></thead>
+                <tbody>
+                    @foreach (var s in sos)
+                    {
+                        <tr class="@(s.DitanganiPada is null ? "tahap-kritikal" : "")">
+                            <td>@Label.Masa(s.MasaKlien)</td>
+                            <td>@s.NamaPemandu<br /><span class="kecil">@s.SyarikatId</span></td>
+                            <td>@(s.NoPendaftaran ?? "Tiada kenderaan ditugaskan")
+                                @if (s.RakamanId is { } r) { <br /><a class="kecil" href="/telematik/main-semula?rakaman=@r">Rakaman #@r</a> }
+                            </td>
+                            <td class="kecil">@(s.Latitud is { } la && s.Longitud is { } lo ? $"{la.ToString("0.00000", CultureInfo.InvariantCulture)}, {lo.ToString("0.00000", CultureInfo.InvariantCulture)}" : "-")</td>
+                            <td>@s.Catatan</td>
+                            <td>
+                                @if (s.DitanganiPada is { } t)
+                                {
+                                    <span class="status baik">Ditangani</span> <span class="kecil">@s.DitanganiOleh @Label.Masa(t)</span><br />@s.Tindakan
+                                }
+                                else
+                                {
+                                    <form method="post" @formname="@($"sos-{s.Id}")" @onsubmit="() => TanganiAsync(s.Id)" data-enhance="false" class="sebaris">
+                                        <AntiforgeryToken />
+                                        <input name="tindakan" placeholder="Tindakan diambil" required minlength="3" maxlength="500" />
+                                        <button type="submit" class="kecil">Tandakan ditangani</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        break;
+
+    case "mesej":
+        <div class="dua-lajur">
+            <section class="panel" data-langsung="benang">
+                <h2>Perbualan</h2>
+                @if (benang.Count == 0) { <p>Tiada mesej.</p> }
+                <ul class="senarai-benang">
+                    @foreach (var b in benang)
+                    {
+                        <li class="@(b.PemanduId == Pemandu ? "aktif" : "")">
+                            <a href="/aplikasi-pemandu?tab=mesej&pemandu=@b.PemanduId"><strong>@b.NamaPemandu</strong></a>
+                            @if (b.BelumDibaca > 0) { <span class="lencana">@b.BelumDibaca</span> }
+                            <br /><span class="kecil">@Label.Masa(b.MasaTerakhir): @b.IsiTerakhir</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+            <section class="panel">
+                @if (perbualan is null)
+                {
+                    <p>Pilih perbualan.</p>
+                }
+                else
+                {
+                    <h2>@perbualan.Nama</h2>
+                    <div class="mesej-senarai" data-langsung="perbualan">
+                        @foreach (var m in perbualan.Mesej)
+                        {
+                            <div class="mesej @(m.Arah == "DARI_PEMANDU" ? "masuk" : "keluar")">
+                                <p>@m.Isi</p>
+                                <span class="kecil">@m.Pengirim · @Label.Masa(m.Masa)@(m.Arah == "KE_PEMANDU" && m.DibacaPada is not null ? " · dibaca" : "")</span>
+                            </div>
+                        }
+                    </div>
+                    <form method="post" @formname="balas" @onsubmit="BalasAsync" data-enhance="false" class="borang">
+                        <AntiforgeryToken />
+                        <label>Balas <textarea name="isi" rows="2" required maxlength="1000"></textarea></label>
+                        <div class="tindakan"><button type="submit">Hantar</button></div>
+                    </form>
+                }
+            </section>
+        </div>
+        break;
+
+    case "ganjaran":
+        <section class="panel">
+            <h2>Mata ganjaran pemandu: @Hari.ToString("MM/yyyy", CultureInfo.InvariantCulture)</h2>
+            <p class="bantuan">Mata diberi untuk senarai semak lengkap, hari tanpa amaran pemanduan dan perjalanan bas tepat masa. Nilai mata dan skor minimum dalam
+                <a href="/pentadbiran/parameter">Parameter sistem</a> (Aplikasi mudah alih pemandu). GUESS: APAD belum menetapkan cara penebusan mata.</p>
+            <table data-testid="senarai-ganjaran">
+                <thead><tr><th>#</th><th>Pemandu</th><th>Syarikat</th><th>Mata bulan ini</th><th>Jumlah mata</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < ganjaran.Count; i++)
+                    {
+                        var g = ganjaran[i];
+                        <tr><td>@(i + 1)</td><td>@g.Nama</td><td>@g.SyarikatId</td><td><strong>@g.MataBulan</strong></td><td>@g.MataJumlah</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        break;
+}
+</div>
+<script src="@Assets["js/langsung.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQ { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? Tarikh { get; set; }
+    [SupplyParameterFromQuery] public bool Gagal { get; set; }
+    [SupplyParameterFromQuery] public bool Semua { get; set; }
+    [SupplyParameterFromQuery] public Guid? Pemandu { get; set; }
+    [SupplyParameterFromForm(Name = "tindakan")] public string? TindakanF { get; set; }
+    [SupplyParameterFromForm(Name = "isi")] public string? IsiF { get; set; }
+
+    private static readonly (string Kod, string Nama)[] Tab =
+        [("kesediaan", "Kesediaan hari ini"), ("semakan", "Senarai semak"), ("sos", "SOS"), ("mesej", "Mesej"), ("ganjaran", "Mata ganjaran")];
+
+    private string Semasa => Tab.Any(t => t.Kod == TabQ) ? TabQ! : "kesediaan";
+    private DateOnly Hari => Tarikh ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
+
+    private IReadOnlyList<KesediaanPemandu> kesediaan = [];
+    private IReadOnlyList<SemakanSenarai> semakan = [];
+    private IReadOnlyList<SosSenarai> sos = [];
+    private IReadOnlyList<BenangMesej> benang = [];
+    private IReadOnlyList<KedudukanGanjaran> ganjaran = [];
+    private PerbualanPemandu? perbualan;
+    private IReadOnlyList<string>? ralat;
+    private int sosBaru, mesejBaru;
+
+    private static RenderFragment Status(bool? lulus) => lulus switch
+    {
+        true => @<span class="status baik">Lulus</span>,
+        false => @<span class="status buruk">Tidak lulus</span>,
+        _ => @<span class="status amaran">Belum dihantar</span>,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var sosSemua = await Api.SosAsync(false);
+        sosBaru = sosSemua.Count;
+        benang = await Api.BenangMesejAsync();
+        mesejBaru = benang.Sum(b => b.BelumDibaca);
+        switch (Semasa)
+        {
+            case "kesediaan": kesediaan = await Api.KesediaanAsync(Hari, null); break;
+            case "semakan": semakan = await Api.SemakanHarianAsync(Hari, null, Gagal); break;
+            case "sos": sos = Semua ? await Api.SosAsync(true) : sosSemua; break;
+            case "mesej":
+                if (Pemandu is { } p) perbualan = await Api.PerbualanAsync(p);
+                break;
+            case "ganjaran": ganjaran = await Api.GanjaranAsync(Hari); break;
+        }
+    }
+
+    private async Task TanganiAsync(long id)
+    {
+        var h = await Api.TanganiSosAsync(id, TindakanF ?? "");
+        if (h.Berjaya) Nav.NavigateTo("/aplikasi-pemandu?tab=sos&mesej=" + Uri.EscapeDataString("SOS ditandakan sebagai ditangani."));
+        else ralat = h.Ralat;
+    }
+
+    private async Task BalasAsync()
+    {
+        if (Pemandu is not { } p) return;
+        var h = await Api.BalasPemanduAsync(p, IsiF ?? "");
+        if (h.Berjaya) Nav.NavigateTo($"/aplikasi-pemandu?tab=mesej&pemandu={p}");
+        else ralat = h.Ralat;
+    }
+}

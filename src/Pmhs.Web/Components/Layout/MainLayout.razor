@@ -11,6 +11,7 @@
             </form>
         </Authorized>
         <NotAuthorized>
+            <a href="/perancang">Perancang perjalanan</a>
             <a href="/awam">Portal awam</a>
             <a href="log-masuk">Log masuk</a>
         </NotAuthorized>
@@ -51,6 +52,14 @@
                 <AuthorizeView Roles="@Label.UrusTeksi" Context="eh">
                     <NavLink href="/ehailing/platform">Integrasi platform</NavLink>
                 </AuthorizeView>
+                <span class="side-head">Journey Planner</span>
+                <NavLink href="/perancang" Match="NavLinkMatch.All">Perancang perjalanan</NavLink>
+                <NavLink href="/perancang/hentian">Papan ketibaan</NavLink>
+                <AuthorizeView Roles="@Label.UrusHentian" Context="jp">
+                    <NavLink href="/perancang/urus">Lokasi &amp; notis</NavLink>
+                </AuthorizeView>
+                <span class="side-head">Aplikasi mudah alih</span>
+                <NavLink href="/aplikasi-pemandu">Aplikasi pemandu</NavLink>
                 <span class="side-head">Dana ISBSF/SBST</span>
                 <NavLink href="/dana/tuntutan">Tuntutan</NavLink>
                 <NavLink href="/dana/kontrak">Kontrak</NavLink>

@@ -16,6 +16,7 @@ public static class Label
         ("pegawai-bat", "Pegawai BAT", "Pemilik teknikal; pantau semua syarikat"),
         ("pegawai-uppl", "Pegawai UPPL", "Penguatkuasaan; pantau semua syarikat"),
         (PengendaliSyarikat, "Pengendali Syarikat", "Hanya data syarikat sendiri"),
+        ("pemandu", "Pemandu (aplikasi mudah alih)", "Aplikasi pemandu sahaja; nama pengguna mesti No. KP pemandu berdaftar"),
     ];
 
     /// <summary>APAD roles that read full driver profiles (API policy LihatPemandu). GUESS: BAT included.</summary>
@@ -141,6 +142,8 @@ public static class Label
         "JARAK_TIDAK_SEPADAN" => "Jarak tidak sepadan GPS",
         "PEMANDU_TIDAK_SAH" => "Pemandu tanpa PSV sah",
         "EVP_TIDAK_SAH" => "eVP tidak sah",
+        "SEMAKAN_KENDERAAN_GAGAL" => "Senarai semak kenderaan tidak lulus",
+        "TANPA_SEMAKAN_HARIAN" => "Perjalanan tanpa senarai semak harian",
         _ => kod,
     };
 
