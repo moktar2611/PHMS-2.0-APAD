@@ -43,9 +43,13 @@ public static class BilEndpoints
     public static (DateTimeOffset? Mula, DateTimeOffset? Tamat) JulatBulan(string? bulan)
     {
         if (!DateTime.TryParseExact(bulan, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var b)) return (null, null);
+        // Npgsql only writes UTC DateTimeOffsets.
         var mula = new DateTimeOffset(b.Year, b.Month, 1, 0, 0, 0, Myt);
-        return (mula, mula.AddMonths(1));
+        return (mula.ToUniversalTime(), mula.AddMonths(1).ToUniversalTime());
     }
+
+    /// <summary>The bill's "bulan" column: first day of the month in Malaysia time.</summary>
+    private static DateTime HariBulan(DateTimeOffset mula) => mula.ToOffset(Myt).Date;
 
     // ---------- Bills ----------
 
@@ -61,7 +65,7 @@ public static class BilEndpoints
              LIMIT 1000
             """, new
         {
-            bulan = mula?.Date,
+            bulan = mula is { } m ? HariBulan(m) : (DateTime?)null,
             syarikat = string.IsNullOrWhiteSpace(syarikat) ? null : syarikat.Trim().ToUpperInvariant(),
             status = string.IsNullOrWhiteSpace(status) ? null : status,
         }, cancellationToken: ct));
@@ -84,7 +88,7 @@ public static class BilEndpoints
         if (mula is null) return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["bulan"] = ["Bulan mesti dalam format YYYY-MM."] });
         if (tamat > DateTimeOffset.UtcNow) return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["bulan"] = ["Bil hanya boleh dijana selepas bulan tersebut tamat."] });
         var oleh = JejakAudit.Pelaku(user);
-        var bulanTeks = mula.Value.ToString("yyyyMM", CultureInfo.InvariantCulture);
+        var bulanTeks = mula.Value.ToOffset(Myt).ToString("yyyyMM", CultureInfo.InvariantCulture);
         var dijana = 0;
 
         await using (var conn = await db.OpenConnectionAsync(ct))
@@ -103,7 +107,7 @@ public static class BilEndpoints
                     INSERT INTO pemandu.bil (no_bil, syarikat_id, bulan, bilangan_carian, jumlah_sen, dijana_oleh)
                     VALUES (@noBil, @SyarikatId, @bulan, @Bilangan, @Jumlah, @oleh)
                     ON CONFLICT (syarikat_id, bulan) WHERE status <> 'DIBATALKAN' DO NOTHING RETURNING id
-                    """, new { noBil, k.SyarikatId, bulan = mula.Value.Date, k.Bilangan, k.Jumlah, oleh }, tx, cancellationToken: ct));
+                    """, new { noBil, k.SyarikatId, bulan = HariBulan(mula.Value), k.Bilangan, k.Jumlah, oleh }, tx, cancellationToken: ct));
                 if (bilId is null) continue; // a bill for that month exists already; late searches roll into the next run by hand (GUESS)
                 await conn.ExecuteAsync(new CommandDefinition("""
                     UPDATE pemandu.carian SET bil_id = @bilId
@@ -119,7 +123,7 @@ public static class BilEndpoints
         var gagal = new List<string>();
         await using var c2 = await db.OpenConnectionAsync(ct);
         var belumHantar = (await c2.QueryAsync<Bil>(new CommandDefinition(PilihBil + " WHERE b.bulan = @bulan AND b.rujukan_gerbang IS NULL AND b.status = 'BELUM_DIBAYAR'",
-            new { bulan = mula.Value.Date }, cancellationToken: ct))).ToList();
+            new { bulan = HariBulan(mula.Value) }, cancellationToken: ct))).ToList();
         foreach (var b in belumHantar)
         {
             try
@@ -134,7 +138,7 @@ public static class BilEndpoints
             }
         }
         var semua = (await c2.QueryAsync<Bil>(new CommandDefinition(PilihBil + " WHERE b.bulan = @bulan ORDER BY b.syarikat_id",
-            new { bulan = mula.Value.Date }, cancellationToken: ct))).ToList();
+            new { bulan = HariBulan(mula.Value) }, cancellationToken: ct))).ToList();
         return TypedResults.Ok(new HasilJanaBil(dijana, semua, gagal));
     }
 
