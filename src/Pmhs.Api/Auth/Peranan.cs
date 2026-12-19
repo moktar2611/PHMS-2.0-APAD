@@ -22,6 +22,12 @@ public static class Peranan
     /// <summary>Machine role for e-hailing operator platforms pushing drivers, trips and positions (SF-EH). GUESS: name.</summary>
     public const string SistemEhailing = "sistem-ehailing";
 
+    /// <summary>
+    /// Driver using the PMHS driver app (SF-MOB). The Keycloak username is the driver's 12-digit IC number, which links the account to
+    /// pemandu.pemandu. GUESS: role name and login identifier; APAD to confirm.
+    /// </summary>
+    public const string Pemandu = "pemandu";
+
     /// <summary>Roles that see every company's data. Everyone else is limited to their own syarikat_id.</summary>
     public static readonly string[] CapaianSemuaSyarikat = [PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl];
 
@@ -31,7 +37,7 @@ public static class Peranan
     /// </summary>
     public static readonly IReadOnlySet<string> BolehDiurusPentadbir = new HashSet<string>(StringComparer.Ordinal)
     {
-        PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat,
+        PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat, Pemandu,
     };
 }
 
@@ -85,6 +91,9 @@ public static class Polisi
 
     /// <summary>E-hailing platform API v1 (role sistem-ehailing).</summary>
     public const string HantarEhailing = nameof(HantarEhailing);
+
+    /// <summary>Driver app API v1 (role pemandu).</summary>
+    public const string AplikasiPemandu = nameof(AplikasiPemandu);
 
     /// <summary>External API v1 for agency systems.</summary>
     public const string SistemAgensi = nameof(SistemAgensi);

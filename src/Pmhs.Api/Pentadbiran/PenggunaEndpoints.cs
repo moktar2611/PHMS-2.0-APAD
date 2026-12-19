@@ -151,6 +151,16 @@ public static partial class PenggunaEndpoints
             ralat["peranan"] = ["Peranan pengendali syarikat tidak boleh digabungkan dengan peranan pegawai APAD."];
         }
 
+        if (p.Peranan.Contains(Peranan.Pemandu) && p.Peranan.Length > 1)
+        {
+            // A driver account only ever opens the driver app; officer or operator rights on it would be a back door.
+            ralat["peranan"] = ["Peranan pemandu tidak boleh digabungkan dengan peranan lain."];
+        }
+        if (baru && p.Peranan.Contains(Peranan.Pemandu) && !NoKpSah().IsMatch(p.NamaPengguna))
+        {
+            ralat["namaPengguna"] = ["Nama pengguna akaun pemandu mesti No. KP pemandu (12 digit tanpa sempang)."];
+        }
+
         if (p.Peranan.Contains(Peranan.PengendaliSyarikat))
         {
             if (p.SyarikatId is null) ralat["syarikatId"] = ["Pengguna syarikat mesti dikaitkan dengan satu syarikat."];
@@ -165,6 +175,13 @@ public static partial class PenggunaEndpoints
     private static async Task<Dictionary<string, string[]>> SahkanAsync(PenggunaMasuk p, bool baru, NpgsqlDataSource db, CancellationToken ct)
     {
         var ralat = Sahkan(p, baru);
+        if (p.Peranan.Contains(Peranan.Pemandu) && !ralat.ContainsKey("namaPengguna"))
+        {
+            await using var c = await db.OpenConnectionAsync(ct);
+            var ada = await c.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT EXISTS (SELECT 1 FROM pemandu.pemandu WHERE no_kp = @NamaPengguna)", new { p.NamaPengguna }, cancellationToken: ct));
+            if (!ada) ralat["namaPengguna"] = [$"Tiada pemandu dengan No. KP {p.NamaPengguna} dalam Pangkalan Data Pemandu. Daftarkan pemandu dahulu."];
+        }
         if (p.SyarikatId is not null && !ralat.ContainsKey("syarikatId"))
         {
             await using var conn = await db.OpenConnectionAsync(ct);
@@ -193,6 +210,9 @@ public static partial class PenggunaEndpoints
         RandomNumberGenerator.Shuffle(c.AsSpan());
         return new string(c);
     }
+
+    [GeneratedRegex("^[0-9]{12}$")]
+    private static partial Regex NoKpSah();
 
     [GeneratedRegex("^[a-z0-9._-]{3,50}$")]
     private static partial Regex NamaPenggunaSah();

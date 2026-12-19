@@ -10,9 +10,11 @@ using Pmhs.Api.Pentadbiran;
 
 namespace Pmhs.Api.Bas;
 
-public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan);
+public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan,
+    bool MesraOku = false);
 
-public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM = 50, bool Aktif = true);
+public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM = 50, bool Aktif = true,
+    bool MesraOku = false);
 
 public sealed record LaluanRingkas(int Id, string SyarikatId, string? NamaSyarikat, string Kod, string Nama, string KategoriPermit, bool Aktif,
     int BilanganHentian, int BilanganJadual, double? JarakKm);
@@ -170,7 +172,8 @@ public static partial class BasEndpoints
     private const string PilihHentian = """
         SELECT h.id AS Id, h.kod AS Kod, h.nama AS Nama, h.jenis AS Jenis, ST_Y(h.lokasi::geometry) AS Latitud, ST_X(h.lokasi::geometry) AS Longitud,
                h.radius_m::int AS RadiusM, h.aktif AS Aktif,
-               (SELECT count(DISTINCT lh.laluan_id)::int FROM bas.laluan_hentian lh WHERE lh.hentian_id = h.id) AS BilanganLaluan
+               (SELECT count(DISTINCT lh.laluan_id)::int FROM bas.laluan_hentian lh WHERE lh.hentian_id = h.id) AS BilanganLaluan,
+               h.mesra_oku AS MesraOku
         FROM bas.hentian h
 
         """;
@@ -216,8 +219,8 @@ public static partial class BasEndpoints
             if (id is null)
             {
                 id = await conn.ExecuteScalarAsync<int>(new CommandDefinition("""
-                    INSERT INTO bas.hentian (kod, nama, jenis, lokasi, radius_m, aktif)
-                    VALUES (@Kod, @Nama, @Jenis, ST_SetSRID(ST_MakePoint(@Longitud, @Latitud), 4326)::geography, @RadiusM, @Aktif)
+                    INSERT INTO bas.hentian (kod, nama, jenis, lokasi, radius_m, aktif, mesra_oku)
+                    VALUES (@Kod, @Nama, @Jenis, ST_SetSRID(ST_MakePoint(@Longitud, @Latitud), 4326)::geography, @RadiusM, @Aktif, @MesraOku)
                     RETURNING id
                     """, h, tx, cancellationToken: ct));
                 await audit.RekodAsync(TindakanAuditBas.HentianDicipta, h.Kod, h, ct, conn, tx);
@@ -227,9 +230,9 @@ public static partial class BasEndpoints
                 var n = await conn.ExecuteAsync(new CommandDefinition("""
                     UPDATE bas.hentian SET kod = @Kod, nama = @Nama, jenis = @Jenis,
                            lokasi = ST_SetSRID(ST_MakePoint(@Longitud, @Latitud), 4326)::geography, radius_m = @RadiusM, aktif = @Aktif,
-                           dikemas_kini_pada = now()
+                           mesra_oku = @MesraOku, dikemas_kini_pada = now()
                     WHERE id = @Id
-                    """, new { h.Kod, h.Nama, h.Jenis, h.Longitud, h.Latitud, h.RadiusM, h.Aktif, Id = id }, tx, cancellationToken: ct));
+                    """, new { h.Kod, h.Nama, h.Jenis, h.Longitud, h.Latitud, h.RadiusM, h.Aktif, h.MesraOku, Id = id }, tx, cancellationToken: ct));
                 if (n == 0) return TypedResults.NotFound();
                 await audit.RekodAsync(TindakanAuditBas.HentianDikemasKini, h.Kod, h, ct, conn, tx);
             }
