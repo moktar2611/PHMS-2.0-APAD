@@ -133,8 +133,17 @@ public static partial class MaklumatAwamEndpoints
         if (r.Count > 0) return TypedResults.ValidationProblem(r);
         var param = new
         {
-            id, nama = p.Nama.Trim(), wilayah = p.Wilayah.Trim(), alamat = p.Alamat.Trim(), telefon = Kosong(p.Telefon), faks = Kosong(p.Faks),
-            waktu = Kosong(p.WaktuOperasi), p.Susunan, p.Aktif, sumber = Kosong(p.SumberUrl), oleh = JejakAudit.Pelaku(user),
+            id,
+            nama = p.Nama.Trim(),
+            wilayah = p.Wilayah.Trim(),
+            alamat = p.Alamat.Trim(),
+            telefon = Kosong(p.Telefon),
+            faks = Kosong(p.Faks),
+            waktu = Kosong(p.WaktuOperasi),
+            p.Susunan,
+            p.Aktif,
+            sumber = Kosong(p.SumberUrl),
+            oleh = JejakAudit.Pelaku(user),
         };
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
@@ -165,7 +174,14 @@ public static partial class MaklumatAwamEndpoints
         if (r.Count > 0) return TypedResults.ValidationProblem(r);
         var param = new
         {
-            id, label = t.Label.Trim(), nilai = t.Nilai.Trim(), pautan = Kosong(t.Pautan), t.DiKaki, t.Susunan, t.Aktif, sumber = Kosong(t.SumberUrl),
+            id,
+            label = t.Label.Trim(),
+            nilai = t.Nilai.Trim(),
+            pautan = Kosong(t.Pautan),
+            t.DiKaki,
+            t.Susunan,
+            t.Aktif,
+            sumber = Kosong(t.SumberUrl),
             oleh = JejakAudit.Pelaku(user),
         };
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -196,7 +212,13 @@ public static partial class MaklumatAwamEndpoints
         if (r.Count > 0) return TypedResults.ValidationProblem(r);
         var param = new
         {
-            id, kategori = s.Kategori.Trim(), soalan = s.Soalan.Trim(), jawapan = s.Jawapan.Trim(), s.Susunan, s.Aktif, sumber = Kosong(s.SumberUrl),
+            id,
+            kategori = s.Kategori.Trim(),
+            soalan = s.Soalan.Trim(),
+            jawapan = s.Jawapan.Trim(),
+            s.Susunan,
+            s.Aktif,
+            sumber = Kosong(s.SumberUrl),
             oleh = JejakAudit.Pelaku(user),
         };
         await using var conn = await db.OpenConnectionAsync(ct);

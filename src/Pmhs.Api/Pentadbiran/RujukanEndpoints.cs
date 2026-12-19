@@ -242,9 +242,14 @@ public static partial class RujukanEndpoints
     {
         var ralat = SahkanKategori(masuk);
         if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
-        var k = masuk with { Kod = NormalkanKod(masuk.Kod), Nama = masuk.Nama.Trim(), ModKod = masuk.ModKod.Trim(),
+        var k = masuk with
+        {
+            Kod = NormalkanKod(masuk.Kod),
+            Nama = masuk.Nama.Trim(),
+            ModKod = masuk.ModKod.Trim(),
             Keterangan = string.IsNullOrWhiteSpace(masuk.Keterangan) ? null : masuk.Keterangan.Trim(),
-            SumberUrl = string.IsNullOrWhiteSpace(masuk.SumberUrl) ? null : masuk.SumberUrl.Trim() };
+            SumberUrl = string.IsNullOrWhiteSpace(masuk.SumberUrl) ? null : masuk.SumberUrl.Trim()
+        };
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         KategoriPermit? sebelum = null;

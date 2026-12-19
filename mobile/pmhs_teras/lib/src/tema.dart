@@ -24,7 +24,9 @@ ThemeData temaPmhs({bool kontrasTinggi = false}) {
     appBarTheme: const AppBarTheme(backgroundColor: biruApad, foregroundColor: Colors.white),
     cardTheme: const CardThemeData(color: Colors.white, surfaceTintColor: Colors.white),
     navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: Color(0xFFE4EDFF)),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: biruApad, foregroundColor: Colors.white)),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(backgroundColor: biruApad, foregroundColor: Colors.white),
+    ),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
   );
 }
