@@ -416,7 +416,7 @@ html.kontras-tinggi .side summary .ikon, html.kontras-tinggi .side a.utama .ikon
 .notif-atas strong { font-weight: 600; color: var(--biru-tua); }
 .notif.belum .notif-atas strong, .toast .notif-atas strong { font-weight: 700; }
 .notif-titik { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: transparent; transform: translateY(-.05rem); }
-.notif.belum .notif-titik, .toast .notif-titik { background: var(--biru); }
+.notif.belum .notif-titik, .notif-baris.belum .notif-titik, .toast .notif-titik { background: var(--biru); }
 .notif-isi { color: var(--teks-lembut); font-size: .84rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .notif-meta { color: var(--kelabu); font-size: .74rem; }
 .tahap-kritikal.notif, .tahap-kritikal.toast, .tahap-kritikal.notif-baris { border-left-color: var(--merah); }
