@@ -388,4 +388,25 @@ public sealed class TeksiEhailingTests(ApiFactory factory) : IClassFixture<ApiFa
         var a = Assert.Single(amaran, x => x.Jenis == JenisAmaranTeksi.EvpTidakSah);
         Assert.Contains("digantung", a.Mesej);
     }
+
+    [Fact]
+    public async Task Kaedah_bayaran_baharu_dalam_senarai_kod_diterima()
+    {
+        var kod = "DN" + Unik("").ToUpperInvariant().Replace("-", "");
+        object Meter() => new[]
+        {
+            new { rujukan = Unik("MTR-"), noPendaftaran = Unik("ZZ"), mula = DateTimeOffset.UtcNow.AddMinutes(-20), tamat = DateTimeOffset.UtcNow.AddMinutes(-10),
+                  latitudMula = 3.15, longitudMula = 101.71, latitudTamat = 3.16, longitudTamat = 101.71, jarakKm = 1.2m, tambangSen = 600, kaedahBayaran = kod },
+        };
+        var h1 = (await (await Telematik().PostAsJsonAsync("/api/teksi/perjalanan", Meter())).Content.ReadFromJsonAsync<HasilTerima>())!;
+        Assert.Contains(h1.Ralat.Single().Ralat, r => r.StartsWith("KaedahBayaran"));
+
+        await Ok(await Admin().PostAsJsonAsync("/api/pentadbiran/kod/kaedah_bayaran", new KodMasuk(kod, "DuitNow QR")), HttpStatusCode.Created);
+        var h2 = (await (await Telematik().PostAsJsonAsync("/api/teksi/perjalanan", Meter())).Content.ReadFromJsonAsync<HasilTerima>())!;
+        Assert.DoesNotContain(h2.Ralat.Single().Ralat, r => r.StartsWith("KaedahBayaran"));   // now only "vehicle not found"
+
+        var kat = (await Bppp().GetFromJsonAsync<List<KategoriTeksi>>("/api/teksi/kategori"))!;
+        Assert.Contains(kat, k => k.Kod == "KS" && k.ModKod == "KERETA_SEWA");
+        Assert.DoesNotContain(kat, k => k.Kod == "EH");
+    }
 }

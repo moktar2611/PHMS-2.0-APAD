@@ -289,6 +289,7 @@ public static class EhailingEndpoints
         var kini = masa.GetUtcNow();
         var senarai = new List<(int, PerjalananMasuk)>();
         var ralat = new List<RalatItem>();
+        var kaedahSah = await PemprosesPerjalanan.KaedahBayaranAsync(db, ct);
         foreach (var (m, i) in masuk.Select((m, i) => (m, i)))
         {
             var laluan = m.Laluan?.Select(t => new TitikLaluan(t.Masa, t.Latitud, t.Longitud, t.AltitudM)).OrderBy(t => t.Masa).ToList();
@@ -302,7 +303,7 @@ public static class EhailingEndpoints
             }
             var p = PemprosesPerjalanan.Normalkan(new PerjalananMasuk(m.Rujukan, m.NoPendaftaran, m.Bertolak, m.Tiba, latM, lonM, latT, lonT, m.JarakKm,
                 m.TambangSen, null, m.KaedahBayaran, m.NoKpPemandu, m.BilanganPenumpang, laluan));
-            var r = PemprosesPerjalanan.Sahkan(p, kini);
+            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah);
             if (r.Count > 0) ralat.Add(new RalatItem(i, m.Rujukan, r)); else senarai.Add((i, p));
         }
         await using var conn = await db.OpenConnectionAsync(ct);

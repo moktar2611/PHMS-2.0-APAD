@@ -71,7 +71,7 @@
                                 }
                             </td>
                             <td><strong>@p.NoPendaftaran</strong><br />
-                                <span class="@Label.KelasEvp(p.StatusEvp)">eVP @Label.StatusEvp(p.StatusEvp)</span> <span class="kecil">@p.NoEvp @(p.EvpLuput is null ? "" : "· " + Label.Tarikh(p.EvpLuput))</span></td>
+                                <span class="@Label.KelasEvp(p.StatusEvp)">eVP <NamaKod Kategori="status_evp" Kod="@p.StatusEvp" Lalai="@Label.StatusEvp(p.StatusEvp)" /></span> <span class="kecil">@p.NoEvp @(p.EvpLuput is null ? "" : "· " + Label.Tarikh(p.EvpLuput))</span></td>
                             <td><span class="@Label.KelasLesen(p.StatusPsv)">@Label.StatusLesen(p.StatusPsv)</span><br /><span class="kecil">@Label.Tarikh(p.PsvLuput)</span></td>
                             <td>@p.Perjalanan30Hari perjalanan · @Label.Km(p.Km30Hari) km
                                 @if (p.Berbendera30Hari > 0)
@@ -83,7 +83,7 @@
                                     <br /><span class="kecil">Terakhir @Label.Masa(t)</span>
                                 }
                             </td>
-                            <td>@Label.StatusPendaftaranEh(p.Status)</td>
+                            <td><NamaKod Kategori="status_pendaftaran_eh" Kod="@p.Status" Lalai="@Label.StatusPendaftaranEh(p.Status)" /></td>
                         </tr>
                     }
                 </tbody>

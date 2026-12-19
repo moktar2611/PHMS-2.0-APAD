@@ -217,3 +217,37 @@ INSERT INTO tadbir.parameter (kunci, nilai, minimum, maksimum, unit, keterangan)
      'Surcaj malam tarif teksi tamat pada jam ini (waktu Malaysia).'),
     ('eh.hari_amaran_evp',                 30, 0, 365, 'hari',
      'eVP yang tamat dalam tempoh ini dipaparkan sebagai "Hampir tamat".');
+
+-- ---------- Shared settings (V0002a): parameter groups and editable labels ----------
+INSERT INTO tadbir.kumpulan_parameter (kod, nama, susunan) VALUES
+    ('tek', 'Mod Teksi & Kereta Sewa', 90),
+    ('eh',  'Mod E-Hailing',           100)
+ON CONFLICT (kod) DO NOTHING;
+
+INSERT INTO tadbir.kategori_kod (kod, nama, keterangan, boleh_tambah) VALUES
+    ('status_evp',            'Status eVP',                 'Status permit kenderaan e-hailing (eVP) seperti dipaparkan.', false),
+    ('status_pendaftaran_eh', 'Status pendaftaran e-hailing', 'Status pemandu dan kenderaan dengan sesuatu platform.', false),
+    -- Codes can be added: the trip intake accepts every active code in this list.
+    ('kaedah_bayaran',        'Kaedah bayaran tambang',     'Kaedah bayaran yang diterima daripada meter teksi dan platform e-hailing.', true)
+ON CONFLICT (kod) DO NOTHING;
+
+INSERT INTO tadbir.senarai_kod (kategori, kod, nama, susunan) VALUES
+    ('jenis_amaran',          'TAMBANG_BERLEBIHAN', 'Tambang melebihi tarif',   290),
+    ('jenis_amaran',          'JARAK_TIDAK_SEPADAN', 'Jarak tidak sepadan',     300),
+    ('jenis_amaran',          'PEMANDU_TIDAK_SAH',  'Pemandu tanpa PSV sah',    310),
+    ('jenis_amaran',          'EVP_TIDAK_SAH',      'eVP tidak sah',            320),
+    ('status_evp',            'SAH',                'Sah',                      10),
+    ('status_evp',            'HAMPIR_TAMAT',       'Hampir tamat',             20),
+    ('status_evp',            'TAMAT',              'Tamat',                    30),
+    ('status_evp',            'DIGANTUNG',          'Digantung',                40),
+    ('status_evp',            'DIBATALKAN',         'Dibatalkan',               50),
+    ('status_evp',            'TIADA',              'Tiada eVP',                60),
+    ('status_pendaftaran_eh', 'AKTIF',              'Aktif',                    10),
+    ('status_pendaftaran_eh', 'DIGANTUNG',          'Digantung',                20),
+    ('status_pendaftaran_eh', 'TAMAT',              'Tamat',                    30),
+    ('kaedah_bayaran',        'TUNAI',              'Tunai',                    10),
+    ('kaedah_bayaran',        'KAD',                'Kad',                      20),
+    ('kaedah_bayaran',        'EWALLET',            'e-Dompet',                 30),
+    ('kaedah_bayaran',        'KUPON',              'Kupon',                    40),
+    ('kaedah_bayaran',        'LAIN',               'Lain-lain',                50)
+ON CONFLICT (kategori, kod) DO NOTHING;

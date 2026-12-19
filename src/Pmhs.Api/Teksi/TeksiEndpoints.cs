@@ -17,6 +17,9 @@ public sealed record PerjalananMeterMasuk(
     double LatitudMula, double LongitudMula, double LatitudTamat, double LongitudTamat,
     decimal JarakKm, int? TambangSen, int? MasaMenungguSaat = null, string? KaedahBayaran = null, string? NoKpPemandu = null);
 
+/// <summary>A taxi / hire-car permit category (master data, group TEKSI).</summary>
+public sealed record KategoriTeksi(string Kod, string Nama, string ModKod);
+
 public sealed record KenderaanTeksi
 {
     public string NoPendaftaran { get; init; } = "";
@@ -162,6 +165,7 @@ public static class TeksiEndpoints
         baca.MapGet("/perjalanan", SenaraiPerjalanan);
         baca.MapGet("/tarif", SenaraiTarif);
         baca.MapGet("/tarif/kira", KiraTambang);
+        baca.MapGet("/kategori", SenaraiKategori);
         baca.MapGet("/kawasan", SenaraiKawasan);
         baca.MapGet("/kawasan/laporan", LaporanKawasan);
         baca.MapGet("/notifikasi", SenaraiNotifikasi);
@@ -192,11 +196,12 @@ public static class TeksiEndpoints
         var kini = masa.GetUtcNow();
         var senarai = new List<(int, PerjalananMasuk)>();
         var ralat = new List<RalatItem>();
+        var kaedahSah = await PemprosesPerjalanan.KaedahBayaranAsync(db, ct);
         foreach (var (m, i) in masuk.Select((m, i) => (m, i)))
         {
             var p = PemprosesPerjalanan.Normalkan(new PerjalananMasuk(m.Rujukan, m.NoPendaftaran, m.Mula, m.Tamat, m.LatitudMula, m.LongitudMula,
                 m.LatitudTamat, m.LongitudTamat, m.JarakKm, m.TambangSen, m.MasaMenungguSaat, m.KaedahBayaran, m.NoKpPemandu));
-            var r = PemprosesPerjalanan.Sahkan(p, kini);
+            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah);
             if (r.Count > 0) ralat.Add(new RalatItem(i, m.Rujukan, r)); else senarai.Add((i, p));
         }
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -383,6 +388,14 @@ public static class TeksiEndpoints
     }
 
     /// <summary>Fare estimate for the tariff screen and complaint handling: what the meter should have shown.</summary>
+    private static async Task<List<KategoriTeksi>> SenaraiKategori(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return (await conn.QueryAsync<KategoriTeksi>(new CommandDefinition(
+            "SELECT kod AS Kod, nama AS Nama, mod_kod AS ModKod FROM teras.kategori_permit WHERE kumpulan = 'TEKSI' ORDER BY kod",
+            cancellationToken: ct))).ToList();
+    }
+
     private static async Task<IResult> KiraTambang(string kategori, decimal km, int? minitMenunggu, DateTimeOffset? masa, string? negeri,
         NpgsqlDataSource db, TimeProvider jam, CancellationToken ct)
     {

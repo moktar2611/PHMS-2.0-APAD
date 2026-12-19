@@ -64,7 +64,8 @@ public static class PemprosesTelematik
             p.GetValueOrDefault(KunciParameter.TempohSenyapPeristiwaSaat, d.SenyapPeristiwaSaat),
             p.GetValueOrDefault(KunciParameter.HadMemanduBerterusanMinit, d.HadMemanduMinit),
             p.GetValueOrDefault(KunciParameter.RehatMinimumMinit, d.RehatMinit),
-            p.GetValueOrDefault(KunciParameter.LajuBergerakKmj, d.LajuBergerakKmj));
+            p.GetValueOrDefault(KunciParameter.LajuBergerakKmj, d.LajuBergerakKmj),
+            p.GetValueOrDefault(KunciParameter.LajuKritikalLebihKmj, d.LajuKritikalLebihKmj));
     }
 
     /// <summary>Stores already validated and normalised fixes and runs the trigger engine on them.</summary>

@@ -18,7 +18,7 @@
             <select name="kategori">
                 @foreach (var k in tarif.Select(t => t.KategoriPermit).Distinct())
                 {
-                    <option value="@k" selected="@(KiraKategori == k)">@k · @Label.NamaKategoriTeksi(k)</option>
+                    <option value="@k" selected="@(KiraKategori == k)">@k · @NamaKategori(k)</option>
                 }
             </select>
         </label>
@@ -89,7 +89,7 @@
             <label>
                 Kategori
                 <select name="kategori">
-                    @foreach (var (kod, nama) in Label.KategoriTeksi)
+                    @foreach (var (kod, nama, _) in kategori)
                     {
                         <option value="@kod">@kod · @nama</option>
                     }
@@ -134,6 +134,9 @@
     [SupplyParameterFromForm(Name = "sahDari")] public DateOnly? FSahDari { get; set; }
 
     private IReadOnlyList<TarifTeksi> tarif = [];
+    private IReadOnlyList<KategoriTeksi> kategori = [];
+
+    private string NamaKategori(string? kod) => kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod ?? "-";
     private IReadOnlyList<Kawasan> negeri = [];
     private AnggaranTambang? anggaran;
     private IReadOnlyList<string>? ralat;
@@ -142,6 +145,7 @@
     protected override async Task OnInitializedAsync()
     {
         tarif = await Api.SenaraiTarifAsync();
+        kategori = await Api.KategoriTeksiAsync();
         negeri = (await Api.SenaraiKawasanAsync()).Where(k => k.Jenis == "NEGERI").ToList();
         if (KiraKm is { } km && (KiraKategori ?? tarif.FirstOrDefault()?.KategoriPermit) is { } kat)
         {

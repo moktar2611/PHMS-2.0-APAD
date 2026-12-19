@@ -5,6 +5,8 @@ using System.Text.Json;
 namespace Pmhs.Web;
 
 // ---- Mod Teksi & Kereta Sewa (SF-TEK) and Mod E-Hailing (SF-EH), mirrors Pmhs.Api/Teksi and Pmhs.Api/Ehailing ----
+public sealed record KategoriTeksi(string Kod, string Nama, string ModKod);
+
 public sealed record KenderaanTeksi(string NoPendaftaran, string Kategori, string SyarikatId, string? NamaSyarikat, Guid? PemanduId, string? NamaPemandu,
     string? StatusPsv, DateOnly? PsvLuput, double? Latitud, double? Longitud, double? KelajuanKmj, DateTimeOffset? MasaKedudukan, string StatusGps,
     string? NegeriKod, string? Negeri, string? Daerah, string? NoPermit, DateOnly? PermitLuput, string StatusPermit, DateOnly? PuspakomLuput,
@@ -74,6 +76,9 @@ public sealed partial class PmhsApiClient
         string? bendera, CancellationToken ct = default) =>
         http.GetFromJsonAsync<SenaraiPerjalananSewa>("api/teksi/perjalanan" + Q(("modul", modul), ("dari", HariQ(dari)), ("hingga", HariQ(hingga)),
             ("syarikat", syarikat), ("no", no), ("negeri", negeri), ("bendera", bendera)), ct);
+
+    public async Task<IReadOnlyList<KategoriTeksi>> KategoriTeksiAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<KategoriTeksi>>("api/teksi/kategori", ct) ?? [];
 
     public async Task<IReadOnlyList<TarifTeksi>> SenaraiTarifAsync(CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<TarifTeksi>>("api/teksi/tarif", ct) ?? [];

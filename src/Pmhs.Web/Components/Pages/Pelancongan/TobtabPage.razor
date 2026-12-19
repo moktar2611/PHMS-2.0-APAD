@@ -41,7 +41,7 @@
                         <td>@(l.NamaSyarikat ?? l.SyarikatId) <span class="kecil">@l.SyarikatId</span></td>
                         <td>@l.BilanganKenderaan</td>
                         <td>@(l.NoLesen ?? "-")</td>
-                        <td><span class="@Label.KelasTobtab(l.Status)">@Label.StatusTobtab(l.Status)</span></td>
+                        <td><span class="@Label.KelasTobtab(l.Status)"><NamaKod Kategori="status_tobtab" Kod="@l.Status" Lalai="@Label.StatusTobtab(l.Status)" /></span></td>
                         <td>@(l.NamaPemegang ?? "-")</td>
                         <td>@Label.Tarikh(l.TarikhLuput)</td>
                         <td>@Label.Masa(l.DisemakPada)</td>

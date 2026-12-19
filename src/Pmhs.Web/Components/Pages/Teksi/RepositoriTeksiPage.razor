@@ -25,7 +25,7 @@
             Kategori
             <select name="kategori">
                 <option value="">Semua</option>
-                @foreach (var (kod, nama) in Label.KategoriTeksi)
+                @foreach (var (kod, nama, _) in kategori)
                 {
                     <option value="@kod" selected="@(Kategori == kod)">@kod · @nama</option>
                 }
@@ -72,7 +72,7 @@
                     @foreach (var k in data.Kenderaan)
                     {
                         <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
-                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kategori</span> <span class="kecil">@Label.NamaKategoriTeksi(k.Kategori)</span></td>
+                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kategori</span> <span class="kecil">@NamaKategori(k.Kategori)</span></td>
                             <td>@(k.NamaSyarikat ?? k.SyarikatId)</td>
                             <td>@(k.NamaPemandu ?? "Tiada penugasan")<br />
                                 @if (k.NamaPemandu is not null)
@@ -93,7 +93,7 @@
                             <td>
                                 @if (k.AmaranHariIni > 0)
                                 {
-                                    <strong>@k.AmaranHariIni</strong> <span>@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")</span><br /><span class="kecil">@k.AmaranTerakhirMesej</span>
+                                    <strong>@k.AmaranHariIni</strong> <span><NamaKod Kategori="jenis_amaran" Kod="@(k.AmaranTerakhirJenis ?? "")" Lalai="@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")" /></span><br /><span class="kecil">@k.AmaranTerakhirMesej</span>
                                 }
                                 else
                                 {
@@ -141,8 +141,13 @@
         return $"/telematik/main-semula?no={Uri.EscapeDataString(no)}&dari={Uri.EscapeDataString(kini.AddHours(-12).ToString("O", CultureInfo.InvariantCulture))}&hingga={Uri.EscapeDataString(kini.ToString("O", CultureInfo.InvariantCulture))}";
     }
 
+    private IReadOnlyList<KategoriTeksi> kategori = [];
+
+    private string NamaKategori(string? kod) => kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod ?? "-";
+
     protected override async Task OnInitializedAsync()
     {
+        kategori = await Api.KategoriTeksiAsync();
         data = await Api.RepositoriTeksiAsync(Syarikat, Kategori, Negeri, Gps, Amaran, Carian);
         negeri = (await Api.SenaraiKawasanAsync()).Where(k => k.Jenis == "NEGERI").ToList();
     }

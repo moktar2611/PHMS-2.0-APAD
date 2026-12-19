@@ -70,7 +70,16 @@ public static class PemprosesPerjalanan
         Laluan = p.Laluan?.OrderBy(t => t.Masa).ToList(),
     };
 
-    public static IReadOnlyList<string> Sahkan(PerjalananMasuk p, DateTimeOffset kini)
+    /// <summary>Active payment methods from the admin-editable code list kaedah_bayaran (default list if it is empty).</summary>
+    public static async Task<IReadOnlySet<string>> KaedahBayaranAsync(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var kod = (await conn.QueryAsync<string>(new CommandDefinition(
+            "SELECT kod FROM tadbir.senarai_kod WHERE kategori = 'kaedah_bayaran' AND aktif", cancellationToken: ct))).ToHashSet(StringComparer.Ordinal);
+        return kod.Count > 0 ? kod : KaedahSah;
+    }
+
+    public static IReadOnlyList<string> Sahkan(PerjalananMasuk p, DateTimeOffset kini, IReadOnlySet<string>? kaedahSah = null)
     {
         var r = new List<string>();
         if (p.Rujukan.Length is < 1 or > 100) r.Add("Rujukan wajib (1 hingga 100 aksara).");
@@ -85,7 +94,8 @@ public static class PemprosesPerjalanan
         if (p.TambangSen is < 0 or > 10_000_000) r.Add("TambangSen tidak sah.");
         if (p.MasaMenungguSaat is < 0 or > 86_400) r.Add("MasaMenungguSaat mesti antara 0 dan 86400.");
         if (p.BilanganPenumpang is < 1 or > 20) r.Add("BilanganPenumpang mesti antara 1 dan 20.");
-        if (p.KaedahBayaran is { } k && !KaedahSah.Contains(k)) r.Add("KaedahBayaran mesti TUNAI, KAD, EWALLET, KUPON atau LAIN.");
+        var kaedah = kaedahSah ?? KaedahSah;
+        if (p.KaedahBayaran is { } k && !kaedah.Contains(k)) r.Add($"KaedahBayaran mesti salah satu: {string.Join(", ", kaedah.Order())}.");
         if (p.Laluan is { Count: > MaksTitikLaluan }) r.Add($"Laluan maksimum {MaksTitikLaluan} titik.");
         if (p.Laluan is { } l && l.Any(t => t.Latitud is < -90 or > 90 || t.Longitud is < -180 or > 180 || t.AltitudM is < -500 or > 9000))
             r.Add("Titik laluan mengandungi koordinat atau altitud yang tidak sah.");

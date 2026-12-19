@@ -96,7 +96,7 @@
                                 {
                                     <br /><span class="kecil">tarif @Label.Ringgit(j)</span>
                                 }
-                                <br /><span class="kecil">@Label.Bayaran(p.KaedahBayaran)@(p.BilanganPenumpang is { } n ? $" · {n} penumpang" : "")</span>
+                                <br /><span class="kecil">@if (p.KaedahBayaran is { } kb) {<NamaKod Kategori="kaedah_bayaran" Kod="@kb" Lalai="@Label.Bayaran(kb)" />}@(p.BilanganPenumpang is { } n ? $" · {n} penumpang" : "")</span>
                             </td>
                             <td>
                                 @if (p.TambangBerlebihan) { <span class="status buruk">Tambang &gt; tarif</span><br /> }

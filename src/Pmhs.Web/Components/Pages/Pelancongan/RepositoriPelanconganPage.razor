@@ -82,7 +82,7 @@
                         <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
                             <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kelas</span> <span class="kecil">@(k.NamaKelas ?? k.Kelas)</span></td>
                             <td>@(k.NamaSyarikat ?? k.SyarikatId)<br />
-                                <span class="@Label.KelasTobtab(k.StatusTobtab)">@Label.StatusTobtab(k.StatusTobtab)</span>
+                                <span class="@Label.KelasTobtab(k.StatusTobtab)"><NamaKod Kategori="status_tobtab" Kod="@k.StatusTobtab" Lalai="@Label.StatusTobtab(k.StatusTobtab)" /></span>
                                 <span class="kecil">@k.NoLesenTobtab @(k.TobtabLuput is null ? "" : "· " + Label.Tarikh(k.TobtabLuput))</span></td>
                             <td>@(k.NamaPemandu ?? "Tiada penugasan")<br />
                                 @if (k.NamaPemandu is not null)

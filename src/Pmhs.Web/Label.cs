@@ -367,7 +367,7 @@ public static class Label
         ("KENDERAAN_DICIPTA", "Kenderaan didaftarkan"),
         ("KENDERAAN_DIKEMAS_KINI", "Kenderaan dikemas kini"),
         ("PARAMETER_DIKEMAS_KINI", "Parameter dikemas kini"),
-        ("RUJUKAN_DIKEMAS_KINI", "Mod / kategori permit dikemas kini"),
+        ("KATEGORI_PERMIT_DIKEMAS_KINI", "Kategori permit dikemas kini"),
         ("AMARAN_DIAKUI", "Amaran diakui"),
         ("ZON_DICIPTA", "Zon geofence dicipta"),
         ("ZON_DIKEMAS_KINI", "Zon geofence dikemas kini"),
@@ -429,6 +429,10 @@ public static class Label
         ("NOTIFIKASI_TEKSI_DIHANTAR", "Notifikasi teksi/e-hailing dihantar"),
         ("NOTIFIKASI_TEKSI_DIAKUI", "Notifikasi teksi/e-hailing diakui"),
         ("PLATFORM_EHAILING_DISIMPAN", "Platform e-hailing disimpan"),
+        ("MOD_KENDERAAN_DICIPTA", "Mod kenderaan ditambah"),
+        ("MOD_KENDERAAN_DIKEMAS_KINI", "Mod kenderaan dikemas kini"),
+        ("KOD_DICIPTA", "Kod ditambah"),
+        ("KOD_DIKEMAS_KINI", "Kod dikemas kini"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;
@@ -479,18 +483,6 @@ public static class Label
 
     /// <summary>Roles for tariffs, notices and platform status (API policy UrusTeksi). GUESS.</summary>
     public const string UrusTeksi = "pentadbir-sistem,pegawai-bppp";
-
-    /// <summary>Taxi / hire car permit classes. GUESS: codes await APAD confirmation.</summary>
-    public static readonly IReadOnlyList<(string Kod, string Nama)> KategoriTeksi =
-    [
-        ("TB", "Teksi bajet / bandar"),
-        ("TE", "Teksi eksekutif"),
-        ("TLT", "Teksi lapangan terbang (kupon)"),
-        ("KS", "Kereta sewa antara bandar"),
-        ("KSPS", "Kereta sewa pandu sendiri"),
-    ];
-
-    public static string NamaKategoriTeksi(string? kod) => KategoriTeksi.FirstOrDefault(k => k.Kod == kod).Nama ?? kod ?? "-";
 
     public static string StatusEvp(string kod) => kod switch
     {
