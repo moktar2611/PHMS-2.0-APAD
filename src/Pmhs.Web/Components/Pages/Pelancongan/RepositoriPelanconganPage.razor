@@ -1,0 +1,161 @@
+@page "/pelancongan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Kenderaan pelancongan · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>Kenderaan pelancongan (BP / TPP)</h1>
+    <AuthorizeView Roles="@Label.UrusDana" Context="apad">
+        <form method="post" @formname="semak-motac" @onsubmit="SemakMotacAsync" data-enhance="false">
+            <AntiforgeryToken /><button type="submit">Semak semua lesen TOBTAB dengan MOTAC</button>
+        </form>
+    </AuthorizeView>
+</div>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+@if (data is not null)
+{
+    var r = data.Ringkasan;
+    <div class="kad-kpi">
+        <div class="kad"><span>Kenderaan berdaftar</span><span class="nilai">@r.Jumlah</span><span class="kecil">BP @r.Bp · TPP @r.Tpp</span></div>
+        <div class="kad bergerak"><span>Strim telematik aktif</span><span class="nilai">@Peratus(r.PeratusGpsAktif)</span><span class="kecil">@r.GpsAktif kenderaan</span></div>
+        <div class="kad bergerak"><span>Lesen TOBTAB MOTAC sah</span><span class="nilai">@Peratus(r.PeratusTobtabSah)</span><span class="kecil">@r.TobtabSah kenderaan</span></div>
+        <div class="kad amaran"><span>Amaran hari ini</span><span class="nilai">@r.AmaranHariIni</span><span class="kecil">@r.KenderaanBeramaran kenderaan</span></div>
+    </div>
+}
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Carian <input type="search" name="carian" value="@Carian" placeholder="No. pendaftaran, syarikat, pemandu" /></label>
+        <label>
+            Kelas
+            <select name="kelas">
+                <option value="">Semua</option>
+                <option value="BP" selected="@(Kelas == "BP")">BP · Bas persiaran</option>
+                <option value="TPP" selected="@(Kelas == "TPP")">TPP · Teksi/kereta sewa pelancongan</option>
+            </select>
+        </label>
+        <label>
+            Status TOBTAB
+            <select name="tobtab">
+                <option value="">Semua</option>
+                <option value="SAH" selected="@(Tobtab == "SAH")">Sah</option>
+                <option value="TIDAK_SAH" selected="@(Tobtab == "TIDAK_SAH")">Tidak sah / belum disemak</option>
+            </select>
+        </label>
+        <label>
+            GPS
+            <select name="gps">
+                <option value="">Semua</option>
+                @foreach (var g in new[] { "AKTIF", "TIDAK_AKTIF", "TIADA" })
+                {
+                    <option value="@g" selected="@(Gps == g)">@Label.StatusGps(g)</option>
+                }
+            </select>
+        </label>
+        <label class="pilihan"><input type="checkbox" name="amaran" value="true" checked="@Amaran" /> Ada amaran hari ini</label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+
+    @if (data is null || data.Kenderaan.Count == 0)
+    {
+        <p>Tiada kenderaan pelancongan. Daftarkan kenderaan dengan kategori permit BP atau TPP di <a href="/pentadbiran/kenderaan">Kenderaan</a>.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="repositori-pelancongan">
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat &amp; TOBTAB</th><th>Pemandu &amp; PSV</th><th>GPS masa nyata</th><th>Permit APAD</th><th>PUSPAKOM</th>
+                    <th>Amaran hari ini</th><th>Tindakan</th></tr></thead>
+                <tbody>
+                    @foreach (var k in data.Kenderaan)
+                    {
+                        <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
+                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kelas</span> <span class="kecil">@Label.KelasPel(k.Kelas)</span></td>
+                            <td>@(k.NamaSyarikat ?? k.SyarikatId)<br />
+                                <span class="@Label.KelasTobtab(k.StatusTobtab)">@Label.StatusTobtab(k.StatusTobtab)</span>
+                                <span class="kecil">@k.NoLesenTobtab @(k.TobtabLuput is null ? "" : "· " + Label.Tarikh(k.TobtabLuput))</span></td>
+                            <td>@(k.NamaPemandu ?? "Tiada penugasan")<br />
+                                @if (k.NamaPemandu is not null)
+                                {
+                                    <span class="@Label.KelasLesen(k.StatusPsv)">PSV @Label.StatusLesen(k.StatusPsv)</span> <span class="kecil">@Label.Tarikh(k.PsvLuput)</span>
+                                }
+                            </td>
+                            <td><span class="@Label.KelasGps(k.StatusGps)">@Label.StatusGps(k.StatusGps)</span><br />
+                                @if (k.Latitud is { } lat && k.Longitud is { } lon)
+                                {
+                                    <span class="kecil">@lat.ToString("0.0000", CultureInfo.InvariantCulture), @lon.ToString("0.0000", CultureInfo.InvariantCulture)
+                                        · @((k.KelajuanKmj ?? 0).ToString("0", CultureInfo.InvariantCulture)) km/j · @Label.Jam(k.MasaKedudukan)</span>
+                                }
+                            </td>
+                            <td><span class="@Label.KelasDokumen(k.StatusPermit)">@Label.StatusDokumen(k.StatusPermit)</span><br /><span class="kecil">@k.NoPermit @Label.Tarikh(k.PermitLuput)</span></td>
+                            <td><span class="@Label.KelasDokumen(k.StatusPuspakom)">@Label.StatusDokumen(k.StatusPuspakom)</span><br /><span class="kecil">@Label.Tarikh(k.PuspakomLuput)</span></td>
+                            <td>
+                                @if (k.AmaranHariIni > 0)
+                                {
+                                    <strong>@k.AmaranHariIni</strong> <span>@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")</span><br /><span class="kecil">@k.AmaranTerakhirMesej</span>
+                                }
+                                else
+                                {
+                                    <span class="kecil">Tiada</span>
+                                }
+                            </td>
+                            <td>
+                                <a href="@JejakHariIni(k.NoPendaftaran)">Peta perjalanan</a>
+                                @if (k.PemanduId is { } pid)
+                                {
+                                    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad"><br /><a href="/pemandu/@pid">Profil pemandu</a></AuthorizeView>
+                                }
+                                <AuthorizeView Roles="@Label.UrusDana" Context="apad">
+                                    <br /><a href="/pelancongan/notifikasi?no=@k.NoPendaftaran&amaran=@k.AmaranTerakhirId">Hantar notifikasi</a>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Amaran laju berlebihan, keletihan dan "Luar zon permit" datang daripada enjin pencetus Telematik Berpusat. Zon permit pelancongan ialah zon geofence
+        jenis Permit untuk mod Bas persiaran / Teksi &amp; kereta sewa pelancongan (<a href="/pentadbiran/zon">Zon geofence</a>). Lesen TOBTAB disemak dengan MOTAC
+        (kini STUB). GUESS: lesen TOBTAB dipegang oleh syarikat, bukan setiap kenderaan; penapis negeri belum ada kerana PMHS belum menyimpan sempadan negeri.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Kelas { get; set; }
+    [SupplyParameterFromQuery] public string? Tobtab { get; set; }
+    [SupplyParameterFromQuery] public string? Gps { get; set; }
+    [SupplyParameterFromQuery] public bool Amaran { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+
+    private RepositoriPelancongan? data;
+    private IReadOnlyList<string>? ralat;
+
+    private static string Peratus(double? p) => p is null ? "-" : string.Create(CultureInfo.InvariantCulture, $"{p:0}%");
+
+    private static string JejakHariIni(string no)
+    {
+        var kini = DateTimeOffset.UtcNow;
+        return $"/telematik/main-semula?no={Uri.EscapeDataString(no)}&dari={Uri.EscapeDataString(kini.AddHours(-12).ToString("O", CultureInfo.InvariantCulture))}&hingga={Uri.EscapeDataString(kini.ToString("O", CultureInfo.InvariantCulture))}";
+    }
+
+    protected override async Task OnInitializedAsync() =>
+        data = await Api.RepositoriPelanconganAsync(Syarikat, Kelas, Tobtab, Gps, Amaran, Carian);
+
+    private async Task SemakMotacAsync()
+    {
+        var h = await Api.SemakTobtabAsync(null);
+        if (!h.Berjaya || h.Nilai is null) { ralat = h.Ralat; return; }
+        var m = $"{h.Nilai.Disemak} lesen TOBTAB disemak dengan MOTAC." + (h.Nilai.Gagal.Count > 0 ? $" Gagal: {string.Join(", ", h.Nilai.Gagal)}." : "");
+        Nav.NavigateTo($"/pelancongan?mesej={Uri.EscapeDataString(m)}");
+    }
+}

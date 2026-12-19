@@ -1,0 +1,152 @@
+@page "/dana/kontrak"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Kontrak dana ISBSF/SBST · PMHS 2.0</PageTitle>
+
+<h1>Kontrak dana ISBSF/SBST</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<AuthorizeView Roles="@Label.UrusDana" Context="urus">
+    <section class="panel">
+        <h2>@(Sunting is null ? "Kontrak baharu" : $"Kemas kini kontrak {Borang.NoKontrak}")</h2>
+        <EditForm Model="Borang" FormName="kontrak" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
+            <input type="hidden" name="sunting" value="@Sunting" />
+            <label>No. kontrak <InputText @bind-Value="Borang.NoKontrak" required placeholder="cth. APAD/SBST/2027/001" /></label>
+            <label>Syarikat (ID) <InputText @bind-Value="Borang.SyarikatId" required readonly="@(Sunting is not null)" /></label>
+            <label>
+                Skim
+                <InputSelect @bind-Value="Borang.Skim">
+                    <option value="SBST">SBST (kontrak kos kasar)</option>
+                    <option value="ISBSF">ISBSF (dana sokongan interim)</option>
+                </InputSelect>
+            </label>
+            <label>Kadar (sen sekilometer) <InputNumber @bind-Value="Borang.KadarSenPerKm" min="1" required class="pendek" /></label>
+            <label>Laluan (kod, dipisah koma) <InputText @bind-Value="Borang.KodLaluan" required placeholder="cth. T100, T101" /></label>
+            <label>Sah dari <InputDate @bind-Value="Borang.SahDari" required /></label>
+            <label>Sah hingga <InputDate @bind-Value="Borang.SahHingga" /></label>
+            <label>Sasaran ketepatan masa (%) <InputNumber @bind-Value="Borang.SasaranTepatMasa" min="0" max="100" class="pendek" /></label>
+            <label>Sasaran pematuhan perjalanan (%) <InputNumber @bind-Value="Borang.SasaranPatuh" min="0" max="100" class="pendek" /></label>
+            <label>
+                Kutipan tambang
+                <InputSelect @bind-Value="Borang.TolakTambang">
+                    <option value="">Ikut skim (SBST ditolak, ISBSF tidak)</option>
+                    <option value="ya">Ditolak daripada tuntutan</option>
+                    <option value="tidak">Disimpan pengendali</option>
+                </InputSelect>
+            </label>
+            <label>Had bulanan (RM, pilihan) <InputNumber @bind-Value="Borang.HadBulananRm" min="0" step="0.01" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            <div class="tindakan">
+                <button type="submit">Simpan</button>
+                @if (Sunting is not null) { <a href="/dana/kontrak">Batal</a> }
+            </div>
+        </EditForm>
+        <p class="bantuan">GUESS: tuntutan dibayar mengikut km rancang (BOP) bagi perjalanan yang selesai dan patuh, ditolak penalti KPI jika ketepatan masa
+            atau pematuhan di bawah sasaran, penalti bagi perjalanan tidak dijalankan, dan (bagi SBST) kutipan tambang. Kadar dan sasaran sebenar
+            mengikut perjanjian SBST/ISBSF yang perlu disahkan oleh APAD. Penalti am ditetapkan di <a href="/pentadbiran/parameter">Parameter sistem</a> (dana.*).</p>
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai kontrak (@senarai.Count)</h2>
+    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+        <form method="get" class="penapis" data-enhance="false">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" /></label>
+            <button type="submit">Tapis</button>
+        </form>
+    </AuthorizeView>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada kontrak.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="senarai-kontrak">
+                <thead><tr><th>No. kontrak</th><th>Syarikat</th><th>Skim</th><th>Kadar/km</th><th>Laluan</th><th>Sasaran tepat masa / patuh</th>
+                    <th>Tambang</th><th>Had bulanan</th><th>Tempoh</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var k in senarai)
+                    {
+                        <tr>
+                            <td>@k.NoKontrak</td>
+                            <td>@(k.NamaSyarikat ?? k.SyarikatId) <span class="kecil">@k.SyarikatId</span></td>
+                            <td>@k.Skim</td>
+                            <td>@Label.Ringgit((long)k.KadarSenPerKm)</td>
+                            <td>@string.Join(", ", k.KodLaluan)</td>
+                            <td>@k.SasaranTepatMasaPeratus% / @k.SasaranPatuhPeratus%</td>
+                            <td>@(k.TolakTambang ? "Ditolak" : "Pengendali")</td>
+                            <td>@(k.HadBulananSen is { } h ? Label.Ringgit(h) : "-")</td>
+                            <td>@Label.Tarikh(k.SahDari) - @(k.SahHingga is null ? "terbuka" : Label.Tarikh(k.SahHingga))</td>
+                            <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td>
+                                <a href="/dana/tuntutan?kontrak=@k.Id">Tuntutan</a>
+                                <AuthorizeView Roles="@Label.UrusDana" Context="u"> · <a href="/dana/kontrak?sunting=@k.Id">Sunting</a></AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery(Name = "sunting")] public int? SuntingQ { get; set; }
+    [SupplyParameterFromForm(Name = "sunting")] public int? SuntingF { get; set; }
+    [SupplyParameterFromForm(FormName = "kontrak", Name = "Borang")] public BorangKontrak? BorangMasuk { get; set; }
+
+    private int? Sunting => SuntingF ?? SuntingQ;
+    private BorangKontrak Borang = new();
+    private IReadOnlyList<Kontrak> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        senarai = await Api.SenaraiKontrakAsync(Syarikat);
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        else if (Sunting is { } id && senarai.FirstOrDefault(k => k.Id == id) is { } k)
+        {
+            Borang = new BorangKontrak
+            {
+                NoKontrak = k.NoKontrak, SyarikatId = k.SyarikatId, Skim = k.Skim, KadarSenPerKm = k.KadarSenPerKm, KodLaluan = string.Join(", ", k.KodLaluan),
+                SahDari = k.SahDari, SahHingga = k.SahHingga, SasaranTepatMasa = k.SasaranTepatMasaPeratus, SasaranPatuh = k.SasaranPatuhPeratus,
+                TolakTambang = k.TolakTambang ? "ya" : "tidak", HadBulananRm = k.HadBulananSen / 100m, Aktif = k.Aktif,
+            };
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var b = Borang;
+        var masuk = new KontrakMasuk(b.NoKontrak ?? "", b.SyarikatId ?? "", b.Skim, b.KadarSenPerKm,
+            (b.KodLaluan ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), b.SahDari ?? default, b.SahHingga,
+            b.SasaranTepatMasa, b.SasaranPatuh, b.TolakTambang switch { "ya" => true, "tidak" => false, _ => null },
+            b.HadBulananRm is { } rm && rm > 0 ? (long)Math.Round(rm * 100) : null, b.Aktif);
+        var h = await Api.SimpanKontrakAsync(Sunting, masuk);
+        if (h.Berjaya) Nav.NavigateTo($"/dana/kontrak?mesej={Uri.EscapeDataString($"Kontrak {masuk.NoKontrak} disimpan.")}");
+        else ralat = h.Ralat;
+    }
+
+    public sealed class BorangKontrak
+    {
+        public string? NoKontrak { get; set; }
+        public string? SyarikatId { get; set; }
+        public string Skim { get; set; } = "SBST";
+        public int KadarSenPerKm { get; set; } = 250;
+        public string? KodLaluan { get; set; }
+        public DateOnly? SahDari { get; set; } = new DateOnly(Label.HariIni().Year, 1, 1);
+        public DateOnly? SahHingga { get; set; }
+        public int SasaranTepatMasa { get; set; } = 90;
+        public int SasaranPatuh { get; set; } = 95;
+        public string? TolakTambang { get; set; }
+        public decimal? HadBulananRm { get; set; }
+        public bool Aktif { get; set; } = true;
+    }
+}

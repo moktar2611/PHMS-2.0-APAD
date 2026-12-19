@@ -420,9 +420,16 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
         var tarikh = TarikhTempatan(kini);
         var calon = (await conn.QueryAsync<(string No, string Syarikat, string Jenis, string Mesej, double Lat, double Lon, DateTime Masa)>(new CommandDefinition("""
             WITH k AS (
-                SELECT k.no_pendaftaran, k.syarikat_id, k.puspakom_luput, k.puspakom_keputusan, k.permit_luput, k.no_permit
+                SELECT k.no_pendaftaran, k.syarikat_id, k.puspakom_luput, k.puspakom_keputusan, k.permit_luput, k.no_permit,
+                       -- Tourism vehicles (SF-PEL) whose operator's TOBTAB licence MOTAC reports as expired, suspended or unknown.
+                       CASE WHEN k.kategori_permit IN ('BP', 'TPP') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD')
+                                 OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))
+                            THEN CASE WHEN t.status = 'SAH' THEN 'TAMAT' ELSE t.status END END AS tobtab_tidak_sah,
+                       t.no_lesen AS no_tobtab
                 FROM teras.kenderaan k
-                WHERE k.aktif AND ((k.puspakom_luput < @Tarikh OR k.puspakom_keputusan = 'GAGAL') OR k.permit_luput < @Tarikh)
+                LEFT JOIN pelancongan.lesen_tobtab t ON t.syarikat_id = k.syarikat_id
+                WHERE k.aktif AND ((k.puspakom_luput < @Tarikh OR k.puspakom_keputusan = 'GAGAL') OR k.permit_luput < @Tarikh
+                      OR (k.kategori_permit IN ('BP', 'TPP') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD') OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))))
             ), gerak AS (
                 SELECT DISTINCT ON (d.no_pendaftaran) d.no_pendaftaran, d.masa, ST_Y(d.lokasi::geometry) AS lat, ST_X(d.lokasi::geometry) AS lon
                 FROM telematik.kedudukan d JOIN k ON k.no_pendaftaran = d.no_pendaftaran
@@ -441,6 +448,14 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                    g.lat, g.lon, g.masa
             FROM k JOIN gerak g USING (no_pendaftaran)
             WHERE k.permit_luput < @Tarikh
+            UNION ALL
+            SELECT k.no_pendaftaran, k.syarikat_id, 'TOBTAB_TIDAK_SAH',
+                   'Lesen TOBTAB ' || COALESCE(k.no_tobtab, '') || ' ' ||
+                   CASE k.tobtab_tidak_sah WHEN 'DIGANTUNG' THEN 'digantung' WHEN 'TIADA_REKOD' THEN 'tiada dalam rekod MOTAC' ELSE 'tamat tempoh' END ||
+                   ' tetapi kenderaan pelancongan masih beroperasi',
+                   g.lat, g.lon, g.masa
+            FROM k JOIN gerak g USING (no_pendaftaran)
+            WHERE k.tobtab_tidak_sah IS NOT NULL
             """, new { Tarikh = tarikh, Dari = (kini - TimeSpan.FromHours(1)).UtcDateTime, Kini = kini.UtcDateTime }, tx, cancellationToken: ct))).ToList();
 
         var n = 0;

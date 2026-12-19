@@ -65,6 +65,18 @@ public static class Polisi
     /// </summary>
     public const string UrusOperasi = nameof(UrusOperasi);
 
+    /// <summary>
+    /// Fund officers (SF-DANA): contracts, verify / approve / pay claims, decide disputes. GUESS: administrators and BPPP
+    /// (business owner of the fund); APAD to confirm whether finance staff need their own role.
+    /// </summary>
+    public const string UrusDana = nameof(UrusDana);
+
+    /// <summary>Generate, recalculate and submit claims and open disputes: fund officers, or an operator for its own company.</summary>
+    public const string TuntutanDana = nameof(TuntutanDana);
+
+    /// <summary>Mod Pelancongan (SF-PEL): TOBTAB licence numbers, MOTAC checks and notices to operators. GUESS: administrators and BPPP.</summary>
+    public const string UrusPelancongan = nameof(UrusPelancongan);
+
     /// <summary>External API v1 for agency systems.</summary>
     public const string SistemAgensi = nameof(SistemAgensi);
 }

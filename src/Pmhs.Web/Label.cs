@@ -136,6 +136,7 @@ public static class Label
         "LEWAT_TIBA" => "Penghantaran lewat tiba",
         "PUSPAKOM_TAMAT" => "PUSPAKOM tamat / gagal",
         "PERMIT_TAMAT" => "Permit tamat",
+        "TOBTAB_TIDAK_SAH" => "Lesen TOBTAB tidak sah",
         _ => kod,
     };
 
@@ -224,6 +225,82 @@ public static class Label
         var s when Math.Abs(s.Value) < 60 => "tepat",
         var s => string.Create(CultureInfo.InvariantCulture, $"{(s > 0 ? "+" : "-")}{Math.Abs(s.Value) / 60} min"),
     };
+
+    /// <summary>Roles of fund officers (API policy UrusDana). GUESS.</summary>
+    public const string UrusDana = "pentadbir-sistem,pegawai-bppp";
+
+    /// <summary>Roles that may generate and submit claims (API policy TuntutanDana); operators only their own.</summary>
+    public const string TuntutanDana = "pentadbir-sistem,pegawai-bppp,pengendali-syarikat";
+
+    public static string StatusTuntutan(string kod) => kod switch
+    {
+        "DRAF" => "Draf",
+        "DIHANTAR" => "Dihantar",
+        "DISAHKAN" => "Disahkan",
+        "DILULUSKAN" => "Diluluskan",
+        "DIBAYAR" => "Dibayar",
+        "DIKEMBALIKAN" => "Dikembalikan",
+        _ => kod,
+    };
+
+    public static string KelasTuntutan(string kod) => kod switch
+    {
+        "DIBAYAR" or "DILULUSKAN" => "status baik",
+        "DIKEMBALIKAN" => "status buruk",
+        "DIHANTAR" or "DISAHKAN" => "status amaran",
+        _ => "status",
+    };
+
+    public static string SebabBaris(string kod) => kod switch
+    {
+        "LAYAK" => "Layak",
+        "TIDAK_PATUH" => "Tidak patuh (hentian)",
+        "TIDAK_DIJALANKAN" => "Tidak dijalankan",
+        "DIBATALKAN" => "Dibatalkan",
+        "BELUM_DINILAI" => "Belum dinilai",
+        "PERTIKAIAN_DITERIMA" => "Layak (pertikaian diterima)",
+        _ => kod,
+    };
+
+    public static string StatusPertikaian(string kod) => kod switch
+    {
+        "TERBUKA" => "Terbuka",
+        "DITERIMA" => "Diterima",
+        "DITOLAK" => "Ditolak",
+        _ => kod,
+    };
+
+    public static string StatusTobtab(string kod) => kod switch
+    {
+        "SAH" => "Sah",
+        "TAMAT" => "Tamat tempoh",
+        "DIGANTUNG" => "Digantung",
+        "TIADA_REKOD" => "Tiada rekod MOTAC",
+        "BELUM_DISEMAK" => "Belum disemak",
+        "BELUM_DIDAFTAR" => "Belum didaftar",
+        _ => kod,
+    };
+
+    public static string KelasTobtab(string kod) => kod switch
+    {
+        "SAH" => "status baik",
+        "BELUM_DISEMAK" or "BELUM_DIDAFTAR" => "status",
+        _ => "status buruk",
+    };
+
+    public static string StatusGps(string kod) => kod switch
+    {
+        "AKTIF" => "Aktif",
+        "TIDAK_AKTIF" => "Tidak aktif",
+        "TIADA" => "Tiada data",
+        _ => kod,
+    };
+
+    public static string KelasGps(string kod) => kod switch { "AKTIF" => "status baik", "TIDAK_AKTIF" => "status amaran", _ => "status" };
+
+    public static string KelasPel(string kod) => kod switch { "BP" => "Bas persiaran", "TPP" => "Teksi/kereta sewa pelancongan", _ => kod };
+
+    public static string Km(decimal km) => km.ToString("N2", CultureInfo.InvariantCulture);
 
     public static string YaTidak(bool? b) => b switch { true => "Ya", false => "Tidak", null => "-" };
 
@@ -318,6 +395,21 @@ public static class Label
         ("PENGHANTARAN_DICIPTA", "Penghantaran barangan dicipta"),
         ("PENGHANTARAN_DIKEMAS_KINI", "Status penghantaran ditukar"),
         ("PUSPAKOM_DISEMAK", "Status PUSPAKOM disemak"),
+        ("KONTRAK_DANA_DICIPTA", "Kontrak dana dicipta"),
+        ("KONTRAK_DANA_DIKEMAS_KINI", "Kontrak dana dikemas kini"),
+        ("TUNTUTAN_DANA_DIJANA", "Tuntutan dana dijana"),
+        ("TUNTUTAN_DANA_DIKIRA_SEMULA", "Tuntutan dana dikira semula"),
+        ("TUNTUTAN_DANA_DIHANTAR", "Tuntutan dana dihantar"),
+        ("TUNTUTAN_DANA_DISAHKAN", "Tuntutan dana disahkan"),
+        ("TUNTUTAN_DANA_DILULUSKAN", "Tuntutan dana diluluskan"),
+        ("TUNTUTAN_DANA_DIKEMBALIKAN", "Tuntutan dana dikembalikan"),
+        ("TUNTUTAN_DANA_DIBAYAR", "Tuntutan dana ditanda dibayar"),
+        ("PERTIKAIAN_DANA_DIBUKA", "Pertikaian tuntutan dibuka"),
+        ("PERTIKAIAN_DANA_DIPUTUSKAN", "Pertikaian tuntutan diputuskan"),
+        ("LESEN_TOBTAB_DISIMPAN", "No. lesen TOBTAB disimpan"),
+        ("SEMAKAN_TOBTAB", "Semakan TOBTAB dengan MOTAC"),
+        ("NOTIFIKASI_PELANCONGAN_DIHANTAR", "Notifikasi kenderaan pelancongan dihantar"),
+        ("NOTIFIKASI_PELANCONGAN_DIAKUI", "Notifikasi kenderaan pelancongan diakui"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;

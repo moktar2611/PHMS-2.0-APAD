@@ -121,6 +121,15 @@ app.MapGet("/bas/data/gtfs-rt/{suapan:regex(^(kedudukan-kenderaan|kemas-kini-per
         : Results.Content(System.Text.Encoding.UTF8.GetString(body), "text/plain", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Fund claim lines as CSV (SF-DANA), passed through with the signed-in user's token.
+app.MapGet("/dana/data/tuntutan/{id:long}.csv", async (long id, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, _) = await api.BaitAsync($"api/dana/tuntutan/{id}/csv", ct);
+    return status == System.Net.HttpStatusCode.OK
+        ? Results.File(body, "text/csv; charset=utf-8", $"tuntutan-{id}.csv")
+        : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
 // GTFS import form on /bas/gtfs (multipart, antiforgery-checked). Redirects back with the result in the query string.
 app.MapPost("/bas/data/gtfs/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string? syarikat,
     [Microsoft.AspNetCore.Mvc.FromForm] string? kategori, PmhsApiClient api, CancellationToken ct) =>

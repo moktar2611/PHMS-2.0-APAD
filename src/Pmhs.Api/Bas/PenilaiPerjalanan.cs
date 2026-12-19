@@ -247,4 +247,5 @@ public static class JenisAmaranBas
     public const string LewatTiba = "LEWAT_TIBA";
     public const string PuspakomTamat = "PUSPAKOM_TAMAT";
     public const string PermitTamat = "PERMIT_TAMAT";
+    public const string TobtabTidakSah = "TOBTAB_TIDAK_SAH";
 }

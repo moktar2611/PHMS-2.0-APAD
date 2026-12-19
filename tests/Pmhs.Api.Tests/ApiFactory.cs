@@ -65,6 +65,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Tests run the Mod Bas/Barangan evaluator by hand with a chosen clock.
         builder.UseSetting("ModBas:Aktif", "false");
         builder.UseSetting("Telematik:RahsiaPenyedia:palsu", "rahsia-ujian");
+        builder.UseSetting("Pelancongan:SemakTobtabAktif", "false");
         builder.UseSetting("Mqtt:Hos", "");
         builder.UseSetting("Awam:HadPermintaanSeminit", "100000"); // appsettings.Development.json points at a local broker
         TambahTetapan(builder);
