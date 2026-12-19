@@ -190,4 +190,75 @@ public sealed class PetaLangsungTests(ApiFactory factory) : IClassFixture<ApiFac
             res.Dispose();
         }
     }
+
+    [Fact]
+    public async Task Peta_haba_insiden_ikut_skop_dan_jenis()
+    {
+        var (a, noA) = await SediaAsync();
+        var (b, _) = await SediaAsync();
+        // 130 km/j for a minute in an 80 km/j vehicle raises LAJU_BERLEBIHAN at the second fix's location.
+        await HantarAsync(noA, a, 3.165, 101.715, 130, DateTimeOffset.UtcNow.AddSeconds(-64));
+        await HantarAsync(noA, a, 3.17, 101.72, 130, DateTimeOffset.UtcNow.AddSeconds(-4));
+
+        DataHaba? semua = null;
+        for (var i = 0; i < 40 && (semua is null || !semua.Titik.Any(t => Math.Abs(t[0] - 101.72) < 1e-6)); i++)
+        {
+            if (i > 0) await Task.Delay(250);
+            semua = await Pegawai().GetFromJsonAsync<DataHaba>("/api/peta-langsung/haba", Json);
+        }
+        Assert.NotNull(semua);
+        Assert.Equal(24, semua.Jam);                    // V0013 default
+        var t = Assert.Single(semua.Titik, t => Math.Abs(t[0] - 101.72) < 1e-6 && Math.Abs(t[1] - 3.17) < 1e-6);
+        Assert.Equal("LAJU_BERLEBIHAN", semua.Jenis[(int)t[2]].Kod);
+        Assert.Equal("Laju berlebihan", semua.Jenis[(int)t[2]].Nama);
+
+        var hanyaLaju = await Pegawai().GetFromJsonAsync<DataHaba>("/api/peta-langsung/haba?jenis=laju_berlebihan&jam=2", Json);
+        Assert.Equal(2, hanyaLaju!.Jam);
+        Assert.All(hanyaLaju.Titik, x => Assert.Equal("LAJU_BERLEBIHAN", hanyaLaju.Jenis[(int)x[2]].Kod));
+        Assert.Contains(hanyaLaju.Titik, x => Math.Abs(x[0] - 101.72) < 1e-6);
+
+        // Another company's operator does not see company A's incidents.
+        var opB = await Operator(b).GetFromJsonAsync<DataHaba>("/api/peta-langsung/haba", Json);
+        Assert.DoesNotContain(opB!.Titik, x => Math.Abs(x[0] - 101.72) < 1e-6 && Math.Abs(x[1] - 3.17) < 1e-6);
+
+        var snap = await Pegawai().GetFromJsonAsync<DataPetaLangsung>("/api/peta-langsung", Json);
+        Assert.Equal(24, snap!.Tetapan.HabaJam);
+        Assert.Equal(30, snap.Tetapan.KioskSelangSaat);
+        Assert.True(snap.Tetapan.KioskKekalAktif);
+    }
+
+    [Fact]
+    public async Task Eksport_jejak_gpx_dan_kml_diaudit_dan_ikut_skop()
+    {
+        var (a, noA) = await SediaAsync();
+        var (b, _) = await SediaAsync();
+        var mula = DateTimeOffset.UtcNow.AddMinutes(-10);
+        await HantarAsync(noA, a, 3.10, 101.60, 30, mula.AddMinutes(1));
+        await HantarAsync(noA, a, 3.11, 101.61, 35, mula.AddMinutes(2));
+        var q = $"no={noA}&dari={Uri.EscapeDataString(mula.ToString("o"))}&hingga={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("o"))}";
+
+        var gpx = await Pegawai().GetAsync("/api/peta-langsung/eksport?" + q);
+        Assert.Equal(HttpStatusCode.OK, gpx.StatusCode);
+        Assert.Equal("application/gpx+xml", gpx.Content.Headers.ContentType?.MediaType);
+        var teks = await gpx.Content.ReadAsStringAsync();
+        Assert.Contains("<gpx version=\"1.1\"", teks);
+        Assert.Contains("<trkpt lat=\"3.1\" lon=\"101.6\">", teks);
+        Assert.Contains("<trkpt lat=\"3.11\" lon=\"101.61\">", teks);
+        Assert.Contains(".gpx", gpx.Content.Headers.ContentDisposition?.FileName ?? "");
+
+        var kml = await Operator(a).GetAsync("/api/peta-langsung/eksport?" + q + "&format=kml");
+        Assert.Equal(HttpStatusCode.OK, kml.StatusCode);
+        var k = await kml.Content.ReadAsStringAsync();
+        Assert.Contains("<gx:coord>101.61 3.11 0</gx:coord>", k);
+        Assert.Equal(2, k.Split("<when>").Length - 1);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Operator(b).GetAsync("/api/peta-langsung/eksport?" + q)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Pegawai().GetAsync("/api/peta-langsung/eksport?" + q + "&format=shp")).StatusCode);
+        var jauh = $"no={noA}&dari={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(-3).ToString("o"))}&hingga={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("o"))}";
+        Assert.Equal(HttpStatusCode.BadRequest, (await Pegawai().GetAsync("/api/peta-langsung/eksport?" + jauh)).StatusCode);
+
+        var audit = await Admin().GetStringAsync($"/api/pentadbiran/audit?tindakan=EKSPORT_JEJAK&sasaran={noA}");
+        Assert.Contains("EKSPORT_JEJAK", audit);
+        Assert.Contains("kml", audit);
+    }
 }

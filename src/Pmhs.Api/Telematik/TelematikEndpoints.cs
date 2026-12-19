@@ -172,7 +172,7 @@ public static class TelematikEndpoints
         return TypedResults.Ok(new MainSemula(no, sampel.Syarikat, d, h, null, "GPS_HUB", sampel.Sampel, amaran, [], null));
     }
 
-    private static async Task<(IReadOnlyList<Sampel> Sampel, string? Syarikat)> SampelGpsAsync(
+    internal static async Task<(IReadOnlyList<Sampel> Sampel, string? Syarikat)> SampelGpsAsync(
         NpgsqlConnection conn, string no, string? skop, DateTimeOffset dari, DateTimeOffset hingga, CancellationToken ct)
     {
         var rows = (await conn.QueryAsync<(DateTimeOffset Masa, double Lat, double Lon, float? Laju, float? Arah, string Syarikat)>(new CommandDefinition("""

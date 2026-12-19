@@ -29,7 +29,8 @@ public static class KunciPetaLangsung
 /// <summary>Map behaviour, all from Parameter sistem, so the browser needs no hard-coded values.</summary>
 public sealed record TetapanPeta(
     int SelangTolakSaat, int SelangTinjauSaat, int MinitJejak, int TitikJejakMaks, bool Kluster, int KlusterZumMaks,
-    int KlusterRadiusPx, bool Animasi, int ZumIkut, int JulatMainSemulaMaksJam, int MinitAktif, int LajuBergerakKmj);
+    int KlusterRadiusPx, bool Animasi, int ZumIkut, int JulatMainSemulaMaksJam, int MinitAktif, int LajuBergerakKmj,
+    int HabaJam, int HabaRadiusPx, int KioskSelangSaat, bool KioskKekalAktif);
 
 /// <summary>A vehicle on the live map. Lat/Lon are null for a registered vehicle with no fix in the last day.</summary>
 public sealed record KenderaanLangsung(
@@ -69,6 +70,7 @@ public static class PetaLangsungEndpoints
         g.MapGet("", Data);
         g.MapGet("/strim", Strim);
         g.MapGet("/kenderaan/{no}", Butiran);
+        g.MapAlatPeta();
         return app;
     }
 
@@ -170,7 +172,11 @@ public static class PetaLangsungEndpoints
             p.GetValueOrDefault(KunciPetaLangsung.ZumIkut, 15),
             p.GetValueOrDefault(KunciPetaLangsung.JulatMainSemulaMaksJam, 24),
             p.GetValueOrDefault(KunciParameter.MinitAktif, 15),
-            p.GetValueOrDefault(KunciParameter.LajuBergerakKmj, 5));
+            p.GetValueOrDefault(KunciParameter.LajuBergerakKmj, 5),
+            p.GetValueOrDefault(KunciAlatPeta.HabaJam, 24),
+            p.GetValueOrDefault(KunciAlatPeta.HabaRadiusPx, 25),
+            p.GetValueOrDefault(KunciAlatPeta.KioskSelangSaat, 30),
+            p.GetValueOrDefault(KunciAlatPeta.KioskKekalAktif, 1) != 0);
 
         var kenderaan = (await conn.QueryAsync<KenderaanLangsung>(new CommandDefinition("""
             WITH terkini AS (

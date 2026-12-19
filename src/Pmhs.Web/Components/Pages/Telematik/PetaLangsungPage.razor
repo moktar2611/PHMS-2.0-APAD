@@ -9,6 +9,17 @@
 <div class="tajuk">
     <h1>Peta penjejakan langsung</h1>
     <span class="pl-sambungan" id="pl-sambungan" data-keadaan="menyambung" role="status" aria-live="polite">Menyambung…</span>
+    <button type="button" class="kedua pl-kiosk-butang" id="pl-kiosk-mula" title="Skrin penuh untuk bilik kawalan: bertukar antara negeri secara automatik">Mod skrin dinding</button>
+</div>
+
+@* Wall-screen (kiosk) bar: shown only in wall-screen mode, above the counters. *@
+<div class="pl-kiosk-bar" id="pl-kiosk-bar" hidden>
+    <strong class="pl-kiosk-jenama">PMHS 2.0 · Peta penjejakan langsung</strong>
+    <span class="pl-kiosk-paparan" id="pl-kiosk-paparan" aria-live="polite">Seluruh negara</span>
+    <span class="pl-kiosk-amaran" id="pl-kiosk-amaran"></span>
+    <span class="pl-kiosk-jam" id="pl-kiosk-jam"></span>
+    <button type="button" class="kedua" id="pl-kiosk-jeda" aria-pressed="false">Jeda putaran</button>
+    <button type="button" class="kedua" id="pl-kiosk-keluar">Keluar</button>
 </div>
 
 <form class="penapis pl-alat" id="pl-penapis" onsubmit="return false" aria-label="Penapis peta">
@@ -39,6 +50,10 @@
         <label><input type="checkbox" id="pl-lapis-zon" checked /> Zon geofence</label>
         <label><input type="checkbox" id="pl-lapis-amaran" checked /> Amaran</label>
         <label><input type="checkbox" id="pl-lapis-jejak" /> Jejak semua</label>
+        <label><input type="checkbox" id="pl-lapis-haba" /> Peta haba insiden</label>
+        <label id="pl-haba-jenis-label" hidden>Jenis insiden
+            <select id="pl-haba-jenis"><option value="">Semua jenis</option></select>
+        </label>
     </fieldset>
 </form>
 
@@ -58,6 +73,10 @@
              data-butiran="peta-langsung/kenderaan/"
              data-jejak="telematik/data/jejak"
              data-zon="telematik/data/zon"
+             data-haba="peta-langsung/haba"
+             data-eksport="peta-langsung/eksport"
+             data-nadi="peta-langsung/kiosk-nadi"
+             data-kiosk="@(Paparan == "dinding" ? "1" : "")"
              data-pilih="@No"></div>
         <div id="pl-main-semula-bar" class="pl-ms-bar" hidden>
             <strong id="pl-ms-tajuk">Main semula</strong>
@@ -84,6 +103,7 @@
             <span class="kotak-zon larangan"></span> Zon larangan
             <span class="kotak-zon permit"></span> Zon permit
             <span class="pl-garis-jejak"></span> Jejak terkini
+            <span class="pl-haba-petunjuk" id="pl-haba-petunjuk" hidden><span class="pl-haba-skala"></span> Insiden: sedikit → banyak <span id="pl-haba-ringkasan"></span></span>
         </p>
     </div>
 
@@ -121,6 +141,11 @@
                         <button type="button" id="pl-ms-muat">Main semula</button>
                         <a id="pl-ms-penuh" href="/telematik/main-semula">Paparan penuh</a>
                     </div>
+                    <div class="pl-butang-baris">
+                        <span class="bantuan">Muat turun jejak:</span>
+                        <button type="button" class="kedua" id="pl-eksport-gpx" title="GPX untuk GPS, QGIS dan aplikasi peta">GPX</button>
+                        <button type="button" class="kedua" id="pl-eksport-kml" title="KML untuk Google Earth">KML</button>
+                    </div>
                     <span class="bantuan" id="pl-ms-bantuan"></span>
                 </div>
             </div>
@@ -142,4 +167,7 @@
 @code {
     /// <summary>Optional vehicle to select when the map opens (links from the dashboard and alerts).</summary>
     [SupplyParameterFromQuery] public string? No { get; set; }
+
+    /// <summary><c>?paparan=dinding</c> opens the page in wall-screen mode (for control room displays).</summary>
+    [SupplyParameterFromQuery] public string? Paparan { get; set; }
 }

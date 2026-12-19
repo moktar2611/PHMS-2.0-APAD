@@ -70,6 +70,9 @@
     var mainSemula = null;
     var petaSedia = false, snapshotPertama = true;
     var amaranBaharu = 0;
+    var ukur = { aktif: false, titik: [], label: null };
+    var haba = { data: null, pemasa: null };
+    var kiosk = { aktif: false, indeks: 0, pemasa: null, jam: null, nadi: null, jeda: false };
 
     function status(v) {
         if (!v.masa || Date.now() - v.masa > tetapan.minitAktif * 60000) return "TIADA_ISYARAT";
@@ -147,6 +150,25 @@
         map.addLayer({ id: "jejak-titik", type: "circle", source: "jejak-titik",
             paint: { "circle-radius": 2.5, "circle-color": "#ffffff", "circle-stroke-color": "#1545b3", "circle-stroke-width": 1.5 } });
 
+        // Incident heatmap (alerts in the last peta_langsung.haba_jam hours), under every marker.
+        map.addSource("haba", { type: "geojson", data: kosong() });
+        map.addLayer({ id: "haba", type: "heatmap", source: "haba", layout: { visibility: "none" }, paint: {
+            "heatmap-weight": 1,
+            "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 14, 2],
+            "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 5, tetapan.habaRadiusPx * 0.6, 14, tetapan.habaRadiusPx * 1.6],
+            "heatmap-opacity": 0.75,
+            "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"],
+                0, "rgba(255,235,59,0)", 0.15, "rgba(255,235,59,0.55)", 0.4, "#ffb300", 0.7, "#f4511e", 1, "#b71c1c"]
+        } });
+
+        // Measure-distance tool (line and vertices).
+        map.addSource("ukur", { type: "geojson", data: kosong() });
+        map.addLayer({ id: "ukur-garis", type: "line", source: "ukur", filter: ["==", ["geometry-type"], "LineString"],
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#131949", "line-width": 3, "line-dasharray": [2, 1.2] } });
+        map.addLayer({ id: "ukur-titik", type: "circle", source: "ukur", filter: ["==", ["geometry-type"], "Point"],
+            paint: { "circle-radius": 5, "circle-color": "#f5b800", "circle-stroke-color": "#131949", "circle-stroke-width": 2 } });
+
         map.addSource("amaran", { type: "geojson", data: kosong() });
         map.addLayer({ id: "amaran", type: "circle", source: "amaran", paint: {
             // alert locations: small red-ringed markers under the vehicles, so they never hide a vehicle icon
@@ -201,8 +223,9 @@
             tip.setLngLat(e.features[0].geometry.coordinates).setText(p.no + " · " + (LABEL_STATUS[p.status] || p.status) + " · " + laju(p.laju)).addTo(map);
         });
         map.on("mouseleave", "kenderaan", function () { map.getCanvas().style.cursor = ""; tip.remove(); });
-        map.on("click", "kenderaan", function (e) { pilih(e.features[0].properties.no, false); });
+        map.on("click", "kenderaan", function (e) { if (ukur.aktif) return; pilih(e.features[0].properties.no, false); });
         map.on("click", "kluster", function (e) {
+            if (ukur.aktif) return;
             var f = e.features[0];
             map.getSource("kenderaan").getClusterExpansionZoom(f.properties.cluster_id).then(function (z) {
                 map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.5 });
@@ -212,6 +235,7 @@
         map.on("mouseleave", "kluster", function () { map.getCanvas().style.cursor = ""; });
         ["amaran", "ms-amaran"].forEach(function (id) {
             map.on("click", id, function (e) {
+                if (ukur.aktif) return;
                 var p = e.features[0].properties;
                 new maplibregl.Popup({ offset: 8 }).setLngLat(e.features[0].geometry.coordinates).setText(p.label).addTo(map);
             });
@@ -313,6 +337,7 @@
         if (snapshotPertama) {
             snapshotPertama = false;
             if (!el.dataset.pilih) muatKeSemua();
+            if (el.dataset.kiosk) mulaKiosk(false);
         }
         jadual(true);
     }
@@ -885,6 +910,167 @@
         if (!mainSemula) return;
         hentiMain();
         paparMain(mainSemula.masa[parseInt(this.value, 10)]);
+    });
+
+    // ------------------------------------------------------------------ incident heatmap
+    function muatHaba() {
+        var jenis = $("pl-haba-jenis").value;
+        ambil(el.dataset.haba + (jenis ? "?jenis=" + encodeURIComponent(jenis) : "")).then(function (d) {
+            haba.data = d;
+            var pilih = $("pl-haba-jenis"), semasa = pilih.value;
+            pilih.replaceChildren(buat("option", null, "Semua jenis"));
+            pilih.firstChild.value = "";
+            d.jenis.forEach(function (j) { var o = buat("option", null, j.nama + " (" + j.bilangan + ")"); o.value = j.kod; pilih.appendChild(o); });
+            pilih.value = semasa;
+            map.getSource("haba").setData({ type: "FeatureCollection", features: d.titik.map(function (t) {
+                return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [t[0], t[1]] } };
+            }) });
+            $("pl-haba-ringkasan").textContent = "(" + d.titik.length + (d.terpotong ? "+" : "") + " insiden, " + d.jam + " jam lepas)";
+        }).catch(function (e) { $("pl-haba-ringkasan").textContent = "(gagal dimuatkan: " + e.message + ")"; });
+    }
+    $("pl-lapis-haba").addEventListener("change", function () {
+        var ya = this.checked;
+        $("pl-haba-jenis-label").hidden = !ya;
+        $("pl-haba-petunjuk").hidden = !ya;
+        if (!petaSedia) return;
+        map.setLayoutProperty("haba", "visibility", ya ? "visible" : "none");
+        clearInterval(haba.pemasa);
+        if (ya) { muatHaba(); haba.pemasa = setInterval(muatHaba, 5 * 60000); }
+    });
+    $("pl-haba-jenis").addEventListener("change", muatHaba);
+
+    // ------------------------------------------------------------------ measure distance
+    function jarakM(a, b) {
+        var R = 6371008.8, r = Math.PI / 180;
+        var dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
+        var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+    function teksJarak(m) { return m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(m < 10000 ? 2 : 1) + " km"; }
+    function lukisUkur() {
+        var f = ukur.titik.map(function (t) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: t } }; });
+        if (ukur.titik.length > 1) f.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: ukur.titik } });
+        if (petaSedia) map.getSource("ukur").setData({ type: "FeatureCollection", features: f });
+        var jumlah = 0;
+        for (var i = 1; i < ukur.titik.length; i++) jumlah += jarakM(ukur.titik[i - 1], ukur.titik[i]);
+        if (ukur.label) { ukur.label.remove(); ukur.label = null; }
+        if (ukur.titik.length) {
+            var d = buat("div", "pl-ukur-label", ukur.titik.length > 1 ? teksJarak(jumlah) : "Klik titik seterusnya");
+            d.dataset.testid = "pl-ukur-jarak";
+            ukur.label = new maplibregl.Marker({ element: d, anchor: "bottom-left", offset: [8, -6] }).setLngLat(ukur.titik[ukur.titik.length - 1]).addTo(map);
+        }
+        butangUkur.setAttribute("aria-pressed", ukur.aktif ? "true" : "false");
+        butangUkur.title = ukur.aktif ? "Selesai mengukur (Esc)" : ukur.titik.length ? "Padam ukuran" : "Ukur jarak";
+        butangUkur.textContent = ukur.aktif ? "✓" : ukur.titik.length ? "×" : "";
+    }
+    function tamatUkur() {
+        ukur.aktif = false;
+        map.getCanvas().style.cursor = "";
+        map.doubleClickZoom.enable();
+        lukisUkur();
+    }
+    var butangUkur = buat("button", "pl-ukur-butang");
+    butangUkur.type = "button";
+    butangUkur.id = "pl-ukur";
+    butangUkur.setAttribute("aria-label", "Ukur jarak");
+    butangUkur.addEventListener("click", function () {
+        if (ukur.aktif) { tamatUkur(); return; }
+        if (ukur.titik.length) { ukur.titik = []; lukisUkur(); return; }
+        ukur.aktif = true;
+        if (ikut) setIkut(false);
+        map.doubleClickZoom.disable();
+        map.getCanvas().style.cursor = "crosshair";
+        lukisUkur();
+    });
+    map.addControl({
+        onAdd: function () { var c = buat("div", "maplibregl-ctrl maplibregl-ctrl-group"); c.appendChild(butangUkur); return c; },
+        onRemove: function () {}
+    }, "top-right");
+    lukisUkur();
+    map.on("click", function (e) {
+        if (!ukur.aktif) return;
+        ukur.titik.push([e.lngLat.lng, e.lngLat.lat]);
+        lukisUkur();
+    });
+    map.on("dblclick", function () { if (ukur.aktif) tamatUkur(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && ukur.aktif) tamatUkur(); });
+
+    // ------------------------------------------------------------------ track export (GPX / KML)
+    function eksport(format) {
+        var dari = dariInputMyt($("pl-ms-dari").value), hingga = dariInputMyt($("pl-ms-hingga").value);
+        var bantuan = $("pl-ms-bantuan");
+        if (!pilihan) return;
+        if (isNaN(dari) || isNaN(hingga) || dari >= hingga) { bantuan.textContent = "Masa mula mesti sebelum masa tamat."; return; }
+        if (hingga - dari > tetapan.julatMainSemulaMaksJam * 3600000) { bantuan.textContent = "Julat maksimum " + tetapan.julatMainSemulaMaksJam + " jam."; return; }
+        var a = document.createElement("a");
+        a.href = el.dataset.eksport + "?no=" + encodeURIComponent(pilihan) + "&dari=" + encodeURIComponent(new Date(dari).toISOString())
+            + "&hingga=" + encodeURIComponent(new Date(hingga).toISOString()) + "&format=" + format;
+        a.download = "";
+        document.body.appendChild(a); a.click(); a.remove();
+        bantuan.textContent = "Fail " + format.toUpperCase() + " dimuat turun (direkod dalam jejak audit).";
+    }
+    $("pl-eksport-gpx").addEventListener("click", function () { eksport("gpx"); });
+    $("pl-eksport-kml").addEventListener("click", function () { eksport("kml"); });
+
+    // ------------------------------------------------------------------ wall-screen (kiosk) mode
+    function paparanKiosk() {
+        // The whole country first, then every state that has a vehicle with a fix, in code order.
+        var negeri = new Set();
+        kenderaan.forEach(function (v) { if (v.negeri && v.lat !== null && v.lat !== undefined) negeri.add(v.negeri); });
+        return [""].concat(Array.from(negeri).sort());
+    }
+    function tunjukPaparanKiosk() {
+        var senarai = paparanKiosk();
+        if (kiosk.indeks >= senarai.length) kiosk.indeks = 0;
+        var kod = senarai[kiosk.indeks];
+        penapis.negeri = kod;
+        $("pl-negeri").value = kod;
+        $("pl-kiosk-paparan").textContent = kod ? (nama.negeri[kod] || kod) : "Seluruh negara";
+        jadual(true);
+        muatKeSemua();
+    }
+    function jamKiosk() {
+        $("pl-kiosk-jam").textContent = new Date().toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        var belum = amaran.filter(function (a) { return !a.diakuiPada; });
+        var t = $("pl-kiosk-amaran");
+        t.textContent = belum.length ? belum.length + " amaran belum diakui · terkini: " + belum[0].noPendaftaran + " " + belum[0].mesej : "Tiada amaran belum diakui";
+        t.dataset.ada = belum.length ? "1" : "";
+    }
+    function mulaKiosk(skrinPenuh) {
+        if (kiosk.aktif || !tetapan) return;
+        kiosk.aktif = true; kiosk.indeks = 0; kiosk.jeda = false;
+        nyahPilih();
+        document.documentElement.classList.add("pl-kiosk");
+        $("pl-kiosk-bar").hidden = false;
+        $("pl-kiosk-jeda").setAttribute("aria-pressed", "false");
+        $("pl-kiosk-jeda").textContent = "Jeda putaran";
+        if (skrinPenuh && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { /* not allowed */ });
+        setTimeout(function () { map.resize(); tunjukPaparanKiosk(); }, 150);
+        jamKiosk();
+        kiosk.jam = setInterval(jamKiosk, 1000);
+        kiosk.pemasa = setInterval(function () { if (!kiosk.jeda) { kiosk.indeks++; tunjukPaparanKiosk(); } }, Math.max(10, tetapan.kioskSelangSaat) * 1000);
+        if (tetapan.kioskKekalAktif) {
+            kiosk.nadi = setInterval(function () {
+                fetch(el.dataset.nadi, { method: "POST", credentials: "same-origin", headers: { "X-Pmhs-Kiosk": "1" } }).catch(function () { /* next try */ });
+            }, 4 * 60000);
+        }
+    }
+    function keluarKiosk() {
+        if (!kiosk.aktif) return;
+        kiosk.aktif = false;
+        [kiosk.jam, kiosk.pemasa, kiosk.nadi].forEach(function (t) { clearInterval(t); });
+        document.documentElement.classList.remove("pl-kiosk");
+        $("pl-kiosk-bar").hidden = true;
+        penapis.negeri = ""; $("pl-negeri").value = "";
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () { /* ignore */ });
+        setTimeout(function () { map.resize(); jadual(true); muatKeSemua(); }, 150);
+    }
+    $("pl-kiosk-mula").addEventListener("click", function () { mulaKiosk(true); });
+    $("pl-kiosk-keluar").addEventListener("click", keluarKiosk);
+    $("pl-kiosk-jeda").addEventListener("click", function () {
+        kiosk.jeda = !kiosk.jeda;
+        this.setAttribute("aria-pressed", kiosk.jeda ? "true" : "false");
+        this.textContent = kiosk.jeda ? "Sambung putaran" : "Jeda putaran";
     });
 
     map.on("load", sambung);

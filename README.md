@@ -581,3 +581,28 @@ portal's `/data/peta` volume, and restart nothing: the next page load uses it. D
 Not done: the Flutter apps still use raster tiles (`flutter_map` needs a vector plugin to read PMTiles), no
 satellite imagery, place search (geocoding) still uses the PMHS database only, labels are Latin script only
 (non-Latin names fall back to the Malay or English name).
+
+## Live map tools (wall screen, incident heatmap, track export, distance)
+
+Added to the live tracking map (`/telematik/peta-langsung`):
+
+- **Wall-screen mode** for control rooms: the "Mod skrin dinding" button, or open `/telematik/peta-langsung?paparan=dinding`
+  on the wall PC. The page goes full screen without menus, shows the counters, a clock and the newest unacknowledged
+  alert, and rotates through the whole country and then each state with vehicles. When allowed, it keeps itself
+  signed in past the idle timeout (Keycloak's maximum session length still applies).
+- **Incident heatmap** layer: where alerts (speeding, harsh driving, SOS, zone breaches ...) happened, with a filter by
+  alert type and counts per type. Operators only see their own company's incidents.
+- **Track export**: the vehicle details panel downloads the selected time range as GPX (GPS tools, QGIS) or KML
+  (Google Earth). Same range limit and company rule as playback; every export is written to the audit log
+  (`EKSPORT_JEJAK`). API: `GET /api/peta-langsung/eksport?no=&dari=&hingga=&format=gpx|kml`.
+- **Measure distance**: the ruler button on the map; click points, Esc or double-click to finish, click again to clear.
+
+New settings in Parameter sistem, group "Peta penjejakan langsung" (V0013, all GUESSes for APAD to confirm):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `peta_langsung.haba_jam` | 24 | Hours of alerts in the heatmap |
+| `peta_langsung.haba_titik_maks` | 20000 | Most recent alerts drawn |
+| `peta_langsung.haba_radius_px` | 25 | Heat point radius on screen |
+| `peta_langsung.kiosk_selang_saat` | 30 | Seconds per view in wall-screen mode |
+| `peta_langsung.kiosk_kekal_aktif` | 1 (Ya) | Wall screen stays signed in while idle |

@@ -249,6 +249,28 @@ app.MapGet("/peta-langsung/kenderaan/{no}", async (string no, PmhsApiClient api,
     return Results.Content(body, "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Live map tools: incident heatmap and GPX/KML track export (the API audits every export).
+app.MapGet("/peta-langsung/haba", async (int? jam, string? jenis, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/peta-langsung/haba" + PmhsApiClient.Pertanyaan(("jam", jam?.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("jenis", jenis)), ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
+
+app.MapGet("/peta-langsung/eksport", async (string no, string? dari, string? hingga, string? format, PmhsApiClient api, CancellationToken ct) =>
+{
+    var f = format == "kml" ? "kml" : "gpx";
+    var (status, body, jenis) = await api.BaitAsync("api/peta-langsung/eksport" + PmhsApiClient.Pertanyaan(("no", no), ("dari", dari), ("hingga", hingga), ("format", f)), ct);
+    if (status != System.Net.HttpStatusCode.OK) return Results.Content(System.Text.Encoding.UTF8.GetString(body), "application/json", statusCode: (int)status);
+    var selamat = new string(no.Where(char.IsLetterOrDigit).ToArray());
+    return Results.File(body, jenis ?? "application/octet-stream", $"jejak-{selamat}.{f}");
+}).RequireAuthorization();
+
+// Wall-screen mode: when Parameter sistem allows it (peta_langsung.kiosk_kekal_aktif), the page calls this every few
+// minutes without X-Pmhs-Tinjau, so it counts as activity and the wall screen is not signed out by the idle timeout.
+// Keycloak's maximum session length still ends the session. The custom header blocks cross-site posts (no CORS).
+app.MapPost("/peta-langsung/kiosk-nadi", (HttpRequest req) =>
+    req.Headers.ContainsKey("X-Pmhs-Kiosk") ? Results.NoContent() : Results.BadRequest()).RequireAuthorization();
+
 // In-app notifications: the bell script polls this with the signed-in user's token (X-Pmhs-Tinjau marks it as a background
 // poll, so it does not count as activity for the idle timeout).
 app.MapGet("/notifikasi/data", async (int? had, PmhsApiClient api, CancellationToken ct) =>
