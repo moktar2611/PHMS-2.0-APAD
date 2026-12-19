@@ -1,0 +1,105 @@
+@page "/telematik/rakaman"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Rakaman hentaman · PMHS 2.0</PageTitle>
+
+<h1>Rakaman hentaman (accident reconstruction)</h1>
+<SenaraiRalat Ralat="ralat" />
+
+<p class="kecil">
+    Rakaman dibuka secara automatik apabila peranti melaporkan hentaman (atau SOS dengan rakaman), apabila enjin PMHS
+    mengesan nyahpecutan melampau, atau secara manual oleh pegawai. Playback memaparkan sekurang-kurangnya 3 minit sebelum titik hentaman.
+</p>
+
+<AuthorizeView Roles="@Label.BolehBukaRakaman" Context="kebenaran">
+    <section class="panel">
+        <h2>Buka rakaman secara manual</h2>
+        <EditForm Model="Borang" FormName="rakaman-manual" OnSubmit="BukaAsync" Enhance="false" class="borang sebaris">
+            <label>No. pendaftaran <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" /></label>
+            <label>Masa kejadian (MYT) <InputText type="datetime-local" step="1" @bind-Value="Borang.Masa" required /></label>
+            <label>Catatan <InputText @bind-Value="Borang.Catatan" maxlength="500" placeholder="cth. aduan awam, laporan polis" /></label>
+            <div class="tindakan"><button type="submit">Buka rakaman</button></div>
+        </EditForm>
+        <p class="bantuan">
+            Rakaman manual menandakan masa kejadian dan memaparkan data GPS yang diterima hub di sekitarnya. Permintaan kepada peranti
+            untuk memuat naik data saat-demi-saat memerlukan API arahan penyedia yang belum ada dalam draf kontrak.
+        </p>
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai rakaman</h2>
+    @if (senarai.Count == 0)
+    {
+        <p>Belum ada rakaman.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="senarai-rakaman">
+                <thead><tr><th>Masa hentaman (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Punca</th><th>Sampel peranti</th><th>Catatan</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in senarai)
+                    {
+                        <tr>
+                            <td>@Label.Masa(r.MasaHentaman)</td>
+                            <td>@r.NoPendaftaran</td>
+                            <td>@r.SyarikatId</td>
+                            <td>@Label.Punca(r.Punca)@(r.PenyediaKod is null || r.Punca != "PENYEDIA" ? "" : $" · {r.PenyediaKod}")</td>
+                            <td>@(r.BilanganSampel > 0 ? r.BilanganSampel.ToString(System.Globalization.CultureInfo.InvariantCulture) : "Belum diterima (guna GPS hub)")</td>
+                            <td>@(r.Catatan ?? "-")</td>
+                            <td><a href="/telematik/main-semula?rakaman=@r.Id">Playback</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "rakaman-manual", Name = "Borang")] public BorangRakaman? BorangMasuk { get; set; }
+
+    private BorangRakaman Borang = new();
+    private IReadOnlyList<RakamanRingkas> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        else Borang.Masa = Label.MasaInput(DateTimeOffset.UtcNow);
+        try
+        {
+            senarai = await Api.SenaraiRakamanAsync(null);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            ralat = ["Peranan anda tidak membenarkan paparan rakaman."];
+        }
+    }
+
+    private async Task BukaAsync()
+    {
+        if (Label.BacaMasaMyt(Borang.Masa) is not { } masa)
+        {
+            ralat = ["Masa kejadian tidak sah."];
+            return;
+        }
+        var h = await Api.BukaRakamanManualAsync(new RakamanManualMasuk(Borang.NoPendaftaran ?? "", masa, Borang.Catatan));
+        if (h.Berjaya && h.Nilai is { } baru)
+        {
+            Nav.NavigateTo($"/telematik/main-semula?rakaman={baru.Id}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangRakaman
+    {
+        public string? NoPendaftaran { get; set; }
+        public string? Masa { get; set; }
+        public string? Catatan { get; set; }
+    }
+}

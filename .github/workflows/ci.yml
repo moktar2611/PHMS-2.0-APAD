@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Start PostgreSQL and Keycloak
+      - name: Start PostgreSQL, Keycloak and Mosquitto
         run: docker compose up -d --wait
       - run: dotnet build -c Release
       - name: Start API and portal

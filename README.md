@@ -16,7 +16,7 @@ Skeleton for the PMHS 2.0 hub (APAD). One stack, open source only, aimed at MyGo
 Needs Docker, the .NET 10 SDK and Python 3.
 
 ```bash
-docker compose up -d --wait                                   # PostgreSQL :5432, Keycloak :8080
+docker compose up -d --wait                                   # PostgreSQL :5432, Keycloak :8080, Mosquitto :1883
 dotnet run --project src/Pmhs.Api --launch-profile http       # API    http://localhost:5100
 dotnet run --project src/Pmhs.Web --launch-profile http       # Portal http://localhost:5200
 ```
@@ -42,6 +42,7 @@ Push some sample positions so the dashboard has data:
 
 ```bash
 scripts/ujian_asap_api.sh
+python3 scripts/simulasi_telematik.py                         # SF-TB demo: overspeed, harsh braking, crash, geofence, fatigue
 ```
 
 ## Tests
@@ -77,17 +78,70 @@ How it fits together:
   themselves or drop their own admin role.
 - **Audit**: every change made through PMHS is written to `tadbir.log_audit` in the same transaction as the change
   (database changes) or right after it (Keycloak changes). A trigger rejects UPDATE, DELETE and TRUNCATE on that table.
-- **Alerts**: the first rule is overspeed. A fix above the vehicle's limit (its own, else its mode's default, else
-  the `amaran.had_laju_tanpa_daftar_kmj` parameter) raises one `LAJU_BERLEBIHAN` alert, then that vehicle stays quiet
-  for `amaran.tempoh_senyap_laju_minit`. Harsh events, geofences and fatigue belong to the Q2 trigger engine.
+- **Alerts**: overspeed uses the vehicle's limit (its own, else its mode's default, else the
+  `amaran.had_laju_tanpa_daftar_kmj` parameter). Since Q2 it must last `amaran.tempoh_laju_berterusan_saat` (10 s)
+  before one `LAJU_BERLEBIHAN` alert is raised; see the SF-TB section for the full trigger engine.
 - **Map**: the page loads MapLibre GL JS 5.24.2 (vendored in `wwwroot/lib`, BSD-3-Clause) and polls
   `/papan-pemuka/data`, which the portal proxies to the API with the user's token, so the browser never holds it.
   Tiles come from `Peta:UrlJubin`. The default is OpenStreetMap's public server, which is fine for development only;
   production on MyGovCloud needs its own tile server.
 
 Guesses that need APAD confirmation are marked GUESS in the code and screens: role names, vehicle mode codes and
-default speed limits, parameter starting values, single-fix overspeed (no sustain time), company ID format, and the
-90-day retention of login events.
+default speed limits, parameter starting values, company ID format, and the 90-day retention of login events.
+
+## Phase 1 Q2: Telematik Berpusat (SF-TB)
+
+| Screen | Path | Who |
+|---|---|---|
+| Main semula jejak: replay any vehicle's track for a time window, speed chart, alerts on the timeline | `/telematik/main-semula` | all monitoring roles |
+| Rakaman hentaman: crash recordings (3 min before, 30 s after), open one manually | `/telematik/rakaman` | monitoring roles; opening needs `pentadbir-sistem`, `pegawai-bppp` or `pegawai-uppl` |
+| Zon geofence: draw polygons on the map, type, modes, zone speed limit | `/pentadbiran/zon` | `pentadbir-sistem` |
+| Penyedia telematik: register providers, pull URL and interval, last pull status, pull now | `/pentadbiran/penyedia` | `pentadbir-sistem` |
+
+The dashboard map now shows active zones, and each alert links to its playback.
+
+**Three ways in, one pipeline** (`Telematik/PemprosesTelematik.cs`): every channel validates, stores and runs the
+trigger engine the same way.
+
+1. **Push (REST)**, `sistem-telematik` service accounts: `POST /api/telematik/kedudukan` (1–1000 fixes),
+   `/peristiwa` (1–500 device events such as `HARSH_BRAKING`, `COLLISION`, `SOS`, `DEVICE_TAMPER`) and `/rakaman`
+   (device crash samples, up to 7200).
+2. **Pull (REST)**, matching the proposal's model where providers host the API: `PerkhidmatanTarik` polls each active
+   provider at its own interval with OAuth client credentials (secret from config
+   `Telematik:RahsiaPenyedia:<kod>`, never the database). It pages vehicles, positions and events with cursors that
+   are committed in the same transaction as the data, then fetches pending crash recordings. A Postgres advisory lock
+   keeps two API instances from pulling the same provider.
+3. **MQTT** (MQTTnet, MQTT v5): subscribes to `pmhs/telematik/{provider}/{plate}`. Off unless `Mqtt:Hos` is set
+   (`appsettings.Development.json` points at the compose broker, which allows anonymous access for development only).
+
+**Trigger engine** (`Telematik/EnjinPencetus.cs`, pure and unit-tested). Per-vehicle state lives in
+`telematik.keadaan_kenderaan` and is row-locked, so late or parallel batches stay consistent.
+
+| Alert | Rule |
+|---|---|
+| `LAJU_BERLEBIHAN` | above the limit for 10 s; a zone's lower limit wins; `KRITIKAL` at limit + 30 km/h |
+| `BREK_KASAR`, `PECUTAN_KASAR`, `BELOKAN_KASAR` | speed change or lateral g between fixes at most 5 s apart (400 / 300 / 400 mg) |
+| `HENTAMAN_DISYAKI` | deceleration ≥ 1000 mg, opens a recording from GPS history |
+| `HENTAMAN`, `SOS`, `GANGGUAN_PERANTI` | provider events; `COLLISION` opens a recording and fetches the device's samples |
+| `MASUK_ZON_LARANGAN`, `KELUAR_ZON_PERMIT` | entering a ban zone or leaving a permit zone, filtered by the zone's modes |
+| `KELETIHAN` | driving 240 min without a 30 min stop (or data gap), per vehicle |
+
+All thresholds are ranged parameters on `/pentadbiran/parameter`. Repeat alerts of the same kind stay quiet for
+`amaran.tempoh_senyap_peristiwa_saat`.
+
+**Pre-crash playback**: `GET /api/telematik/rakaman/{id}` returns the device's samples when the provider sent them,
+otherwise the hub's GPS fixes (`GPS_HUB`), plus alerts in the window and other vehicles within
+`rakaman.radius_berdekatan_m` (500 m) as witnesses. `rakaman.saat_sebelum` cannot go below 180 s.
+
+Other monitoring endpoints: `GET /api/telematik/jejak`, `/berdekatan`, `/zon` (GeoJSON), `/rakaman`. Company users
+only ever see their own company's vehicles.
+
+**Open-source only**: zones are PostGIS `MultiPolygon` with a GiST index; positions stay in an Apache-2 TimescaleDB
+hypertable (no compression or continuous aggregates, which are under the Timescale License).
+
+SF-TB guesses that need APAD confirmation (marked GUESS in code): every threshold above, acceleration samples in g,
+the provider pull API shape (`items` / `nextCursor` / `hasMore`), no alert on a vehicle's first fix inside a ban
+zone, fatigue counted per vehicle rather than per driver, and who may open a recording.
 
 ## Security model
 
@@ -107,7 +161,10 @@ default speed limits, parameter starting values, single-fix overspeed (no sustai
 - PostgreSQL row-level security as a second line behind the API's company filter.
 - Malay translations for Keycloak's login pages (Keycloak ships no `ms` bundle).
 - SF-ADM items not in M2 yet: backup and restore screens, database maintenance, integration/API supervision,
-  announcements, geofence zones (with the Q2 trigger engine). Welcome emails need an SMTP relay; until then the
+  announcements. Welcome emails need an SMTP relay; until then the
   administrator hands over the temporary password.
 - Forwarded-headers config so the audit trail records the user's IP rather than Kong's once the gateway is in place.
+- SF-TB: driver-level fatigue and the "BOP" item (wait for the driver database, SF-PDP); asking a device to start a
+  recording (needs a provider command API); HMAC-signed webhooks (OAuth used instead); per-provider MQTT
+  credentials and topic ACLs on the production broker; the map's own tile server.
 - Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).

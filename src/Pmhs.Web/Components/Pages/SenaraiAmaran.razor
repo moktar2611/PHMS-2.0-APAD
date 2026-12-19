@@ -33,7 +33,7 @@ else
 {
     <div class="jadual-skrol">
         <table data-testid="senarai-amaran">
-            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Status</th></tr></thead>
+            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Main semula</th><th>Status</th></tr></thead>
             <tbody>
                 @foreach (var a in senarai)
                 {
@@ -43,7 +43,8 @@ else
                         <td>@a.SyarikatId</td>
                         <td>@Label.JenisAmaran(a.Jenis)</td>
                         <td>@Label.Tahap(a.Tahap)</td>
-                        <td>@a.Mesej</td>
+                        <td>@a.Mesej @if (a.Sumber != "PMHS") { <span class="label-kecil" title="Dikesan oleh peranti penyedia">@a.Sumber</span> }</td>
+                        <td><a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak ±5 minit" : "Playback hentaman")</a></td>
                         <td>
                             @if (a.DiakuiPada is null)
                             {

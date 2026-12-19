@@ -34,4 +34,7 @@ public static class Polisi
     public const string Pentadbiran = nameof(Pentadbiran);
     public const string PemantauanTelematik = nameof(PemantauanTelematik);
     public const string HantarTelematik = nameof(HantarTelematik);
+
+    /// <summary>Open a crash recording by hand. GUESS: administrators, BPPP and UPPL (enforcement); APAD to confirm.</summary>
+    public const string BukaRakaman = nameof(BukaRakaman);
 }

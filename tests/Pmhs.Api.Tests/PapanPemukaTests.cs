@@ -43,14 +43,17 @@ public sealed class PapanPemukaTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var (syarikat, no) = await SediaAsync();
 
-        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 79))).GetProperty("amaran").GetInt32());
-        Assert.Equal(1, (await HantarAsync(Fix(no, syarikat, 95), Fix(no, syarikat, 120))).GetProperty("amaran").GetInt32());
-        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 130))).GetProperty("amaran").GetInt32());
+        // Fixes 10 s apart: overspeed needs amaran.tempoh_laju_berterusan_saat (10 s), and gaps above
+        // amaran.selang_maks_kasar_saat (5 s) keep the speed changes from counting as harsh acceleration.
+        var t0 = DateTimeOffset.UtcNow.AddMinutes(-2);
+        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 79, t0))).GetProperty("amaran").GetInt32());
+        Assert.Equal(1, (await HantarAsync(Fix(no, syarikat, 95, t0.AddSeconds(10)), Fix(no, syarikat, 120, t0.AddSeconds(20)))).GetProperty("amaran").GetInt32());
+        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 130, t0.AddSeconds(30)))).GetProperty("amaran").GetInt32());
 
         var amaran = await Pegawai().GetFromJsonAsync<List<Amaran>>($"/api/amaran?syarikat={syarikat}");
         var a = Assert.Single(amaran!);
         Assert.Equal("LAJU_BERLEBIHAN", a.Jenis);
-        Assert.Equal(120f, a.Nilai);   // the worst fix in the batch
+        Assert.Equal(120f, a.Nilai);   // the worst fix of the episode so far
         Assert.Equal(80f, a.Had);      // the vehicle's own limit
         Assert.Equal("KRITIKAL", a.Tahap); // 30+ km/h over
     }
@@ -60,8 +63,9 @@ public sealed class PapanPemukaTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var syarikat = Unik("U-");
         var no = Unik("X");
-        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 90))).GetProperty("amaran").GetInt32());
-        Assert.Equal(1, (await HantarAsync(Fix(no, syarikat, 91, DateTimeOffset.UtcNow.AddSeconds(1)))).GetProperty("amaran").GetInt32());
+        var t0 = DateTimeOffset.UtcNow.AddMinutes(-1);
+        Assert.Equal(0, (await HantarAsync(Fix(no, syarikat, 90, t0))).GetProperty("amaran").GetInt32());
+        Assert.Equal(1, (await HantarAsync(Fix(no, syarikat, 91, t0.AddSeconds(10)), Fix(no, syarikat, 92, t0.AddSeconds(20)))).GetProperty("amaran").GetInt32());
     }
 
     [Fact]
@@ -100,7 +104,8 @@ public sealed class PapanPemukaTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var (a, noA) = await SediaAsync();
         var (b, noB) = await SediaAsync();
-        await HantarAsync(Fix(noA, a, 100), Fix(noB, b, 100));
+        var t0 = DateTimeOffset.UtcNow.AddMinutes(-1);
+        await HantarAsync(Fix(noA, a, 100, t0), Fix(noB, b, 100, t0), Fix(noA, a, 100, t0.AddSeconds(10)), Fix(noB, b, 100, t0.AddSeconds(10)));
 
         var opA = factory.ClientAs("opA", [Peranan.PengendaliSyarikat], a);
         // ?syarikat= is ignored for company users: they are pinned to their own company.

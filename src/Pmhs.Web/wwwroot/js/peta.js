@@ -101,7 +101,24 @@
         map.on("mouseleave", "kenderaan", function () { map.getCanvas().style.cursor = ""; });
     }
 
+    // Geofence zones under the vehicles (SF-TB). Optional: the map works without them.
+    function muatZon() {
+        if (!el.dataset.zon) return;
+        fetch(el.dataset.zon, { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (fc) {
+                if (!fc || !fc.features.length) return;
+                var warna = ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#0b3d6b"];
+                map.addSource("zon", { type: "geojson", data: fc });
+                var atas = map.getLayer("kenderaan") ? "kenderaan" : undefined;
+                map.addLayer({ id: "zon-isi", type: "fill", source: "zon", paint: { "fill-color": warna, "fill-opacity": 0.12 } }, atas);
+                map.addLayer({ id: "zon-garis", type: "line", source: "zon", paint: { "line-color": warna, "line-width": 1.5 } }, atas);
+            })
+            .catch(function () { /* zones are decoration here */ });
+    }
+
     map.on("load", function () {
+        muatZon();
         muat();
         setInterval(muat, selang);
     });

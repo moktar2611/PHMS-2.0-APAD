@@ -117,3 +117,23 @@ button.kecil { padding: .2rem .6rem; font-size: .8rem; color: #fff; }
 .notis.penting code { font-size: 1.1rem; background: #fff; padding: .1rem .4rem; border-radius: 4px; user-select: all; }
 .halaman { display: flex; gap: 1rem; margin-top: .75rem; }
 .akaun dl { margin: 0; }
+
+/* ---- Telematik Berpusat (SF-TB) ---- */
+.kawalan-main { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: .75rem 0 .25rem; }
+.kawalan-main label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
+.kawalan-main input[type=range] { flex: 1; min-width: 12rem; padding: 0; }
+.nilai-main { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 8rem; }
+.carta-laju svg { width: 100%; height: auto; background: #fbfcfd; border: 1px solid var(--garis); border-radius: 6px; cursor: pointer; }
+.carta-laju .laju { fill: none; stroke: var(--biru); stroke-width: 2; }
+.carta-laju .grid { stroke: #e6eaee; }
+.carta-laju .amaran { stroke: var(--merah); stroke-dasharray: 3 3; }
+.carta-laju .hentaman { stroke: var(--merah); stroke-width: 2.5; }
+.carta-laju .kursor { stroke: var(--hijau); stroke-width: 2; }
+.carta-laju .paksi { font-size: 11px; fill: #57606a; }
+.carta-laju .label-hentaman { font-size: 11px; fill: var(--merah); font-weight: 600; }
+.garis-hentaman { display: inline-block; width: 3px; height: .9rem; background: var(--merah); vertical-align: middle; margin-right: -.6rem; }
+.kotak-zon { display: inline-block; width: .9rem; height: .7rem; border: 1.5px solid; vertical-align: middle; margin-right: -.6rem; }
+.kotak-zon.larangan { border-color: var(--merah); background: #c628281f; }
+.kotak-zon.permit { border-color: var(--hijau); background: #2e7d321f; }
+.kawalan-lukis { margin: .6rem 0 1rem; }
+textarea { font: .85rem ui-monospace, monospace; padding: .35rem .5rem; border: 1px solid #8c959f; border-radius: 4px; }

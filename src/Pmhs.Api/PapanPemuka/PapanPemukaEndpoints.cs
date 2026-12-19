@@ -23,7 +23,8 @@ public sealed record Ringkasan(
 
 public sealed record Amaran(
     long Id, DateTimeOffset Masa, string NoPendaftaran, string SyarikatId, string Jenis, string Tahap, string Mesej,
-    double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh);
+    double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh,
+    string Sumber, long? RakamanId);
 
 public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran);
 
@@ -153,12 +154,17 @@ public static class PapanPemukaEndpoints
         return TypedResults.NoContent();
     }
 
+    /// <summary>SELECT list for <see cref="Amaran"/>; append a WHERE clause.</summary>
+    internal const string PilihAmaran = """
+        SELECT id AS Id, masa AS Masa, no_pendaftaran AS NoPendaftaran, syarikat_id AS SyarikatId, jenis AS Jenis, tahap AS Tahap,
+               mesej AS Mesej, ST_Y(lokasi::geometry) AS Latitud, ST_X(lokasi::geometry) AS Longitud, nilai AS Nilai, had AS Had,
+               diakui_pada AS DiakuiPada, diakui_oleh AS DiakuiOleh, sumber AS Sumber, rakaman_id AS RakamanId
+        FROM telematik.amaran
+
+        """;
+
     private static async Task<IReadOnlyList<Amaran>> AmaranAsync(NpgsqlConnection conn, string? syarikat, bool belumDiakuiSahaja, int had, CancellationToken ct) =>
-        (await conn.QueryAsync<Amaran>(new CommandDefinition("""
-            SELECT id AS Id, masa AS Masa, no_pendaftaran AS NoPendaftaran, syarikat_id AS SyarikatId, jenis AS Jenis, tahap AS Tahap,
-                   mesej AS Mesej, ST_Y(lokasi::geometry) AS Latitud, ST_X(lokasi::geometry) AS Longitud, nilai AS Nilai, had AS Had,
-                   diakui_pada AS DiakuiPada, diakui_oleh AS DiakuiOleh
-            FROM telematik.amaran
+        (await conn.QueryAsync<Amaran>(new CommandDefinition(PilihAmaran + """
             WHERE (@Syarikat::text IS NULL OR syarikat_id = @Syarikat)
               AND (NOT @BelumDiakui OR (diakui_pada IS NULL AND masa > now() - INTERVAL '1 day'))
             ORDER BY masa DESC
