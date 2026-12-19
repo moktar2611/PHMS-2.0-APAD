@@ -316,6 +316,14 @@ public sealed class DanaPelanconganTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal("Sila lampirkan laporan ETM bulanan.", semula.Catatan);
         await Ok(await Operator(syarikat).PostAsync($"/api/dana/tuntutan/{id}/kira", null));
         await Ok(await Operator(syarikat).PostAsync($"/api/dana/tuntutan/{id}/hantar", null));
+
+        // In-app notifications follow the workflow: fund officers when submitted, the operator when sent back.
+        var petiBppp = await Bppp().GetFromJsonAsync<PetiNotifikasi.SenaraiNotifikasi>("/api/notifikasi?had=100");
+        Assert.Equal(2, petiBppp!.Item.Count(n => n.Jenis == "DANA_DIHANTAR" && n.Pautan == $"/dana/tuntutan/{id}"));
+        var petiOp = await Operator(syarikat).GetFromJsonAsync<PetiNotifikasi.SenaraiNotifikasi>("/api/notifikasi?had=100");
+        var kembali = Assert.Single(petiOp!.Item, n => n.Jenis == "DANA_DIKEMBALIKAN");
+        Assert.Contains("Sila lampirkan laporan ETM bulanan.", kembali.Isi);
+        Assert.DoesNotContain(petiOp.Item, n => n.Jenis == "DANA_DIHANTAR");
     }
 
     // ------------------------------------------------------------------ settings APAD can change (V0007)

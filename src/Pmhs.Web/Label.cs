@@ -352,6 +352,7 @@ public static class Label
 
     public static string Tahap(string kod) => kod switch
     {
+        "MAKLUMAN" => "Makluman",
         "RENDAH" => "Rendah",
         "SEDERHANA" => "Sederhana",
         "TINGGI" => "Tinggi",
@@ -436,7 +437,27 @@ public static class Label
         ("MOD_KENDERAAN_DIKEMAS_KINI", "Mod kenderaan dikemas kini"),
         ("KOD_DICIPTA", "Kod ditambah"),
         ("KOD_DIKEMAS_KINI", "Kod dikemas kini"),
+        ("JENIS_NOTIFIKASI_DIKEMAS_KINI", "Peraturan notifikasi dikemas kini"),
+        ("PENGUMUMAN_DALAMAN_DIHANTAR", "Pengumuman dalaman dihantar"),
     ];
+
+    // ---- In-app notifications ----
+
+    /// <summary>Roles with a notification inbox (API policy on /api/notifikasi): every human role.</summary>
+    public static readonly string[] PerananPeti =
+        [PentadbirSistem, "pegawai-bppp", "pegawai-bat", "pegawai-uppl", PengendaliSyarikat, "pemandu"];
+
+    /// <summary>Short role names for the notification rules grid.</summary>
+    public static string PerananRingkas(string kod) => kod switch
+    {
+        PentadbirSistem => "Pentadbir",
+        "pegawai-bppp" => "BPPP",
+        "pegawai-bat" => "BAT",
+        "pegawai-uppl" => "UPPL",
+        PengendaliSyarikat => "Pengendali",
+        "pemandu" => "Pemandu",
+        _ => kod,
+    };
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;
 

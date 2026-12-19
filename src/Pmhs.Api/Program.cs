@@ -12,6 +12,7 @@ using Pmhs.Api.Dana;
 using Pmhs.Api.Ehailing;
 using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
+using Pmhs.Api.PetiNotifikasi;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
@@ -124,6 +125,10 @@ builder.Services.AddHostedService<PerkhidmatanTobtab>();
 builder.Services.AddSingleton<PenilaiAplikasi>();
 builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 
+// In-app notifications: events come from database triggers (V0011); this job adds expiry reminders and clears old rows.
+builder.Services.AddSingleton<PenyemakLuput>();
+builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
+
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
 var hadJp = builder.Configuration.GetValue("Awam:HadJpSeminit", 120);
@@ -181,6 +186,7 @@ pentadbiran.MapPentadbiranPdp();
 pentadbiran.MapPentadbiranKawasan();
 app.MapKodRujukan(pentadbiran);
 app.MapMaklumatAwam(pentadbiran);
+app.MapNotifikasi(pentadbiran);
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).
 app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>
