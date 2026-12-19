@@ -475,3 +475,25 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   summaries, official licence class descriptions on `kategori_permit`, and APAD's five pilot telematics providers as **inactive**
   rows). Every row keeps its `sumber_url`. Administrators edit it in *Pentadbiran > Maklumat awam APAD* and *Kategori permit*; the
   public sees it at `/awam/hubungi`, `/awam/soalan-lazim`, `/awam/kategori-lesen` and in the footer. APAD should review it before go-live.
+
+## In-app notifications (notifikasi dalam aplikasi)
+
+| Screen | Path | Who |
+|---|---|---|
+| Bell with unread count, drop-down and pop-ups for new items | top strip of every page | every human role |
+| Inbox: all / unread, open, mark read, mark all read | `/notifikasi` | every human role |
+| Rules per event (on/off, recipient roles, level, minimum alert level, wording), internal announcements, latest sent | `/pentadbiran/notifikasi` | `pentadbir-sistem` |
+| Driver app: bell in the app bar and a notifications screen | `mobile/pmhs_pemandu` | `pemandu` |
+
+- **Events come from database triggers** (`V0011__notifikasi.sql`): telematics alerts, app SOS (new and handled), driver
+  messages both ways, fund claim steps and disputes, public complaints (new and closed), APAD notices to taxi and tourism
+  operators. `PenyemakLuput` runs hourly for PSV, eVP, permit and PUSPAKOM expiry (first reminder, last reminder, expiry day,
+  each sent once). Every writer notifies the same way without the module knowing about notifications.
+- **One row per event**; who sees it is decided when read: all-company roles if their role is a recipient, operators only
+  for their company, drivers only about themselves. Read state per user (`notifikasi.bacaan`, keyed by token `sub`).
+- **Dynamic**: event routing and wording in `notifikasi.jenis`, numbers in Parameter sistem group `notifikasi.`
+  (poll interval, retention, reminder days). Roles themselves stay in code.
+- **Delivery** is polling at `notifikasi.selang_tinjau_saat` (15 s). `notifikasi.cipta()` already sends
+  `pg_notify('pmhs_notifikasi')` for a future SSE/WebSocket push. Push to phones (FCM/HMS) is not done.
+- **Session**: the portal now renews the 5-minute API token with the refresh token (`PembaharuiSesi`), and background polls
+  (`X-Pmhs-Tinjau`, `X-Langsung`) do not count as activity, so an idle tab is still signed out after `Sesi:MinitTerbiar` (30).
