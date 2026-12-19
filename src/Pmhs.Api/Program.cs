@@ -4,6 +4,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
+using Pmhs.Api;
 using Pmhs.Api.AplikasiPemandu;
 using Pmhs.Api.Auth;
 using Pmhs.Api.Barangan;
@@ -21,6 +22,7 @@ using Pmhs.Api.Teksi;
 using Pmhs.Api.Telematik;
 
 var builder = WebApplication.CreateBuilder(args);
+KonfigurasiSelamat.Semak(builder.Configuration, builder.Environment);
 
 var connectionString = builder.Configuration.GetConnectionString("Pmhs")
     ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set.");
@@ -41,6 +43,21 @@ builder.Services
         o.MapInboundClaims = false;
         o.TokenValidationParameters.NameClaimType = "preferred_username";
         o.TokenValidationParameters.RoleClaimType = "roles";
+        // The driver app is a public client anyone can sign in through. Its tokens may only act as a driver, whoever signs in,
+        // so a staff account used in the app (or a token taken from a phone) cannot reach officer or admin endpoints.
+        var klienPemandu = kc["KlienAplikasiPemandu"] ?? "pmhs-aplikasi-pemandu";
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = c =>
+            {
+                if (c.Principal?.FindFirstValue("azp") == klienPemandu && c.Principal.Identity is ClaimsIdentity id)
+                {
+                    foreach (var r in id.FindAll("roles").Where(r => r.Value != Peranan.Pemandu).ToList()) id.RemoveClaim(r);
+                    foreach (var s in id.FindAll(PenggunaSemasa.SyarikatIdClaim).ToList()) id.RemoveClaim(s);
+                }
+                return Task.CompletedTask;
+            },
+        };
     });
 
 builder.Services.AddAuthorizationBuilder()
@@ -157,6 +174,12 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.Use((ctx, next) =>
+{
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    return next(ctx);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -189,6 +212,10 @@ app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken
     var p = await ParameterSistem.BacaAsync(conn, ct);
     return new { selangMuatSemulaSaat = p.GetValueOrDefault(KunciParameter.SelangMuatSemulaSaat, 30) };
 }).WithTags("Rujukan");
+
+// Permit categories (read-only) for the bus/goods screens that officers and operators use. Editing stays under /api/pentadbiran.
+app.MapGet("/api/rujukan/kategori-permit", RujukanEndpoints.SenaraiKategoriPermit)
+    .RequireAuthorization(Polisi.PemantauanTelematik).WithTags("Rujukan");
 
 app.MapTelematik();
 app.MapPapanPemuka();

@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Full end-to-end check across every PMHS 2.0 module (standard library only).
+
+Run after the demo data scripts (data_demo_pdp, _bas_brg, _dana_pel, _teksi_eh, _jp_apl) on a running stack:
+  1. Portal: signs pentadbir, bppp1 and operator1 in through Keycloak (TOTP) and opens every portal page,
+     including detail pages found through the API. Any 5xx fails the run.
+  2. Company isolation: an operator1 (SYK001) token must not read or change another company's records.
+  3. Token scope: a token issued to the driver-app client carries only the driver role, whoever signs in.
+
+Each user's TOTP is reset through the Keycloak admin API first, so the run does not depend on earlier logins.
+Usage: python3 scripts/ujian_e2e_penuh.py
+"""
+import json, os, sys, urllib.error, urllib.parse, urllib.request
+
+sys.path.insert(0, os.path.dirname(__file__))
+from ujian_log_masuk import WEB, Browser, form, totp  # noqa: E402
+import token_pemandu_dev  # noqa: E402
+
+API = "http://localhost:5100"
+KC = "http://localhost:8080"
+KATA = "Pmhs#Dev2026!"
+gagal: list[str] = []
+
+
+def semak(syarat, mesej):
+    print(("OK   " if syarat else "FAIL ") + mesej)
+    if not syarat:
+        gagal.append(mesej)
+
+
+def minta(kaedah, url, token=None, badan=None, borang=None):
+    data, kepala = None, {}
+    if token:
+        kepala["Authorization"] = f"Bearer {token}"
+    if badan is not None:
+        data, kepala["Content-Type"] = json.dumps(badan).encode(), "application/json"
+    if borang is not None:
+        data = urllib.parse.urlencode(borang).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data, kepala, method=kaedah)) as r:
+            teks = r.read().decode(errors="replace")
+            return r.status, (json.loads(teks) if teks and "json" in (r.headers.get("Content-Type") or "") else teks)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode(errors="replace")
+
+
+def token_klien(klien, rahsia):
+    _, t = minta("POST", f"{KC}/realms/pmhs/protocol/openid-connect/token",
+                 borang={"grant_type": "client_credentials", "client_id": klien, "client_secret": rahsia})
+    return t["access_token"]
+
+
+def set_semula_otp(username):
+    """Delete the user's OTP credential and require enrolment again (dev Keycloak admin only)."""
+    _, t = minta("POST", f"{KC}/realms/master/protocol/openid-connect/token",
+                 borang={"grant_type": "password", "client_id": "admin-cli", "username": "admin", "password": "admin-dev-only"})
+    adm = t["access_token"]
+    _, u = minta("GET", f"{KC}/admin/realms/pmhs/users?exact=true&username={urllib.parse.quote(username)}", adm)
+    uid = u[0]["id"]
+    _, kredensial = minta("GET", f"{KC}/admin/realms/pmhs/users/{uid}/credentials", adm)
+    for k in kredensial:
+        if k["type"] == "otp":
+            minta("DELETE", f"{KC}/admin/realms/pmhs/users/{uid}/credentials/{k['id']}", adm)
+    minta("PUT", f"{KC}/admin/realms/pmhs/users/{uid}", adm, {"requiredActions": ["CONFIGURE_TOTP"]})
+    fail = f"/tmp/pmhs-totp-{username}"
+    if os.path.exists(fail):
+        os.remove(fail)
+
+
+def log_masuk_portal(username):
+    set_semula_otp(username)
+    b = Browser()
+    _, page = b.get(WEB + "/")
+    action, _ = form(page, "kc-form-login")
+    _, page = b.post(action, {"username": username, "password": KATA, "credentialId": ""})
+    action, hidden = form(page, "kc-totp-settings-form")
+    with open(f"/tmp/pmhs-totp-{username}", "w") as f:
+        f.write(hidden["totpSecret"])
+    _, page = b.post(action, {**hidden, "totp": totp(hidden["totpSecret"]), "userLabel": "e2e"})
+    b.finish_oidc(page)
+    return b
+
+
+def buka(b, laluan):
+    try:
+        with b.opener.open(WEB + laluan) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+HALAMAN_STATIK = [
+    "/", "/amaran", "/aduan", "/aplikasi-pemandu", "/barangan/pematuhan", "/barangan/penghantaran", "/bas/gtfs", "/bas/hentian",
+    "/bas/laluan", "/bas/pematuhan", "/bas/perjalanan", "/dana/kontrak", "/dana/laporan", "/dana/tuntutan", "/ehailing",
+    "/ehailing/perjalanan", "/ehailing/platform", "/pelancongan", "/pelancongan/notifikasi", "/pelancongan/tobtab", "/pemandu",
+    "/pengendali/aduan", "/pengendali/bil", "/pengendali/carian", "/pengendali/pemandu", "/pentadbiran/audit", "/pentadbiran/bil",
+    "/pentadbiran/integrasi", "/pentadbiran/kategori-permit", "/pentadbiran/kenderaan", "/pentadbiran/log-masuk",
+    "/pentadbiran/mod-kenderaan", "/pentadbiran/parameter", "/pentadbiran/pengguna", "/pentadbiran/pengguna/baru",
+    "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
+    "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
+    "/telematik/main-semula", "/telematik/rakaman",
+]
+HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian"]
+
+
+def pertama(senarai, *kunci):
+    for x in senarai if isinstance(senarai, list) else []:
+        for k in kunci:
+            if x.get(k) is not None:
+                return x[k]
+    return None
+
+
+def main():
+    pemantau = token_klien("pmhs-pemantau-ujian", "pmhs-pemantau-dev-secret")
+
+    # Detail pages: pick real ids from the demo data.
+    _, laluan = minta("GET", f"{API}/api/bas/laluan", pemantau)
+    _, perjalanan = minta("GET", f"{API}/api/bas/perjalanan", pemantau)
+    _, tuntutan = minta("GET", f"{API}/api/dana/tuntutan", pemantau)
+    _, pemandu = minta("GET", f"{API}/api/pemandu", pemantau)
+    _, aduan = minta("GET", f"{API}/api/aduan", token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret"))
+    pemandu = pemandu.get("pemandu", []) if isinstance(pemandu, dict) else pemandu
+    aduan = aduan.get("aduan", []) if isinstance(aduan, dict) else aduan
+    butiran = []
+    if (i := pertama(laluan, "id")) is not None:
+        butiran.append(f"/bas/laluan/{i}")
+    if (i := pertama(perjalanan, "id")) is not None:
+        butiran += [f"/bas/perjalanan/{i}", f"/perancang/perjalanan/{i}"]
+    if (i := pertama(tuntutan, "id")) is not None:
+        butiran.append(f"/dana/tuntutan/{i}")
+    if (i := pertama(pemandu, "id")) is not None:
+        butiran += [f"/pemandu/{i}", f"/pemandu/{i}/kad"]
+    if (i := pertama(aduan, "id")) is not None:
+        butiran.append(f"/aduan/{i}")
+    semak(len(butiran) >= 6, f"detail pages found from demo data: {len(butiran)}")
+
+    print("--- public pages")
+    awam = Browser()
+    for h in HALAMAN_AWAM:
+        s = buka(awam, h)
+        semak(s == 200, f"anonymous {h} -> {s}")
+
+    print("--- portal pages per role")
+    for user in ["pentadbir", "bppp1", "operator1"]:
+        b = log_masuk_portal(user)
+        for h in HALAMAN_STATIK + butiran:
+            s = buka(b, h)
+            semak(s < 500, f"{user} {h} -> {s}")
+
+    print("--- company isolation (operator1 = SYK001)")
+    op = token_pemandu_dev.token_web("operator1", KATA)
+    _, saya = minta("GET", f"{API}/api/saya", op)
+    semak(saya.get("syarikatId") == "SYK001", f"operator1 token carries syarikat_id SYK001: {saya}")
+    lain = lambda xs, k="syarikatId": [x for x in (xs if isinstance(xs, list) else []) if x.get(k) not in (None, "SYK001")]  # noqa: E731
+
+    _, kenderaan = minta("GET", f"{API}/api/telematik/kedudukan-terkini", op)
+    semak(not lain(kenderaan), "operator sees only own vehicles on the live map")
+    for url in ["/api/bas/perjalanan", "/api/dana/tuntutan", "/api/aplikasi-pemandu/urus/sos", "/api/aplikasi-pemandu/urus/kesediaan",
+                "/api/barangan/penghantaran", "/api/teksi/perjalanan", "/api/amaran?syarikat=SYK002"]:
+        s, d = minta("GET", API + url, op)
+        d = next((v for v in d.values() if isinstance(v, list)), []) if isinstance(d, dict) else d
+        semak(s == 200 and not lain(d), f"operator list {url} has no other company's rows (status {s})")
+
+    lain_perjalanan = lain(perjalanan)
+    if lain_perjalanan:
+        i = lain_perjalanan[0]["id"]
+        s, _ = minta("GET", f"{API}/api/bas/perjalanan/{i}", op)
+        semak(s in (403, 404), f"operator cannot open another company's bus trip {i} ({s})")
+        s, _ = minta("POST", f"{API}/api/bas/perjalanan/{i}/batal", op, {"sebab": "ujian e2e"})
+        semak(s in (403, 404), f"operator cannot cancel another company's bus trip {i} ({s})")
+    lain_tuntutan = lain(tuntutan)
+    if lain_tuntutan:
+        i = lain_tuntutan[0]["id"]
+        for kaedah, url in [("GET", f"/api/dana/tuntutan/{i}"), ("GET", f"/api/dana/tuntutan/{i}/csv"), ("POST", f"/api/dana/tuntutan/{i}/kira"),
+                            ("POST", f"/api/dana/tuntutan/{i}/hantar")]:
+            s, _ = minta(kaedah, API + url, op, {} if kaedah == "POST" else None)
+            semak(s in (403, 404), f"operator {kaedah} {url} of another company -> {s}")
+    lain_pemandu = lain(pemandu)
+    if lain_pemandu:
+        i = lain_pemandu[0]["id"]
+        for url in [f"/api/pemandu/{i}/kad-qr.svg", f"/api/pengendali/pemandu/{i}", f"/api/aplikasi-pemandu/urus/mesej/{i}"]:
+            s, d = minta("GET", API + url, op)
+            semak(s in (403, 404) or d == [], f"operator GET {url} of another company's driver -> {s}")
+    for url in ["/api/pentadbiran/ping", "/api/pemandu", "/api/aduan", "/api/luaran/v1/syarikat/SYK002/prestasi"]:
+        s, _ = minta("GET", API + url, op)
+        semak(s == 403, f"operator forbidden on {url} ({s})")
+
+    print("--- driver-app client tokens")
+    t = token_pemandu_dev.token("pentadbir", KATA)["access_token"]
+    s, saya = minta("GET", f"{API}/api/saya", t)
+    semak(s == 200 and saya.get("peranan") == [], f"admin signing in through the driver-app client gets no staff roles: {saya}")
+    s, _ = minta("GET", f"{API}/api/pentadbiran/ping", t)
+    semak(s == 403, f"driver-app client token cannot call the admin API ({s})")
+
+    print()
+    if gagal:
+        print(f"{len(gagal)} check(s) failed:")
+        for g in gagal:
+            print("  - " + g)
+        sys.exit(1)
+    print("Full end-to-end test passed")
+
+
+if __name__ == "__main__":
+    main()
