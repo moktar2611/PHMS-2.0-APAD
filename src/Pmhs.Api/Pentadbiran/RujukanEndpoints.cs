@@ -10,7 +10,9 @@ public sealed record Syarikat(string Id, string Nama, string? NoLesen, bool Akti
 
 public sealed record SyarikatMasuk(string Id, string Nama, string? NoLesen, bool Aktif = true);
 
-public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj);
+public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif = true, int Susunan = 100);
+
+public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif = true, int Susunan = 100);
 
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
     int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada,
@@ -27,7 +29,8 @@ public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, st
 /// <summary>Kumpulan decides which module treats the category: BAS (Mod Bas), BARANGAN (Mod Barangan), PELANCONGAN (Mod Pelancongan).</summary>
 public sealed record KategoriPermitMasuk(string Kod, string Nama, string Kumpulan, string ModKod);
 
-public sealed record ParameterMasuk(int Nilai);
+/// <summary>Value in display units: for a decimal setting send 1.25, not the stored 125.</summary>
+public sealed record ParameterMasuk(decimal Nilai);
 
 /// <summary>Master data managed in the Modul Pentadbiran: operators, vehicles, parameters, audit trail.</summary>
 public static partial class RujukanEndpoints
@@ -137,9 +140,69 @@ public static partial class RujukanEndpoints
     private static async Task<IResult> SenaraiMod(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
-        return TypedResults.Ok(await conn.QueryAsync<ModKenderaan>(new CommandDefinition(
-            "SELECT kod AS Kod, nama AS Nama, had_laju_lalai_kmj::int AS HadLajuLalaiKmj FROM teras.mod_kenderaan ORDER BY nama",
-            cancellationToken: ct)));
+        return TypedResults.Ok(await conn.QueryAsync<ModKenderaan>(new CommandDefinition("""
+            SELECT kod AS Kod, nama AS Nama, had_laju_lalai_kmj::int AS HadLajuLalaiKmj, aktif AS Aktif, susunan::int AS Susunan
+            FROM teras.mod_kenderaan ORDER BY susunan, nama
+            """, cancellationToken: ct)));
+    }
+
+    internal static Dictionary<string, string[]> SahkanMod(ModKenderaanMasuk m)
+    {
+        var ralat = new Dictionary<string, string[]>();
+        if (!KodModSah().IsMatch((m.Kod ?? "").Trim().ToUpperInvariant()))
+            ralat["kod"] = ["Kod mod mesti 2 hingga 32 aksara: huruf besar, nombor atau garis bawah."];
+        if ((m.Nama?.Trim().Length ?? 0) is < 2 or > 100) ralat["nama"] = ["Nama mod mesti 2 hingga 100 aksara."];
+        if (m.HadLajuLalaiKmj is < 20 or > 200) ralat["hadLajuLalaiKmj"] = ["Had laju lalai mesti antara 20 dan 200 km/j."];
+        if (m.Susunan is < 0 or > 9999) ralat["susunan"] = ["Susunan mesti antara 0 dan 9999."];
+        return ralat;
+    }
+
+    private static Task<IResult> CiptaMod(ModKenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct) =>
+        SimpanMod(null, masuk, db, audit, ct);
+
+    private static Task<IResult> KemasKiniMod(string kod, ModKenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct) =>
+        SimpanMod(kod.Trim().ToUpperInvariant(), masuk with { Kod = kod }, db, audit, ct);
+
+    private static async Task<IResult> SimpanMod(string? sedia, ModKenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        var ralat = SahkanMod(masuk);
+        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
+        var m = masuk with { Kod = masuk.Kod.Trim().ToUpperInvariant(), Nama = masuk.Nama.Trim() };
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        ModKenderaanMasuk? sebelum = null;
+        if (sedia is null)
+        {
+            try
+            {
+                await conn.ExecuteAsync(new CommandDefinition("""
+                    INSERT INTO teras.mod_kenderaan (kod, nama, had_laju_lalai_kmj, aktif, susunan)
+                    VALUES (@Kod, @Nama, @HadLajuLalaiKmj, @Aktif, @Susunan)
+                    """, m, tx, cancellationToken: ct));
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kod"] = [$"Mod {m.Kod} sudah wujud."] });
+            }
+        }
+        else
+        {
+            sebelum = await conn.QuerySingleOrDefaultAsync<ModKenderaanMasuk>(new CommandDefinition("""
+                SELECT kod AS Kod, nama AS Nama, had_laju_lalai_kmj::int AS HadLajuLalaiKmj, aktif AS Aktif, susunan::int AS Susunan
+                FROM teras.mod_kenderaan WHERE kod = @sedia FOR UPDATE
+                """, new { sedia }, tx, cancellationToken: ct));
+            if (sebelum is null) return TypedResults.NotFound();
+            await conn.ExecuteAsync(new CommandDefinition("""
+                UPDATE teras.mod_kenderaan SET nama = @Nama, had_laju_lalai_kmj = @HadLajuLalaiKmj, aktif = @Aktif, susunan = @Susunan
+                WHERE kod = @Kod
+                """, m, tx, cancellationToken: ct));
+        }
+
+        await audit.RekodAsync(sedia is null ? TindakanAudit.ModKenderaanDicipta : TindakanAudit.ModKenderaanDikemasKini, m.Kod,
+            sedia is null ? m : new { sebelum, selepas = m }, ct, conn, tx);
+        await tx.CommitAsync(ct);
+        return sedia is null ? TypedResults.Created($"/api/pentadbiran/mod-kenderaan/{m.Kod}", m) : TypedResults.Ok(m);
     }
 
     private static async Task<IResult> SenaraiKategoriPermit(NpgsqlDataSource db, CancellationToken ct)
@@ -150,59 +213,11 @@ public static partial class RujukanEndpoints
             cancellationToken: ct)));
     }
 
-    // ---------- Mod kenderaan dan kategori permit (master data, editable since V0007) ----------
+    // ---------- Kategori permit (master data, editable since V0007; modes are edited above) ----------
 
     public static readonly string[] KumpulanPermit = ["BAS", "BARANGAN", "PELANCONGAN"];
 
     internal static string NormalkanKod(string? kod) => (kod ?? "").Trim().ToUpperInvariant();
-
-    internal static Dictionary<string, string[]> SahkanMod(ModKenderaan m)
-    {
-        var r = new Dictionary<string, string[]>();
-        if (!KodRujukanSah().IsMatch(NormalkanKod(m.Kod))) r["kod"] = ["Kod mesti 2 hingga 32 aksara: huruf besar, nombor atau _."];
-        if ((m.Nama?.Trim().Length ?? 0) is < 2 or > 100) r["nama"] = ["Nama mesti 2 hingga 100 aksara."];
-        if (m.HadLajuLalaiKmj is < 20 or > 200) r["hadLajuLalaiKmj"] = ["Had laju lalai mesti antara 20 dan 200 km/j."];
-        return r;
-    }
-
-    private static async Task<IResult> CiptaMod(ModKenderaan masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
-    {
-        var ralat = SahkanMod(masuk);
-        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
-        var m = masuk with { Kod = NormalkanKod(masuk.Kod), Nama = masuk.Nama.Trim() };
-        await using var conn = await db.OpenConnectionAsync(ct);
-        await using var tx = await conn.BeginTransactionAsync(ct);
-        try
-        {
-            await conn.ExecuteAsync(new CommandDefinition(
-                "INSERT INTO teras.mod_kenderaan (kod, nama, had_laju_lalai_kmj) VALUES (@Kod, @Nama, @HadLajuLalaiKmj)", m, tx, cancellationToken: ct));
-        }
-        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kod"] = [$"Mod {m.Kod} sudah wujud."] });
-        }
-        await audit.RekodAsync(TindakanAudit.RujukanDikemasKini, "mod:" + m.Kod, new { selepas = m }, ct, conn, tx);
-        await tx.CommitAsync(ct);
-        return TypedResults.Created($"/api/pentadbiran/mod-kenderaan/{m.Kod}", m);
-    }
-
-    private static async Task<IResult> KemasKiniMod(string kod, ModKenderaan masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
-    {
-        var m = masuk with { Kod = NormalkanKod(kod), Nama = masuk.Nama?.Trim() ?? "" };
-        var ralat = SahkanMod(m);
-        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
-        await using var conn = await db.OpenConnectionAsync(ct);
-        await using var tx = await conn.BeginTransactionAsync(ct);
-        var sebelum = await conn.QuerySingleOrDefaultAsync<ModKenderaan>(new CommandDefinition(
-            "SELECT kod AS Kod, nama AS Nama, had_laju_lalai_kmj::int AS HadLajuLalaiKmj FROM teras.mod_kenderaan WHERE kod = @Kod FOR UPDATE",
-            m, tx, cancellationToken: ct));
-        if (sebelum is null) return TypedResults.NotFound();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "UPDATE teras.mod_kenderaan SET nama = @Nama, had_laju_lalai_kmj = @HadLajuLalaiKmj WHERE kod = @Kod", m, tx, cancellationToken: ct));
-        await audit.RekodAsync(TindakanAudit.RujukanDikemasKini, "mod:" + m.Kod, new { sebelum, selepas = m }, ct, conn, tx);
-        await tx.CommitAsync(ct);
-        return TypedResults.Ok(m);
-    }
 
     internal static Dictionary<string, string[]> SahkanKategori(KategoriPermitMasuk k)
     {
@@ -251,7 +266,7 @@ public static partial class RujukanEndpoints
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["modKod"] = [$"Mod {k.ModKod} tidak wujud."] });
         }
-        await audit.RekodAsync(TindakanAudit.RujukanDikemasKini, "kategori:" + k.Kod, new { sebelum, selepas = k }, ct, conn, tx);
+        await audit.RekodAsync(TindakanAudit.KategoriPermitDikemasKini, "kategori:" + k.Kod, new { sebelum, selepas = k }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return sedia is null ? TypedResults.Created($"/api/pentadbiran/kategori-permit/{k.Kod}", k) : TypedResults.Ok(k);
     }
@@ -272,7 +287,7 @@ public static partial class RujukanEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kod"] = [$"Kategori {kod} masih digunakan oleh kenderaan atau laluan."] });
         }
         if (n == 0) return TypedResults.NotFound();
-        await audit.RekodAsync(TindakanAudit.RujukanDikemasKini, "kategori:" + kod, new { dipadam = true }, ct, conn, tx);
+        await audit.RekodAsync(TindakanAudit.KategoriPermitDikemasKini, "kategori:" + kod, new { dipadam = true }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return TypedResults.NoContent();
     }
@@ -343,6 +358,11 @@ public static partial class RujukanEndpoints
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         object? sebelum = null;
+        if (sedia is null && await conn.QuerySingleOrDefaultAsync<bool?>(new CommandDefinition(
+                "SELECT aktif FROM teras.mod_kenderaan WHERE kod = @ModKod", new { k.ModKod }, tx, cancellationToken: ct)) == false)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["modKod"] = [$"Mod {k.ModKod} tidak aktif."] });
+        }
         try
         {
             if (sedia is null)
@@ -416,15 +436,40 @@ public static partial class RujukanEndpoints
     // ---------- Parameter ----------
 
     private const string PilihParameter = """
-        SELECT kunci AS Kunci, nilai AS Nilai, minimum AS Minimum, maksimum AS Maksimum, unit AS Unit, keterangan AS Keterangan,
-               dikemas_kini_pada AS DikemasKiniPada, dikemas_kini_oleh AS DikemasKiniOleh
-        FROM tadbir.parameter
+        SELECT p.kunci AS Kunci, p.nilai AS Nilai, p.minimum AS Minimum, p.maksimum AS Maksimum, p.unit AS Unit,
+               p.keterangan AS Keterangan, p.dikemas_kini_pada AS DikemasKiniPada, p.dikemas_kini_oleh AS DikemasKiniOleh,
+               p.skala::int AS Skala, p.pilihan::text AS Pilihan, p.kumpulan AS Kumpulan, COALESCE(k.nama, p.kumpulan) AS NamaKumpulan
+        FROM tadbir.parameter p
+        LEFT JOIN tadbir.kumpulan_parameter k ON k.kod = p.kumpulan
         """;
+
+    private sealed record BarisParameter(string Kunci, int Nilai, int Minimum, int Maksimum, string Unit, string Keterangan,
+        DateTimeOffset DikemasKiniPada, string DikemasKiniOleh, int Skala, string? Pilihan, string Kumpulan, string NamaKumpulan)
+    {
+        public Parameter KeParameter() => new(Kunci, Nilai, Minimum, Maksimum, Unit, Keterangan, DikemasKiniPada, DikemasKiniOleh,
+            Skala, ParameterSistem.BacaPilihan(Pilihan), Kumpulan, NamaKumpulan);
+    }
 
     private static async Task<IResult> SenaraiParameter(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
-        return TypedResults.Ok(await conn.QueryAsync<Parameter>(new CommandDefinition(PilihParameter + " ORDER BY kunci", cancellationToken: ct)));
+        var rows = await conn.QueryAsync<BarisParameter>(new CommandDefinition(
+            PilihParameter + " ORDER BY COALESCE(k.susunan, 1000), p.kumpulan, p.kunci", cancellationToken: ct));
+        return TypedResults.Ok(rows.Select(r => r.KeParameter()));
+    }
+
+    internal static string? SahkanNilaiParameter(Parameter p, decimal papar, out int nilai)
+    {
+        if (!ParameterSistem.KeSimpan(papar, p.Skala, out nilai))
+            return p.Skala == 0 ? "Nilai mesti nombor bulat." : $"Nilai boleh mempunyai paling banyak {p.Skala} tempat perpuluhan.";
+        if (p.Pilihan is { Count: > 0 })
+        {
+            var n = nilai.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return p.Pilihan.ContainsKey(n) ? null : $"Pilih salah satu: {string.Join(", ", p.Pilihan.Values)}.";
+        }
+        if (nilai < p.Minimum || nilai > p.Maksimum)
+            return $"Nilai mesti antara {ParameterSistem.Format(p.MinimumPapar, p.Skala)} dan {ParameterSistem.Format(p.MaksimumPapar, p.Skala)} {p.Unit}.";
+        return null;
     }
 
     private static async Task<IResult> KemasKiniParameter(string kunci, ParameterMasuk masuk, HttpContext http,
@@ -432,23 +477,24 @@ public static partial class RujukanEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        var p = await conn.QuerySingleOrDefaultAsync<Parameter>(new CommandDefinition(PilihParameter + " WHERE kunci = @kunci FOR UPDATE",
+        var baris = await conn.QuerySingleOrDefaultAsync<BarisParameter>(new CommandDefinition(PilihParameter + " WHERE p.kunci = @kunci FOR UPDATE OF p",
             new { kunci }, tx, cancellationToken: ct));
-        if (p is null) return TypedResults.NotFound();
-        if (masuk.Nilai < p.Minimum || masuk.Nilai > p.Maksimum)
+        if (baris is null) return TypedResults.NotFound();
+        var p = baris.KeParameter();
+        if (SahkanNilaiParameter(p, masuk.Nilai, out var nilai) is { } ralat)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["nilai"] = [$"Nilai mesti antara {p.Minimum} dan {p.Maksimum} {p.Unit}."],
-            });
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["nilai"] = [ralat] });
         }
 
-        await conn.ExecuteAsync(new CommandDefinition("""
+        var oleh = JejakAudit.Pelaku(http.User);
+        var pada = await conn.ExecuteScalarAsync<DateTimeOffset>(new CommandDefinition("""
             UPDATE tadbir.parameter SET nilai = @Nilai, dikemas_kini_pada = now(), dikemas_kini_oleh = @Oleh WHERE kunci = @Kunci
-            """, new { masuk.Nilai, Oleh = JejakAudit.Pelaku(http.User), Kunci = kunci }, tx, cancellationToken: ct));
-        await audit.RekodAsync(TindakanAudit.ParameterDikemasKini, kunci, new { sebelum = p.Nilai, selepas = masuk.Nilai }, ct, conn, tx);
+            RETURNING dikemas_kini_pada
+            """, new { Nilai = nilai, Oleh = oleh, Kunci = kunci }, tx, cancellationToken: ct));
+        await audit.RekodAsync(TindakanAudit.ParameterDikemasKini, kunci,
+            new { sebelum = p.NilaiPapar, selepas = ParameterSistem.KePapar(nilai, p.Skala) }, ct, conn, tx);
         await tx.CommitAsync(ct);
-        return TypedResults.Ok(p with { Nilai = masuk.Nilai });
+        return TypedResults.Ok(p with { Nilai = nilai, DikemasKiniPada = pada, DikemasKiniOleh = oleh });
     }
 
     // ---------- Audit ----------
@@ -481,6 +527,9 @@ public static partial class RujukanEndpoints
 
     [GeneratedRegex("^[A-Z0-9-]{2,32}$")]
     private static partial Regex IdSyarikatSah();
+
+    [GeneratedRegex("^[A-Z0-9_]{2,32}$")]
+    private static partial Regex KodModSah();
 
     [GeneratedRegex("[^A-Z0-9]")]
     private static partial Regex BukanAlnum();

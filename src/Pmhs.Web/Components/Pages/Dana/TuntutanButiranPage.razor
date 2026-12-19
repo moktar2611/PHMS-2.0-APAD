@@ -18,7 +18,7 @@ else
     var bolehUbah = t.Status is "DRAF" or "DIKEMBALIKAN";
     var bolehTikai = t.Status is "DRAF" or "DIHANTAR" or "DIKEMBALIKAN";
     <div class="tajuk">
-        <h1>Tuntutan @t.NoTuntutan <span class="@Label.KelasTuntutan(t.Status)">@Label.StatusTuntutan(t.Status)</span></h1>
+        <h1>Tuntutan @t.NoTuntutan <span class="@Label.KelasTuntutan(t.Status)"><NamaKod Kategori="status_tuntutan_dana" Kod="@t.Status" Lalai="@Label.StatusTuntutan(t.Status)" /></span></h1>
         <a class="butang" href="/dana/data/tuntutan/@(t.Id).csv">Muat turun CSV</a>
     </div>
     <p class="kecil">@(t.NamaSyarikat ?? t.SyarikatId) · Kontrak @t.NoKontrak (@t.Skim) · Bulan @t.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)
@@ -126,7 +126,7 @@ else
             <ul class="kecil">
                 @foreach (var g in data.Log)
                 {
-                    <li>@Label.Masa(g.Masa) · @g.Oleh: @(g.Daripada is null ? "" : Label.StatusTuntutan(g.Daripada) + " → ")@Label.StatusTuntutan(g.Kepada)@(g.Catatan is null ? "" : $" ({g.Catatan})")</li>
+                    <li>@Label.Masa(g.Masa) · @g.Oleh: @if (g.Daripada is not null) {<NamaKod Kategori="status_tuntutan_dana" Kod="@g.Daripada" Lalai="@Label.StatusTuntutan(g.Daripada)" /><text> → </text>}<NamaKod Kategori="status_tuntutan_dana" Kod="@g.Kepada" Lalai="@Label.StatusTuntutan(g.Kepada)" />@(g.Catatan is null ? "" : $" ({g.Catatan})")</li>
                 }
             </ul>
         </section>
@@ -204,7 +204,7 @@ else
                             <td>@Label.Km(b.KmRancang)</td>
                             <td>@Label.Km(b.KmSebenar)</td>
                             <td>@b.Penumpang</td>
-                            <td>@Label.SebabBaris(b.Sebab)</td>
+                            <td><NamaKod Kategori="sebab_baris_dana" Kod="@b.Sebab" Lalai="@Label.SebabBaris(b.Sebab)" /></td>
                             <td>
                                 @if (!b.Layak && bolehTikai && !data.Pertikaian.Any(p => p.PerjalananId == b.PerjalananId && p.Status == "TERBUKA"))
                                 {

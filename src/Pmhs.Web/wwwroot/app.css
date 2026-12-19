@@ -159,3 +159,6 @@ textarea.teks { font: inherit; min-height: 6rem; width: 100%; box-sizing: border
 button.bahaya { background: var(--merah); border-color: var(--merah); color: #fff; }
 form.tindakan-baris { display: inline-flex; gap: .25rem; align-items: center; margin: 0 .25rem .25rem 0; }
 fieldset.hari, .pilihan-hari { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; border: 0; padding: 0; }
+.tab-kumpulan { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tab-kumpulan a { padding: .3rem .8rem; border-radius: 999px; background: #e3edf7; color: var(--biru); text-decoration: none; font-size: .9rem; }
+[data-langsung-ralat]::after { content: " · kemas kini automatik terhenti, muat semula halaman"; color: var(--merah); font-size: .85rem; }

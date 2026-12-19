@@ -90,7 +90,7 @@
                             <td>@Label.Ringgit(t.AmaunAsasSen)</td>
                             <td><strong>@Label.Ringgit(t.AmaunLayakSen)</strong></td>
                             <td>
-                                <span class="@Label.KelasTuntutan(t.Status)">@Label.StatusTuntutan(t.Status)</span>
+                                <span class="@Label.KelasTuntutan(t.Status)"><NamaKod Kategori="status_tuntutan_dana" Kod="@t.Status" Lalai="@Label.StatusTuntutan(t.Status)" /></span>
                                 @if (t.PertikaianTerbuka > 0) { <span class="label-kecil">@t.PertikaianTerbuka pertikaian</span> }
                             </td>
                         </tr>

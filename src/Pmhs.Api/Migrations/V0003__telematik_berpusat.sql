@@ -162,3 +162,20 @@ INSERT INTO tadbir.parameter (kunci, nilai, minimum, maksimum, unit, keterangan)
      'Tempoh selepas hentaman yang turut dipaparkan dalam playback.'),
     ('rakaman.radius_berdekatan_m',     500, 50, 10000, 'meter',
      'Radius carian kenderaan berdekatan pada masa hentaman.');
+
+-- ---------- Labels in the shared code lists and parameter groups (V0002a) ----------
+INSERT INTO tadbir.kumpulan_parameter (kod, nama, susunan) VALUES
+    ('keletihan', 'Keletihan pemandu', 30),
+    ('rakaman',   'Rakaman hentaman',  40);
+
+INSERT INTO tadbir.senarai_kod (kategori, kod, nama, susunan) VALUES
+    ('jenis_amaran', 'BREK_KASAR',         'Brek kasar',         20),
+    ('jenis_amaran', 'PECUTAN_KASAR',      'Pecutan kasar',      30),
+    ('jenis_amaran', 'BELOKAN_KASAR',      'Belokan kasar',      40),
+    ('jenis_amaran', 'HENTAMAN_DISYAKI',   'Hentaman disyaki',   50),
+    ('jenis_amaran', 'HENTAMAN',           'Hentaman',           60),
+    ('jenis_amaran', 'SOS',                'SOS kecemasan',      70),
+    ('jenis_amaran', 'MASUK_ZON_LARANGAN', 'Masuk zon larangan', 80),
+    ('jenis_amaran', 'KELUAR_ZON_PERMIT',  'Luar zon permit',    90),
+    ('jenis_amaran', 'KELETIHAN',          'Keletihan pemandu', 100),
+    ('jenis_amaran', 'GANGGUAN_PERANTI',   'Gangguan peranti',  110);

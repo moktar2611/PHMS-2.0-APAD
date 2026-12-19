@@ -1,0 +1,39 @@
+using Microsoft.Extensions.Caching.Memory;
+
+namespace Pmhs.Web;
+
+/// <summary>
+/// Labels from the admin-editable code lists (tadbir.senarai_kod), cached for a minute so a page with
+/// many rows costs one API call. Falls back to the built-in label when a code has no row yet.
+/// </summary>
+public sealed class LabelKod(PmhsApiClient api, IMemoryCache cache)
+{
+    private const string KunciCache = "pmhs.senarai-kod";
+
+    public async Task<string> NamaAsync(string kategori, string kod, string? lalai = null)
+    {
+        var semua = await SemuaAsync();
+        return semua.TryGetValue((kategori, kod), out var nama) ? nama : lalai ?? kod;
+    }
+
+    public async Task<IReadOnlyList<ItemKod>> SenaraiAsync(string kategori, bool aktifSahaja = true) =>
+        (await api.SemuaKodAsync()).Where(k => k.Kategori == kategori && (k.Aktif || !aktifSahaja)).ToList();
+
+    /// <summary>Call after an administrator changes a code so the new label shows at once on this server.</summary>
+    public void Lupakan() => cache.Remove(KunciCache);
+
+    private async Task<IReadOnlyDictionary<(string, string), string>> SemuaAsync() =>
+        (await cache.GetOrCreateAsync(KunciCache, async e =>
+        {
+            e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            try
+            {
+                return (await api.SemuaKodAsync()).ToDictionary(k => (k.Kategori, k.Kod), k => k.Nama);
+            }
+            catch (HttpRequestException)
+            {
+                e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(5);
+                return new Dictionary<(string, string), string>();
+            }
+        }))!;
+}

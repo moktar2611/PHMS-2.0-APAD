@@ -70,11 +70,7 @@ public sealed record HasilSemakTobtab(int Disemak, IReadOnlyList<string> Gagal);
 
 public sealed partial class PmhsApiClient
 {
-    // ---- Mod kenderaan dan kategori permit (Modul Pentadbiran, editable master data) ----
-
-    public Task<Hasil<bool>> SimpanModAsync(bool baru, ModKenderaan m, CancellationToken ct = default) =>
-        baru ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/mod-kenderaan", m, ct)
-             : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/mod-kenderaan/{Uri.EscapeDataString(m.Kod)}", m, ct);
+    // ---- Kategori permit (Modul Pentadbiran, editable master data) ----
 
     public Task<Hasil<bool>> SimpanKategoriPermitAsync(bool baru, KategoriPermit k, CancellationToken ct = default) =>
         baru ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/kategori-permit", k, ct)

@@ -119,7 +119,7 @@ trigger engine the same way.
 
 | Alert | Rule |
 |---|---|
-| `LAJU_BERLEBIHAN` | above the limit for 10 s; a zone's lower limit wins; `KRITIKAL` at limit + 30 km/h |
+| `LAJU_BERLEBIHAN` | above the limit for 10 s; a zone's lower limit wins; `KRITIKAL` at limit + `amaran.laju_kritikal_lebih_kmj` (30 km/h) |
 | `BREK_KASAR`, `PECUTAN_KASAR`, `BELOKAN_KASAR` | speed change or lateral g between fixes at most 5 s apart (400 / 300 / 400 mg) |
 | `HENTAMAN_DISYAKI` | deceleration ≥ 1000 mg, opens a recording from GPS history |
 | `HENTAMAN`, `SOS`, `GANGGUAN_PERANTI` | provider events; `COLLISION` opens a recording and fetches the device's samples |
@@ -190,6 +190,25 @@ SF-PDP guesses that need APAD confirmation (marked GUESS in code and screens): s
 score weights and risk bands, which fields the public sees, that an operator cannot take over a driver still
 registered to another operator, the complaint categories and status flow, BAT read access to driver profiles, the
 `sistem-agensi` role name, and the card design.
+## Shared settings (reuse in later modules)
+
+Nothing a business officer may want to change is hardcoded. Later modules plug into the same mechanism:
+
+- **Numeric rules and thresholds**: insert a row in `tadbir.parameter` in the module's migration. The key prefix
+  (`dana.`, `pelancongan.`) is the group; add a `tadbir.kumpulan_parameter` row to give the group a name and order.
+  `nilai` stays an integer; set `skala` (0 to 4) for decimals, e.g. `skala = 2` stores RM12.50 as 1250. Set
+  `pilihan` (`{"0":"Tidak","1":"Ya"}`) for a choice shown as a drop-down. Read with `ParameterSistem.BacaTetapanAsync`
+  (`Integer`, `Perpuluhan`, `Ya`) or the older `BacaAsync`. It appears in *Parameter sistem* with no UI work.
+- **Code lists and labels**: add a `tadbir.kategori_kod` row and seed `tadbir.senarai_kod`. Use `boleh_tambah = false`
+  when the code drives logic (only labels, order and status are editable) and `true` for pure pick-lists. Read with
+  `GET /api/rujukan/kod/{kategori}`; show labels in Razor with `<NamaKod Kategori="..." Kod="..." Lalai="..." />`.
+  Edited in *Senarai kod*.
+- **Vehicle modes**: rows in `teras.mod_kenderaan`, edited in *Mod kenderaan*; inactive modes can't be chosen for new vehicles.
+- **Live pages**: put `data-langsung-selang="@selang"` on a root element and `data-langsung="name"` on each block,
+  then load `js/langsung.js`. Blocks are refreshed from the same URL at the interval set by
+  `papan_pemuka.selang_muat_semula_saat`, pausing while the tab is hidden or the user is typing.
+
+Every change is audited in `tadbir.log_audit`.
 
 ## Phase 1 Q3: Mod Bas (SF-BAS) and Mod Barangan (SF-BRG)
 
@@ -285,9 +304,12 @@ Settings APAD can change without a release (migration `V0007`):
 - **System parameters** (`/pentadbiran/parameter`): `dana.penalti_*` (default penalties), `dana.sasaran_*_lalai`
   (default targets), `dana.tolak_tambang_sbst` / `_isbsf` (default farebox netting per scheme), `dana.pegawai_berbeza`
   (maker-checker on/off), `pel.semak_tobtab_jam`. A submitted claim keeps the terms and penalties it was calculated with.
-- **Master data** (`/pentadbiran/rujukan`, administrators): vehicle modes with default speed limits, and permit categories
-  with their group (Bas, Barangan, Pelancongan). A vehicle counts as a tourism vehicle because its category is in the
-  Pelancongan group, so new tourism classes need no code change.
+- **Permit categories** (`/pentadbiran/kategori-permit`, administrators): code, name, group (Bas, Barangan, Pelancongan)
+  and mode. A vehicle counts as a tourism vehicle because its category is in the Pelancongan group, so new tourism
+  classes need no code change. Vehicle modes are edited in *Mod kenderaan* (shared settings).
+- Uses the shared settings mechanism: parameter groups `dana` and `pel`, Ya/Tidak choices, the not-run penalty shown in
+  RM, and editable labels in *Senarai kod* for claim statuses (`status_tuntutan_dana`), line reasons
+  (`sebab_baris_dana`), TOBTAB statuses (`status_tobtab`) and the `TOBTAB_TIDAK_SAH` alert.
 
 GUESSes to confirm with APAD (now only the starting values): paid on planned km, farebox netted for SBST, penalty 50 bp
 per point, 10% KPI cap, RM50 per not-run trip, targets 90% / 95%, maker-checker on, one claim per contract per month,
@@ -326,3 +348,4 @@ iGFMAS.
   shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
   fatigue across vehicles; on-demand (BOD) bookings.
 - Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).
+- Push updates to the dashboard (WebSocket/SSE). Screens poll every `papan_pemuka.selang_muat_semula_saat` seconds (30).

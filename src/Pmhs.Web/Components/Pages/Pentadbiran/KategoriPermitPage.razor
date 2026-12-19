@@ -1,15 +1,15 @@
-@page "/pentadbiran/rujukan"
+@page "/pentadbiran/kategori-permit"
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @using System.Globalization
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Mod & kategori permit · PMHS 2.0</PageTitle>
+<PageTitle>Kategori permit · PMHS 2.0</PageTitle>
 
-<h1>Mod kenderaan dan kategori permit</h1>
-<p>Data induk ini menentukan had laju lalai setiap mod dan modul yang mengendalikan setiap kategori permit: kumpulan <strong>Bas</strong>
+<h1>Kategori permit</h1>
+<p>Kumpulan setiap kategori permit menentukan modul yang mengendalikannya: <strong>Bas</strong>
     (Mod Bas, laluan dan BOP), <strong>Barangan</strong> (Mod Barangan) atau <strong>Pelancongan</strong> (repositori kenderaan pelancongan,
-    semakan TOBTAB). Perubahan berkuat kuasa serta-merta dan direkodkan dalam jejak audit.</p>
+    semakan TOBTAB). Mod kenderaan disunting di <a href="/pentadbiran/mod-kenderaan">Mod kenderaan</a>. Perubahan berkuat kuasa serta-merta dan direkodkan dalam jejak audit.</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
@@ -49,35 +49,6 @@
         LA, LC, BP, TPP) perlu disahkan dengan senarai permit APAD.</p>
 </section>
 
-<section class="panel">
-    <h2>Mod kenderaan (@mod.Count)</h2>
-    <form method="post" @formname="mod" @onsubmit="SimpanModAsync" data-enhance="false">
-        <AntiforgeryToken />
-        <div class="jadual-skrol">
-            <table data-testid="senarai-mod">
-                <thead><tr><th>Kod</th><th>Nama</th><th>Had laju lalai (km/j)</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var m in mod)
-                    {
-                        <tr>
-                            <td><strong>@m.Kod</strong></td>
-                            <td><input name="nama-@m.Kod" value="@m.Nama" /></td>
-                            <td><input type="number" name="had-@m.Kod" value="@m.HadLajuLalaiKmj" min="20" max="200" class="pendek" /></td>
-                            <td><button type="submit" name="tindakan" value="simpan:@m.Kod">Simpan</button></td>
-                        </tr>
-                    }
-                    <tr>
-                        <td><input name="kod-baru" placeholder="cth. VAN_PELANCONGAN" /></td>
-                        <td><input name="nama-baru" placeholder="Nama mod" /></td>
-                        <td><input type="number" name="had-baru" value="90" min="20" max="200" class="pendek" /></td>
-                        <td><button type="submit" name="tindakan" value="baru">Tambah</button></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </form>
-</section>
-
 @code {
     [SupplyParameterFromQuery] public string? Mesej { get; set; }
     [CascadingParameter] public HttpContext? HttpContext { get; set; }
@@ -98,7 +69,7 @@
     </select>;
 
     private RenderFragment PilihMod(string nama, string? nilai) => @<select name="@nama">
-        @foreach (var m in mod) { <option value="@m.Kod" selected="@(m.Kod == nilai)">@m.Nama (@m.Kod)</option> }
+        @foreach (var m in mod.Where(m => m.Aktif || m.Kod == nilai)) { <option value="@m.Kod" selected="@(m.Kod == nilai)">@m.Nama (@m.Kod)</option> }
     </select>;
 
     private async Task SimpanKategoriAsync()
@@ -126,24 +97,7 @@
             h = await Api.SimpanKategoriPermitAsync(false, k);
             mesej = $"Kategori {kod} disimpan.";
         }
-        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/rujukan?mesej={Uri.EscapeDataString(mesej)}");
-        else ralat = h.Ralat;
-    }
-
-    private async Task SimpanModAsync()
-    {
-        var f = HttpContext!.Request.Form;
-        var tindakan = f["tindakan"].ToString();
-        var baru = tindakan == "baru";
-        var kod = baru ? f["kod-baru"].ToString() : tindakan.StartsWith("simpan:", StringComparison.Ordinal) ? tindakan[7..] : "";
-        var akhiran = baru ? "baru" : kod;
-        if (!int.TryParse(f[$"had-{akhiran}"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var had))
-        {
-            ralat = ["Had laju mesti nombor bulat."];
-            return;
-        }
-        var h = await Api.SimpanModAsync(baru, new ModKenderaan(kod, f[$"nama-{akhiran}"].ToString(), had));
-        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/rujukan?mesej={Uri.EscapeDataString($"Mod {kod.Trim().ToUpperInvariant()} disimpan.")}");
+        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/kategori-permit?mesej={Uri.EscapeDataString(mesej)}");
         else ralat = h.Ralat;
     }
 }

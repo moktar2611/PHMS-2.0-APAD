@@ -205,3 +205,6 @@ INSERT INTO tadbir.parameter (kunci, nilai, minimum, maksimum, unit, keterangan)
      'Skor di bawah nilai ini dikategorikan risiko SEDERHANA.'),
     ('pdp.skor_risiko_tinggi',             60, 0, 99,    'skor',
      'Skor di bawah nilai ini dikategorikan risiko TINGGI.');
+
+-- Name for the pdp parameter group in Parameter sistem (shared settings, V0002a).
+INSERT INTO tadbir.kumpulan_parameter (kod, nama, susunan) VALUES ('pdp', 'Pangkalan data pemandu', 50);
