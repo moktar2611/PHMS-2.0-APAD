@@ -8,9 +8,10 @@ namespace Pmhs.Web;
 // ---- Mod Bas (SF-BAS) and Mod Barangan (SF-BRG), mirrors Pmhs.Api/Bas and Pmhs.Api/Barangan ----
 public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod);
 
-public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan);
+public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan,
+    bool MesraOku = false);
 
-public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif);
+public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, bool MesraOku = false);
 
 public sealed record LaluanRingkas(int Id, string SyarikatId, string? NamaSyarikat, string Kod, string Nama, string KategoriPermit, bool Aktif,
     int BilanganHentian, int BilanganJadual, double? JarakKm);

@@ -1,0 +1,29 @@
+name: pmhs_pemandu
+description: Aplikasi pemandu PMHS 2.0 (tugasan, semakan harian bertandatangan, SOS, mesej, kemudahan, mata ganjaran).
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  pmhs_teras:
+    path: ../pmhs_teras
+  shared_preferences: ^2.3.0
+  flutter_appauth: ^13.3.0
+  flutter_secure_storage: ^11.2.0
+  geolocator: ^14.2.0
+  flutter_map: ^8.0.0
+  latlong2: ^0.10.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  http: ^1.2.0
+
+flutter:
+  uses-material-design: true

@@ -31,6 +31,7 @@
                 <label>Latitud <InputNumber id="hentian-lat" @bind-Value="Borang.Latitud" step="any" required /></label>
                 <label>Longitud <InputNumber id="hentian-lon" @bind-Value="Borang.Longitud" step="any" required /></label>
                 <label>Radius (m) <InputNumber @bind-Value="Borang.RadiusM" min="10" max="1000" class="pendek" /></label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Borang.MesraOku" /> Mesra OKU</label>
                 <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
                 <div class="tindakan">
                     <button type="submit">@(Borang.Id is null ? "Cipta" : "Simpan")</button>
@@ -69,7 +70,7 @@
                             <td>@h.Nama</td>
                             <td>@(h.Jenis == "TERMINAL" ? "Terminal" : "Hentian")</td>
                             <td class="kecil">@h.Latitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture), @h.Longitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td>@h.RadiusM m</td>
+                            <td>@h.RadiusM m @if (h.MesraOku) { <span title="Mesra OKU">♿</span> }</td>
                             <td>@h.BilanganLaluan</td>
                             <td>@(h.Aktif ? "Aktif" : "Tidak aktif")</td>
                             <td>
@@ -104,7 +105,7 @@
         senarai = await Api.SenaraiHentianAsync(Carian);
         if (BorangMasuk is null && senarai.FirstOrDefault(h => h.Id == Edit) is { } e)
         {
-            Borang = new BorangHentian { Id = e.Id, Kod = e.Kod, Nama = e.Nama, Jenis = e.Jenis, Latitud = e.Latitud, Longitud = e.Longitud, RadiusM = e.RadiusM, Aktif = e.Aktif };
+            Borang = new BorangHentian { Id = e.Id, Kod = e.Kod, Nama = e.Nama, Jenis = e.Jenis, Latitud = e.Latitud, Longitud = e.Longitud, RadiusM = e.RadiusM, Aktif = e.Aktif, MesraOku = e.MesraOku };
         }
         var g = new PetaGeo();
         foreach (var h in senarai) g.Titik(h.Latitud, h.Longitud, h.Kod, h.Jenis == "TERMINAL" ? "terminal" : "hentian", h.Nama);
@@ -114,7 +115,7 @@
     private async Task SimpanAsync()
     {
         var h = await Api.SimpanHentianAsync(Borang.Id, new HentianMasuk(Borang.Kod ?? "", Borang.Nama ?? "", Borang.Jenis ?? "HENTIAN",
-            Borang.Latitud ?? 0, Borang.Longitud ?? 0, Borang.RadiusM ?? 50, Borang.Aktif));
+            Borang.Latitud ?? 0, Borang.Longitud ?? 0, Borang.RadiusM ?? 50, Borang.Aktif, Borang.MesraOku));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString($"Hentian {Borang.Kod?.Trim().ToUpperInvariant()} disimpan.")}");
@@ -133,5 +134,6 @@
         public double? Longitud { get; set; }
         public int? RadiusM { get; set; }
         public bool Aktif { get; set; }
+        public bool MesraOku { get; set; }
     }
 }

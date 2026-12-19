@@ -1,0 +1,268 @@
+@page "/perancang"
+@using System.Globalization
+@using System.Text.Json
+@inject PmhsApiClient Api
+
+<PageTitle>@T("Perancang Perjalanan") · PMHS 2.0</PageTitle>
+
+<div class="jp">
+    <JpBar Bahasa="@Bahasa" Tajuk="@T("Perancang Perjalanan")" Semasa="perancang" />
+    <p class="jp-intro">@T("Rancang perjalanan anda dengan bas awam berlesen APAD, dengan masa ketibaan masa nyata.")</p>
+
+    @if (notisAm.Count > 0)
+    {
+        <section class="notis penting" aria-label="@T("Notis perjalanan")">
+            @foreach (var n in notisAm)
+            {
+                <p><strong>@n.NamaJenis: @Tajuk(n)</strong> @Isi(n)</p>
+            }
+        </section>
+    }
+
+    <div class="jp-grid">
+        <section class="panel jp-carian">
+            <form method="get" action="/perancang" class="borang" id="borang-jp" data-mesej-tiada-lokasi="@T("Pilih lokasi daripada senarai cadangan supaya koordinatnya diketahui.")">
+                <input type="hidden" name="bahasa" value="@Bahasa" />
+                <div class="jp-lokasi">
+                    <label>@T("Dari")
+                        <input name="dari" value="@Dari" placeholder="@T("Taip nama hentian, terminal atau tempat")" autocomplete="off" data-cari="semua"
+                               data-lat="dariLat" data-lon="dariLon" required />
+                    </label>
+                    <input type="hidden" name="dariLat" id="dariLat" value="@Inv(DariLat)" />
+                    <input type="hidden" name="dariLon" id="dariLon" value="@Inv(DariLon)" />
+                    <button type="button" class="sekunder kecil" data-lokasi-saya="dari" data-nama="@T("Lokasi semasa saya")">⌖ @T("Lokasi semasa saya")</button>
+                </div>
+                <div class="jp-lokasi">
+                    <label>@T("Ke")
+                        <input name="ke" value="@Ke" placeholder="@T("Taip nama hentian, terminal atau tempat")" autocomplete="off" data-cari="semua"
+                               data-lat="keLat" data-lon="keLon" required />
+                    </label>
+                    <input type="hidden" name="keLat" id="keLat" value="@Inv(KeLat)" />
+                    <input type="hidden" name="keLon" id="keLon" value="@Inv(KeLon)" />
+                </div>
+                <fieldset class="jp-masa">
+                    <legend>@T("Masa")</legend>
+                    <label class="pilihan"><input type="radio" name="jenis" value="BERTOLAK" checked="@(!Tiba)" /> @T("Bertolak pada")</label>
+                    <label class="pilihan"><input type="radio" name="jenis" value="TIBA" checked="@Tiba" /> @T("Tiba sebelum")</label>
+                    <input type="datetime-local" name="masa" value="@MasaInput" aria-label="@T("Masa")" />
+                </fieldset>
+                <fieldset>
+                    <legend>@T("Mod pengangkutan")</legend>
+                    @foreach (var m in mod)
+                    {
+                        <label class="pilihan"><input type="checkbox" name="mod" value="@m.Kod" checked="@(ModDipilih.Length == 0 || ModDipilih.Contains(m.Kod))" /> @T(m.Nama)</label>
+                    }
+                </fieldset>
+                <label>@T("Keutamaan")
+                    <select name="keutamaan">
+                        <option value="PANTAS" selected="@(Keutamaan is null or "PANTAS")">@T("Laluan terpantas")</option>
+                        <option value="KURANG_PERTUKARAN" selected="@(Keutamaan == "KURANG_PERTUKARAN")">@T("Kurang pertukaran")</option>
+                        <option value="KURANG_JALAN" selected="@(Keutamaan == "KURANG_JALAN")">@T("Kurang berjalan kaki")</option>
+                    </select>
+                </label>
+                <div class="tindakan"><button type="submit">@T("Cari perjalanan")</button></div>
+            </form>
+
+            @if (status is not null)
+            {
+                <p class="kecil jp-suapan">
+                    <span class="titik @(status.KenderaanLangsung > 0 ? "bergerak" : "tiada")"></span>
+                    @T("Status suapan GTFS-RT"): @status.PerjalananBerjalan @T("perjalanan sedang berjalan"), @status.KenderaanLangsung @T("bas dengan kedudukan langsung")
+                    @if (status.KedudukanTerkini is { } kt) { <span>· @T("Kedudukan terkini") @TeksJp.Jam(kt)</span> }
+                </p>
+            }
+        </section>
+
+        <section class="jp-hasil">
+            <SenaraiRalat Ralat="ralat" />
+            @if (hasil is not null)
+            {
+                <div class="panel">
+                    <h2>@T("Cadangan perjalanan")</h2>
+                    @if (hasil.Cadangan.Count == 0)
+                    {
+                        <p>@T("Tiada perjalanan bas ditemui untuk carian ini. Cuba masa lain atau lokasi berdekatan hentian.")</p>
+                    }
+                    <ol class="jp-cadangan">
+                        @for (var i = 0; i < hasil.Cadangan.Count; i++)
+                        {
+                            var c = hasil.Cadangan[i];
+                            var dipilih = i == Pilih;
+                            <li class="@(dipilih ? "dipilih" : "")" data-testid="cadangan">
+                                <div class="jp-ringkas">
+                                    <span class="jp-masa-besar">@TeksJp.Jam(c.Bertolak) – @TeksJp.Jam(c.Tiba)</span>
+                                    <span>@c.MinitJumlah @T("minit")</span>
+                                    <span class="kecil">@(c.Pertukaran == 0 ? T("Terus") : $"{c.Pertukaran} {T("pertukaran")}") · @TeksJp.Jarak(c.JalanM) @T("jalan kaki")</span>
+                                    @if (dipilih) { <span class="status baik">@T("Dipilih")</span> }
+                                    else { <a class="kecil" href="@PautanPilih(i)">@T("Pilih")</a> }
+                                </div>
+                                <div class="jp-cip">
+                                    @foreach (var k in c.Kaki)
+                                    {
+                                        if (k.Jenis == "BAS")
+                                        {
+                                            <span class="cip-bas" title="@k.NamaLaluan">🚌 @k.KodLaluan</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cip-jalan">🚶 @((k.Tamat - k.Mula).TotalMinutes.ToString("0", CultureInfo.InvariantCulture))</span>
+                                        }
+                                    }
+                                </div>
+                                @if (dipilih)
+                                {
+                                    <ul class="jp-kaki">
+                                        @foreach (var k in c.Kaki)
+                                        {
+                                            <li class="@(k.Jenis == "BAS" ? "bas" : "jalan")">
+                                                <span class="jp-jam">@TeksJp.Jam(k.Mula)</span>
+                                                @if (k.Jenis == "BAS")
+                                                {
+                                                    <div>
+                                                        <strong>@T("Bas") @k.KodLaluan</strong> @k.NamaLaluan
+                                                        @if (k.LewatSaat >= 120) { <span class="status amaran">@T("Lewat") @(k.LewatSaat / 60) @T("minit")</span> }
+                                                        <br />@k.DariNama → @k.KeNama · @(k.Hentian?.Count - 1) @T("hentian")
+                                                        @if (k.NoPendaftaran is not null) { <span class="kecil">· @k.NoPendaftaran</span> }
+                                                        <br /><a class="kecil" href="@($"/perancang/perjalanan/{k.PerjalananId}{(Inggeris ? "?bahasa=en" : "")}")">@T("Garis masa")</a>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div>@T("Jalan kaki") @TeksJp.Jarak(k.JarakM) @T("ke") @k.KeNama <span class="kecil">(@((k.Tamat - k.Mula).TotalMinutes.ToString("0", CultureInfo.InvariantCulture)) @T("minit"))</span></div>
+                                                }
+                                            </li>
+                                        }
+                                        <li class="tamat"><span class="jp-jam">@TeksJp.Jam(c.Tiba)</span><div><strong>@Ke</strong></div></li>
+                                    </ul>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+
+                @if (hasil.Teksi.Count > 0)
+                {
+                    <div class="panel">
+                        <h2>🚕 @T("Anggaran teksi")</h2>
+                        <ul class="jp-teksi">
+                            @foreach (var t in hasil.Teksi)
+                            {
+                                <li><strong>@Label.Ringgit(t.TambangSen)</strong> @t.Nama · ~@t.Minit @T("minit") · @t.JarakKm.ToString("0.0", CultureInfo.InvariantCulture) km</li>
+                            }
+                        </ul>
+                        <p class="kecil">@T("Anggaran tambang meter mengikut tarif teksi APAD, tanpa tol dan caj tambahan.")</p>
+                    </div>
+                }
+
+                @if (hasil.Notis.Count > 0)
+                {
+                    <div class="panel">
+                        <h2>@T("Notis perjalanan")</h2>
+                        @foreach (var n in hasil.Notis)
+                        {
+                            <p><span class="status amaran">@n.NamaJenis</span> @if (n.KodLaluan is not null) { <strong>@T("Laluan") @n.KodLaluan:</strong> } &nbsp;@Tajuk(n). @Isi(n)</p>
+                        }
+                    </div>
+                }
+            }
+            <div class="peta jp-peta" data-geojson="@geojson"></div>
+        </section>
+    </div>
+    <p class="kecil jp-kaki-halaman">@T("Data peta © penyumbang OpenStreetMap. Mematuhi Akta Perlindungan Data Peribadi 2010 (Akta 709): carian tidak disimpan bersama identiti anda.")</p>
+</div>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/peta-bas.js"]"></script>
+<script src="@Assets["js/jp.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery] public string? Bahasa { get; set; }
+    [SupplyParameterFromQuery] public string? Dari { get; set; }
+    [SupplyParameterFromQuery] public double? DariLat { get; set; }
+    [SupplyParameterFromQuery] public double? DariLon { get; set; }
+    [SupplyParameterFromQuery] public string? Ke { get; set; }
+    [SupplyParameterFromQuery] public double? KeLat { get; set; }
+    [SupplyParameterFromQuery] public double? KeLon { get; set; }
+    [SupplyParameterFromQuery] public string? Masa { get; set; }
+    [SupplyParameterFromQuery] public string? Jenis { get; set; }
+    [SupplyParameterFromQuery(Name = "mod")] public string[]? ModQ { get; set; }
+    [SupplyParameterFromQuery] public string? Keutamaan { get; set; }
+    [SupplyParameterFromQuery] public int Pilih { get; set; }
+    [CascadingParameter] public HttpContext? Http { get; set; }
+
+    private bool Inggeris => TeksJp.Inggeris(Bahasa);
+    private bool Tiba => Jenis == "TIBA";
+    private string[] ModDipilih => ModQ ?? [];
+    private string T(string bm) => TeksJp.T(Bahasa, bm);
+    private string Tajuk(NotisAwam n) => Inggeris && n.TajukEn is { Length: > 0 } t ? t : n.Tajuk;
+    private string Isi(NotisAwam n) => Inggeris && n.IsiEn is { Length: > 0 } t ? t : n.Isi;
+    private static string Inv(double? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    private IReadOnlyList<ModJp> mod = [];
+    private IReadOnlyList<NotisAwam> notisAm = [];
+    private StatusSuapan? status;
+    private HasilPerancang? hasil;
+    private IReadOnlyList<string>? ralat;
+    private string geojson = """{"type":"FeatureCollection","features":[]}""";
+    private string MasaInput = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        mod = await Api.ModJpAsync();
+        status = await Api.StatusSuapanAsync();
+        var semua = await Api.NotisJpAsync();
+        notisAm = semua.Where(n => n.LaluanId is null && n.KodHentian is null).ToList();
+
+        var tz = TimeSpan.FromHours(8);
+        DateTimeOffset? masa = null;
+        if (DateTime.TryParseExact(Masa, "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m))
+            masa = new DateTimeOffset(m, tz);
+        MasaInput = (masa ?? DateTimeOffset.UtcNow.ToOffset(tz)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+        if (DariLat is { } dla && DariLon is { } dlo && KeLat is { } kla && KeLon is { } klo)
+        {
+            var mods = ModDipilih.Length == 0 ? null : string.Join(',', ModDipilih);
+            var h = await Api.RancangAsync(dla, dlo, Dari, kla, klo, Ke, masa, Tiba, mods, Keutamaan);
+            if (h.Berjaya) hasil = h.Nilai;
+            else ralat = h.Ralat;
+            if (hasil is not null) geojson = GeoJson(hasil.Cadangan.ElementAtOrDefault(Pilih), dla, dlo, kla, klo);
+        }
+        else if (!string.IsNullOrWhiteSpace(Dari) || !string.IsNullOrWhiteSpace(Ke))
+        {
+            ralat = [T("Pilih lokasi daripada senarai cadangan supaya koordinatnya diketahui.")];
+        }
+    }
+
+    private string PautanPilih(int i)
+    {
+        var q = Http?.Request.Query.Where(kv => kv.Key != "pilih").SelectMany(kv => kv.Value.Select(v => (kv.Key, v))) ?? [];
+        return "/perancang?" + string.Join('&', q.Select(x => $"{Uri.EscapeDataString(x.Key)}={Uri.EscapeDataString(x.v ?? "")}").Append($"pilih={i}"));
+    }
+
+    /// <summary>The selected journey for peta-bas.js: bus legs as route lines, walks dashed, origin, destination and boarding stops.</summary>
+    private string GeoJson(Cadangan? c, double dla, double dlo, double kla, double klo)
+    {
+        var f = new List<object>
+        {
+            Titik(dla, dlo, Dari ?? T("Lokasi pelepasan"), "asal"),
+            Titik(kla, klo, Ke ?? T("Destinasi"), "destinasi"),
+        };
+        foreach (var k in c?.Kaki ?? [])
+        {
+            if (k.Jenis == "BAS" && k.Hentian is { Count: > 0 } h)
+            {
+                f.Add(new { type = "Feature", properties = new { kelas = "laluan", nama = k.KodLaluan }, geometry = new { type = "LineString", coordinates = h.Select(x => new[] { x.Longitud, x.Latitud }) } });
+                foreach (var x in h) f.Add(Titik(x.Latitud, x.Longitud, x.Nama, x == h[0] || x == h[^1] ? "terminal" : "hentian", TeksJp.Jam(x.Masa)));
+            }
+            else
+            {
+                f.Add(new { type = "Feature", properties = new { kelas = "jejak", nama = "" }, geometry = new { type = "LineString", coordinates = new[] { new[] { k.DariLon, k.DariLat }, new[] { k.KeLon, k.KeLat } } } });
+            }
+        }
+        return JsonSerializer.Serialize(new { type = "FeatureCollection", features = f });
+    }
+
+    private static object Titik(double lat, double lon, string nama, string kelas, string? info = null) =>
+        new { type = "Feature", properties = new { kelas, nama, info }, geometry = new { type = "Point", coordinates = new[] { lon, lat } } };
+}

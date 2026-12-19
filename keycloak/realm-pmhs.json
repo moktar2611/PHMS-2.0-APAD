@@ -69,6 +69,10 @@
       {
         "name": "sistem-ehailing",
         "description": "Mesin: platform pengendali e-hailing (EHO) menghantar profil pemandu, eVP, perjalanan dan kedudukan. GUESS: nama peranan."
+      },
+      {
+        "name": "pemandu",
+        "description": "Pemandu menggunakan aplikasi mudah alih pemandu (SF-MOB). Nama pengguna = No. KP pemandu. GUESS: nama peranan."
       }
     ]
   },
@@ -120,6 +124,57 @@
           "config": {
             "user.attribute": "syarikat_id",
             "claim.name": "syarikat_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-pmhs-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "pmhs-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pmhs-aplikasi-pemandu",
+      "name": "PMHS 2.0 Aplikasi Mudah Alih Pemandu",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "my.gov.apad.pmhs.pemandu:/oauth2redirect",
+        "http://localhost:5300/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5300"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "my.gov.apad.pmhs.pemandu:/logout##http://localhost:5300/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
             "jsonType.label": "String",
             "access.token.claim": "true",
             "id.token.claim": "true",
@@ -514,6 +569,28 @@
           "SYK001"
         ]
       }
+    },
+    {
+      "username": "880512145523",
+      "enabled": true,
+      "email": "pemandu1@pmhs.invalid",
+      "emailVerified": true,
+      "firstName": "Ahmad Faizal",
+      "lastName": "bin Hassan",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Pmhs#Dev2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pmhs",
+        "pemandu"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
     },
     {
       "username": "service-account-pmhs-telematik-ujian",

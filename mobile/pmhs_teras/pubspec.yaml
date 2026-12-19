@@ -1,0 +1,20 @@
+name: pmhs_teras
+description: Kod dikongsi aplikasi mudah alih PMHS 2.0 (klien API, model, teks BM/EN, tema, baris gilir luar talian).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  http: ^1.2.0
+  shared_preferences: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

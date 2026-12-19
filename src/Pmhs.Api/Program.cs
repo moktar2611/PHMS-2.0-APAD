@@ -4,6 +4,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
+using Pmhs.Api.AplikasiPemandu;
 using Pmhs.Api.Auth;
 using Pmhs.Api.Barangan;
 using Pmhs.Api.Bas;
@@ -15,6 +16,7 @@ using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
 using Pmhs.Api.Pentadbiran;
+using Pmhs.Api.Perancang;
 using Pmhs.Api.Teksi;
 using Pmhs.Api.Telematik;
 
@@ -65,7 +67,8 @@ builder.Services.AddAuthorizationBuilder()
         || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
     .AddPolicy(Polisi.UrusPelancongan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
     .AddPolicy(Polisi.UrusTeksi, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
-    .AddPolicy(Polisi.HantarEhailing, p => p.RequireRole(Peranan.SistemEhailing));
+    .AddPolicy(Polisi.HantarEhailing, p => p.RequireRole(Peranan.SistemEhailing))
+    .AddPolicy(Polisi.AplikasiPemandu, p => p.RequireRole(Peranan.Pemandu));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -117,8 +120,13 @@ builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IMot
 builder.Services.AddSingleton<PenyemakTobtab>();
 builder.Services.AddHostedService<PerkhidmatanTobtab>();
 
+// Driver app (SF-MOB): reward points and "trip without checklist" alerts.
+builder.Services.AddSingleton<PenilaiAplikasi>();
+builder.Services.AddHostedService<PerkhidmatanAplikasi>();
+
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
+var hadJp = builder.Configuration.GetValue("Awam:HadJpSeminit", 120);
 var hadLuaran = builder.Configuration.GetValue("Integrasi:HadLuaranSeminit", 120);
 builder.Services.AddRateLimiter(o =>
 {
@@ -128,11 +136,16 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(AwamEndpoints.PolisiHadKadar, ctx => RateLimitPartition.GetFixedWindowLimiter(
         (percayaIpPortal ? ctx.Request.Headers["X-Pmhs-Ip-Awam"].FirstOrDefault() : null) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "tiada",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = hadAwam, Window = TimeSpan.FromMinutes(1) }));
+    // Journey Planner open API: the public app refreshes departure boards, so it gets its own, larger budget per client IP.
+    o.AddPolicy(JpEndpoints.PolisiHadKadar, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        (percayaIpPortal ? ctx.Request.Headers["X-Pmhs-Ip-Awam"].FirstOrDefault() : null) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "tiada",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = hadJp, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(LuaranEndpoints.PolisiHadKadar, ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirstValue("azp") ?? ctx.User.Identity?.Name ?? "tiada",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = hadLuaran, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddOpenApi(LuaranEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == LuaranEndpoints.NamaDokumen);
+builder.Services.AddOpenApi(JpEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == JpEndpoints.NamaDokumen);
 builder.Services.AddOpenApi(EhailingEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == EhailingEndpoints.NamaDokumen);
 
 var app = builder.Build();
@@ -190,6 +203,9 @@ app.MapDana();
 app.MapPelancongan();
 app.MapTeksi();
 app.MapEhailing();
+app.MapJp();
+app.MapAplikasiPemandu();
+app.MapPengurusanAplikasi();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

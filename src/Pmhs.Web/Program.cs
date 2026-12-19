@@ -166,6 +166,20 @@ app.MapGet("/ehailing/data/laluan.geojson", async (string? dari, string? hingga,
         : Results.StatusCode((int)status);
 }).RequireAuthorization();
 
+// Journey Planner location autofill for the public pages (anonymous; the API rate-limits per visitor IP).
+app.MapGet("/perancang/data/cari", async (string? q, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/jp/v1/cari" + PmhsApiClient.Pertanyaan(("q", q)), ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).AllowAnonymous();
+
+// Driver checklist signature image (driver app). The API limits company users to their own drivers.
+app.MapGet("/aplikasi-pemandu/data/semakan/{id:long}/tandatangan.png", async (long id, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, _) = await api.BaitAsync($"api/aplikasi-pemandu/urus/semakan/{id}/tandatangan.png", ct);
+    return status == System.Net.HttpStatusCode.OK ? Results.File(body, "image/png") : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))

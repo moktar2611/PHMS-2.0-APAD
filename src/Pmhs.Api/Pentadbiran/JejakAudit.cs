@@ -72,4 +72,11 @@ public static class TindakanAudit
     public const string KodDicipta = "KOD_DICIPTA";
     public const string KodDikemasKini = "KOD_DIKEMAS_KINI";
     public const string KategoriPermitDikemasKini = "KATEGORI_PERMIT_DIKEMAS_KINI";
+
+    // Journey Planner and driver app (Phase 2 Q3).
+    public const string PoiDicipta = "POI_DICIPTA";
+    public const string PoiDikemasKini = "POI_DIKEMAS_KINI";
+    public const string NotisJpDicipta = "NOTIS_JP_DICIPTA";
+    public const string NotisJpDikemasKini = "NOTIS_JP_DIKEMAS_KINI";
+    public const string SosDitangani = "SOS_DITANGANI";
 }
