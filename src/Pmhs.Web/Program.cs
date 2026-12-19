@@ -118,6 +118,8 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+// Self-hosted basemap: style at /peta/gaya.json, vector tiles under /peta-asas/ (see PetaAsas.cs).
+app.MapPetaAsas();
 app.MapRazorComponents<App>();
 
 app.MapGet("/log-masuk", (string? returnUrl) =>

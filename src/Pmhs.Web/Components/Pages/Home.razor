@@ -2,7 +2,6 @@
 @attribute [Authorize]
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Papan Pemuka · PMHS 2.0</PageTitle>
 
@@ -78,8 +77,6 @@ else
             <div id="peta" class="peta" role="region" aria-label="Peta kedudukan kenderaan"
                  data-sumber="@($"papan-pemuka/data{(string.IsNullOrEmpty(Syarikat) ? "" : "?syarikat=" + Uri.EscapeDataString(Syarikat))}")"
                  data-zon="telematik/data/zon"
-                 data-jubin="@Config["Peta:UrlJubin"]"
-                 data-atribusi="@Config["Peta:Atribusi"]"
                  data-selang="@data.SelangSaat"></div>
             <p class="petunjuk">
                 <span class="titik bergerak"></span> Bergerak
@@ -191,6 +188,8 @@ else
 {
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+    <script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+    <script src="@Assets["js/peta-asas.js"]"></script>
     <script src="@Assets["js/peta.js"]"></script>
     <script src="@Assets["js/langsung.js"]"></script>
 }

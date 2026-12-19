@@ -534,3 +534,50 @@ and clustering when zoomed out.
   minutes and points, clustering on/off, cluster zoom and radius, smooth movement, follow zoom, playback range.
 - **Demo**: after the demo data scripts, `python3 scripts/simulasi_peta_langsung.py --tambah 60` keeps a fleet moving.
 - Nginx/Kong in front of the portal must not buffer `text/event-stream` (both services send `X-Accel-Buffering: no`).
+
+## Self-hosted street map (peta asas)
+
+Every portal map (dashboard, live tracking, playback, bus routes and stops, zones, deliveries, journey planner)
+now draws real streets from map data that PMHS hosts itself. No public tile service is called, so it suits
+MyGovCloud and works without internet access once the file is in place.
+
+How it works:
+
+- `scripts/bina_peta_asas.py` downloads open OpenStreetMap-derived data for Malaysia from the Overture Maps
+  Foundation's public bucket (anonymous reads, only the area asked for) and turns it into one vector tile file,
+  `data/peta/malaysia.pmtiles`, with tippecanoe. Layers: land and water, green areas, land use, roads by class
+  with names, rail, state and country borders, place names, rail/bus stations, and optionally buildings.
+- The portal serves that file itself under `/peta-asas/` (HTTP range requests, no tile server process) and the
+  map style at `/peta/gaya.json` (`wwwroot/peta/gaya-pmhs.json`, PMHS colours, Noto Sans labels whose glyphs are
+  vendored under `wwwroot/peta/fon/`). MapLibre reads the file through the vendored `pmtiles` protocol
+  (`wwwroot/lib/pmtiles`). All map scripts get their style from `js/peta-asas.js`.
+- If the file is missing, `/peta/gaya.json` falls back to raster tiles from `Peta:UrlJubin`, so a fresh checkout
+  still shows a map.
+
+Build the map (about 6 minutes and 270 MB for all of Malaysia without buildings; buildings in the Klang Valley
+add about 1.7 million footprints):
+
+```bash
+sudo apt install tippecanoe && pip install pyarrow shapely
+python3 scripts/bina_peta_asas.py                                         # all of Malaysia
+python3 scripts/bina_peta_asas.py --kotak-bangunan 101.2,2.7,102.0,3.45   # plus Klang Valley buildings
+python3 scripts/bina_peta_asas.py --kawasan lembah-klang --keluaran data/peta/ujian.pmtiles   # quick test area
+```
+
+Settings (`appsettings.json` or environment variables such as `Peta__Jubin`). These are deployment settings,
+like the API address, so they stay in configuration rather than the admin parameter screens:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Peta:Jubin` | `pmtiles:///peta-asas/malaysia.pmtiles` | Vector source. Also accepts a TileJSON URL or a tile server template such as `https://jubin.example.gov.my/malaysia/{z}/{x}/{y}` (Martin or TileServer GL serving the same file), or `raster` to force the fallback. |
+| `Peta:FolderPetaAsas` | `../../data/peta` (container: `/data/peta`) | Folder whose `.pmtiles` files the portal serves under `/peta-asas/`. |
+| `Peta:AtribusiVektor` | © OpenStreetMap contributors, Overture Maps Foundation | Attribution shown on vector maps (required by the data licence). |
+| `Peta:UrlJubin`, `Peta:Atribusi` | OpenStreetMap raster | Fallback when no vector tiles are installed. |
+
+For production, rebuild the file when APAD wants fresher streets (Overture publishes monthly), copy it to the
+portal's `/data/peta` volume, and restart nothing: the next page load uses it. Data licence: ODbL
+(OpenStreetMap) and CDLA Permissive 2.0 (Overture); keep the attribution visible.
+
+Not done: the Flutter apps still use raster tiles (`flutter_map` needs a vector plugin to read PMTiles), no
+satellite imagery, place search (geocoding) still uses the PMHS database only, labels are Latin script only
+(non-Latin names fall back to the Malay or English name).

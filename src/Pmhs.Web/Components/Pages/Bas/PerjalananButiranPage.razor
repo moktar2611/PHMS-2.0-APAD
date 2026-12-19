@@ -3,7 +3,6 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Perjalanan @(p?.KodJadual) · PMHS 2.0</PageTitle>
 
@@ -28,8 +27,7 @@ else
         <div class="kad @(p.Patuh == false ? "amaran" : "")"><span>Tepat masa · patuh</span><span class="nilai">@Label.YaTidak(p.TepatMasa) · @Label.YaTidak(p.Patuh)</span></div>
     </div>
 
-    <div id="peta-perjalanan" class="peta" role="region" aria-label="Peta laluan, hentian dan jejak bas" data-geojson="@geo"
-         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+    <div id="peta-perjalanan" class="peta" role="region" aria-label="Peta laluan, hentian dan jejak bas" data-geojson="@geo"></div>
     <p class="bantuan">Garis biru: laluan. Garis putus-putus: jejak GPS sebenar. Hijau: hentian dilawati; merah: dilangkau.
         @if (p.NoPendaftaran is not null && p.SebenarBertolak is not null)
         {
@@ -123,6 +121,8 @@ else
 
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+    <script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+    <script src="@Assets["js/peta-asas.js"]"></script>
     <script src="@Assets["js/peta-bas.js"]"></script>
 }
 

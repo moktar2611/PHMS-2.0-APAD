@@ -87,15 +87,9 @@
     }
 
     // ------------------------------------------------------------------ map
-    var jubin = el.dataset.jubin || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-    var atribusi = el.dataset.atribusi || "© OpenStreetMap";
     var map = new maplibregl.Map({
         container: el,
-        style: {
-            version: 8,
-            sources: { osm: { type: "raster", tiles: [jubin], tileSize: 256, attribution: atribusi, maxzoom: 19 } },
-            layers: [{ id: "osm", type: "raster", source: "osm" }]
-        },
+        style: PmhsPeta.gaya(el),
         center: [109.5, 4.0], // Malaysia
         zoom: 4.6
     });
@@ -232,7 +226,7 @@
         petaSedia = true;
     }
 
-    // Cluster counts are HTML markers: the raster-only base style has no font glyphs for map text.
+    // Cluster counts are HTML markers so they also work on the raster fallback style, which has no font glyphs.
     var penandaKluster = {};
     function labelKluster() {
         if (!petaSedia || !tetapan.kluster) return;

@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Zon geofence · PMHS 2.0</PageTitle>
 
@@ -13,8 +12,7 @@
 <section class="panel">
     <h2>@(Borang.Id is null ? "Zon baharu" : $"Kemas kini zon #{Borang.Id}")</h2>
     <div id="peta-zon" class="peta" role="region" aria-label="Peta untuk melukis sempadan zon"
-         data-zon="telematik/data/zon" data-edit="@Borang.Id"
-         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+         data-zon="telematik/data/zon" data-edit="@Borang.Id"></div>
     <div class="tindakan kawalan-lukis">
         <button type="button" id="zon-mula">Lukis sempadan baharu</button>
         <button type="button" id="zon-siap" disabled>Siap</button>
@@ -116,6 +114,8 @@
 
 <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
 <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
 <script src="@Assets["js/zon.js"]"></script>
 
 @code {

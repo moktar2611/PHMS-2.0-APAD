@@ -1,6 +1,5 @@
 @page "/telematik/peta-langsung"
 @attribute [Authorize]
-@inject IConfiguration Config
 
 @* Peta Penjejakan Langsung. The page is a shell: js/peta-langsung.js loads everything (snapshot and live stream) through
    the portal's /peta-langsung/* proxies, which add the signed-in user's token, so the company filter of the API applies. *@
@@ -59,8 +58,6 @@
              data-butiran="peta-langsung/kenderaan/"
              data-jejak="telematik/data/jejak"
              data-zon="telematik/data/zon"
-             data-jubin="@Config["Peta:UrlJubin"]"
-             data-atribusi="@Config["Peta:Atribusi"]"
              data-pilih="@No"></div>
         <div id="pl-main-semula-bar" class="pl-ms-bar" hidden>
             <strong id="pl-ms-tajuk">Main semula</strong>
@@ -138,6 +135,8 @@
 
 <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
 <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
 <script src="@Assets["js/peta-langsung.js"]"></script>
 
 @code {

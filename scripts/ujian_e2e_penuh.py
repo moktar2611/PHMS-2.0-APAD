@@ -148,6 +148,22 @@ def main():
             s = buka(b, h)
             semak(s < 500, f"{user} {h} -> {s}")
 
+    print("--- self-hosted basemap")
+    s, gaya = minta("GET", f"{WEB}/peta/gaya.json")
+    sumber = gaya.get("sources", {}) if isinstance(gaya, dict) else {}
+    semak(s == 200 and gaya.get("version") == 8 and sumber, f"map style /peta/gaya.json loads without sign-in (status {s})")
+    pmtiles = os.path.join(os.path.dirname(__file__), "..", "data", "peta", "malaysia.pmtiles")
+    if os.path.exists(pmtiles):
+        url = sumber.get("pmhs", {}).get("url", "")
+        semak(url.startswith("pmtiles://"), f"style uses the local vector tiles when data/peta/malaysia.pmtiles exists ({url})")
+        req = urllib.request.Request(url[len("pmtiles://"):], headers={"Range": "bytes=0-126"})
+        with urllib.request.urlopen(req) as r:
+            semak(r.status == 206 and r.read(7) == b"PMTiles", "portal serves the PMTiles file with range requests")
+        s, _ = minta("GET", f"{WEB}/peta/fon/Noto%20Sans%20Regular/0-255.pbf")
+        semak(s == 200, f"map font glyphs are served ({s})")
+    else:
+        semak("osm" in sumber, "without data/peta/malaysia.pmtiles the style falls back to raster tiles")
+
     print("--- company isolation (operator1 = SYK001)")
     op = token_pemandu_dev.token_web("operator1", KATA)
     _, saya = minta("GET", f"{API}/api/saya", op)

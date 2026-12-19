@@ -10,12 +10,7 @@
 
         var map = new maplibregl.Map({
             container: el,
-            style: {
-                version: 8,
-                sources: { osm: { type: "raster", tiles: [el.dataset.jubin || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256,
-                    attribution: el.dataset.atribusi || "© OpenStreetMap", maxzoom: 19 } },
-                layers: [{ id: "osm", type: "raster", source: "osm" }]
-            },
+            style: PmhsPeta.gaya(el),
             center: [101.69, 3.14],
             zoom: 10
         });
@@ -35,7 +30,7 @@
                 paint: { "circle-radius": ["case", ["==", ["get", "kelas"], "terminal"], 8, 6], "circle-color": warnaTitik,
                     "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
             map.addLayer({ id: "label", type: "symbol", source: "data", filter: ["==", ["geometry-type"], "Point"],
-                layout: { "text-field": ["get", "nama"], "text-size": 11, "text-offset": [0, 1.2], "text-anchor": "top" },
+                layout: { "text-field": ["get", "nama"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.2], "text-anchor": "top" },
                 paint: { "text-color": "#263238", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
 
             var b = new maplibregl.LngLatBounds();
