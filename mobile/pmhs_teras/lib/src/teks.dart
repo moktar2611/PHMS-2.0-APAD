@@ -236,4 +236,10 @@ const inggerisTeks = <String, String>{
   'DIJADUALKAN': 'Scheduled',
   'BERJALAN': 'Running',
   'SELESAI': 'Completed',
+  'Notifikasi': 'Notifications',
+  'belum dibaca': 'unread',
+  'notifikasi baharu': 'new notifications',
+  'Lihat': 'View',
+  'Tandai semua dibaca': 'Mark all as read',
+  'Tiada notifikasi.': 'No notifications.',
 };

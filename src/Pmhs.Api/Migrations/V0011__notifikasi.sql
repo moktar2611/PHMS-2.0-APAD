@@ -385,7 +385,8 @@ CREATE TRIGGER tr_notifikasi AFTER INSERT OR UPDATE OF status ON pemandu.aduan F
 
 CREATE FUNCTION notifikasi.tr_notis_pengendali() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF TG_TABLE_SCHEMA = 'pelancongan' AND NEW.sasaran <> 'PENGENDALI' THEN RETURN NEW; END IF;
+    -- teksi.notifikasi has no sasaran column; read it through jsonb so the same function serves both tables.
+    IF TG_TABLE_SCHEMA = 'pelancongan' AND to_jsonb(NEW) ->> 'sasaran' <> 'PENGENDALI' THEN RETURN NEW; END IF;
     PERFORM notifikasi.cipta(CASE TG_TABLE_SCHEMA WHEN 'pelancongan' THEN 'NOTIS_PELANCONGAN' ELSE 'NOTIS_TEKSI' END,
         NEW.syarikat_id, NULL,
         jsonb_build_object('no_pendaftaran', NEW.no_pendaftaran, 'mesej', left(NEW.mesej, 500), 'oleh', NEW.dihantar_oleh, 'id', NEW.id),

@@ -276,6 +276,21 @@ public sealed class NotifikasiTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
+    public async Task Notis_apad_kepada_pengendali_teksi_dan_pelancongan()
+    {
+        var a = await SyarikatAsync();
+        var no = await KenderaanAsync(a);
+        await SqlAsync("INSERT INTO teksi.notifikasi (modul, no_pendaftaran, syarikat_id, mesej, dihantar_oleh) VALUES ('TEK', @no, @a, 'Meter tidak ditentukur', 'bppp1')", new { no, a });
+        await SqlAsync("INSERT INTO pelancongan.notifikasi (no_pendaftaran, syarikat_id, sasaran, mesej, dihantar_oleh) VALUES (@no, @a, 'PENGENDALI', 'Lesen TOBTAB tamat', 'bppp1')", new { no, a });
+        await SqlAsync("INSERT INTO pelancongan.notifikasi (no_pendaftaran, syarikat_id, sasaran, mesej, dihantar_oleh) VALUES (@no, @a, 'MOTAC', 'Untuk MOTAC sahaja', 'bppp1')", new { no, a });
+
+        var op = await PetiAsync(factory.ClientAs("op-notis-" + a, [Peranan.PengendaliSyarikat], a));
+        Assert.Contains(op.Item, n => n.Jenis == "NOTIS_TEKSI" && n.Isi == "Meter tidak ditentukur" && n.Pautan == "/teksi/notifikasi");
+        Assert.Contains(op.Item, n => n.Jenis == "NOTIS_PELANCONGAN" && n.Isi == "Lesen TOBTAB tamat");
+        Assert.DoesNotContain(op.Item, n => n.Isi == "Untuk MOTAC sahaja");
+    }
+
+    [Fact]
     public async Task Akaun_mesin_tiada_peti_notifikasi()
     {
         var res = await factory.ClientAs("penyedia", [Peranan.SistemTelematik]).GetAsync("/api/notifikasi");
