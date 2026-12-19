@@ -1,0 +1,13 @@
+@inject LabelKod Label_
+@nama
+
+@code {
+    /// <summary>Shows the admin-editable label of a code, e.g. &lt;NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" /&gt;.</summary>
+    [Parameter, EditorRequired] public string Kategori { get; set; } = "";
+    [Parameter, EditorRequired] public string Kod { get; set; } = "";
+    [Parameter] public string? Lalai { get; set; }
+
+    private string? nama;
+
+    protected override async Task OnParametersSetAsync() => nama = await Label_.NamaAsync(Kategori, Kod, Lalai);
+}

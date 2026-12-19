@@ -18,6 +18,15 @@ public static class Peranan
 
     /// <summary>Roles that see every company's data. Everyone else is limited to their own syarikat_id.</summary>
     public static readonly string[] CapaianSemuaSyarikat = [PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl];
+
+    /// <summary>
+    /// Human roles that the Modul Pentadbiran may grant or remove. Machine roles (sistem-telematik) and
+    /// Keycloak's own roles are managed in Keycloak only.
+    /// </summary>
+    public static readonly IReadOnlySet<string> BolehDiurusPentadbir = new HashSet<string>(StringComparer.Ordinal)
+    {
+        PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat,
+    };
 }
 
 public static class Polisi

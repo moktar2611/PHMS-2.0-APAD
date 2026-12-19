@@ -45,6 +45,8 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<LabelKod>();
 builder.Services.AddTransient<AccessTokenHandler>();
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
         c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"] ?? throw new InvalidOperationException("PmhsApi:BaseUrl is not set.")))
@@ -68,6 +70,14 @@ app.MapRazorComponents<App>();
 
 app.MapGet("/log-masuk", (string? returnUrl) =>
     TypedResults.Challenge(new AuthenticationProperties { RedirectUri = SafeLocal(returnUrl) }));
+
+// JSON for the dashboard map script. Proxies the API with the signed-in user's token, so the same
+// company filter applies; the browser never sees the access token.
+app.MapGet("/papan-pemuka/data", async (string? syarikat, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.PapanPemukaMentahAsync(syarikat, ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
 
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },

@@ -1,0 +1,73 @@
+@page "/pentadbiran/pengguna"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+
+<PageTitle>Pengguna &amp; akses · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>Pengguna &amp; akses</h1>
+    <a class="butang" href="/pentadbiran/pengguna/baru">Tambah pengguna</a>
+</div>
+
+<Notis Mesej="@Mesej" />
+
+<form method="get" class="penapis" data-enhance="false">
+    <label>Carian <input type="search" name="carian" value="@Carian" placeholder="Nama pengguna, nama atau emel" /></label>
+    <button type="submit">Cari</button>
+</form>
+
+@if (halaman is null)
+{
+    <p>Memuatkan…</p>
+}
+else if (halaman.Pengguna.Count == 0)
+{
+    <p>Tiada pengguna dijumpai.</p>
+}
+else
+{
+    <div class="jadual-skrol">
+        <table data-testid="senarai-pengguna">
+            <thead><tr><th>Nama pengguna</th><th>Nama</th><th>Emel</th><th>Peranan</th><th>Syarikat</th><th>2FA</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var p in halaman.Pengguna)
+                {
+                    <tr>
+                        <td><a href="/pentadbiran/pengguna/@p.Id">@p.NamaPengguna</a></td>
+                        <td>@p.NamaPertama @p.NamaAkhir</td>
+                        <td>@p.Emel</td>
+                        <td>@string.Join(", ", p.Peranan.Select(Label.NamaPeranan))</td>
+                        <td>@(p.SyarikatId ?? "-")</td>
+                        <td>@(p.Ada2Fa ? "Didaftar" : "Belum")</td>
+                        <td><span class="status @(p.Aktif ? "status-bergerak" : "status-tiada_isyarat")">@(p.Aktif ? "Aktif" : "Tidak aktif")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="halaman" aria-label="Halaman">
+        @if (halaman.Halaman > 1)
+        {
+            <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a>
+        }
+        <span>Halaman @halaman.Halaman</span>
+        @if (halaman.AdaSeterusnya)
+        {
+            <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a>
+        }
+    </nav>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+    [SupplyParameterFromQuery] public int? Halaman { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+
+    private HalamanPengguna? halaman;
+
+    protected override async Task OnInitializedAsync() =>
+        halaman = await Api.SenaraiPenggunaAsync(Carian, Math.Max(1, Halaman ?? 1));
+
+    private string Pautan(int h) =>
+        $"/pentadbiran/pengguna?halaman={h}{(string.IsNullOrEmpty(Carian) ? "" : "&carian=" + Uri.EscapeDataString(Carian))}";
+}

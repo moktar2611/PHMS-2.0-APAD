@@ -1,83 +1,229 @@
 @page "/"
 @attribute [Authorize]
 @inject PmhsApiClient Api
+@inject NavigationManager Nav
+@inject IConfiguration Config
 
 <PageTitle>Papan Pemuka · PMHS 2.0</PageTitle>
 
-<h1>Papan Pemuka</h1>
+<div class="tajuk" data-langsung-selang="@(data?.SelangSaat ?? 30)">
+    <h1>Papan Pemuka</h1>
+    @if (data is not null)
+    {
+        <span class="kecil" data-langsung="masa">Dikemas kini @Label.Masa(data.Masa) MYT · automatik setiap @data.SelangSaat saat</span>
+    }
+</div>
+
+<SenaraiRalat Ralat="ralatTindakan" />
 
 @if (ralat is not null)
 {
-    <p role="alert">@ralat</p>
+    <p role="alert" class="notis ralat">@ralat</p>
 }
 else if (profil is null)
 {
     <p>Memuatkan…</p>
 }
+else if (data is null)
+{
+    <p class="notis">Peranan anda tidak membenarkan paparan pemantauan telematik.</p>
+}
 else
 {
-    <section>
-        <h2>Akaun saya</h2>
-        <dl>
-            <dt>Nama pengguna</dt><dd data-testid="nama">@profil.Nama</dd>
-            <dt>Peranan</dt><dd data-testid="peranan">@string.Join(", ", profil.Peranan.Where(p => !p.StartsWith("default-roles", StringComparison.Ordinal) && p is not "offline_access" and not "uma_authorization"))</dd>
-            <dt>Syarikat</dt><dd data-testid="syarikat">@(profil.SyarikatId ?? "Semua (pegawai APAD)")</dd>
-        </dl>
+    @if (bolehPilihSyarikat)
+    {
+        <form method="get" class="penapis" data-enhance="false">
+            <label>
+                Syarikat
+                <select name="syarikat">
+                    <option value="">Semua syarikat</option>
+                    @foreach (var s in senaraiSyarikat)
+                    {
+                        <option value="@s" selected="@(s == Syarikat)">@s</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Status
+                <select name="status">
+                    <option value="">Semua status</option>
+                    @foreach (var st in new[] { "BERGERAK", "BERHENTI", "TIADA_ISYARAT" })
+                    {
+                        <option value="@st" selected="@(st == Status)">@Label.Status(st)</option>
+                    }
+                </select>
+            </label>
+            <button type="submit">Tapis</button>
+        </form>
+    }
+
+    <section class="kad-kpi" aria-label="Ringkasan" data-langsung="kpi">
+        <div class="kad"><span class="nilai" data-testid="kpi-jumlah">@data.Ringkasan.JumlahKenderaan</span><span>Kenderaan dipantau</span></div>
+        <div class="kad bergerak"><span class="nilai">@data.Ringkasan.Bergerak</span><span>Bergerak</span></div>
+        <div class="kad berhenti"><span class="nilai">@data.Ringkasan.Berhenti</span><span>Berhenti</span></div>
+        <div class="kad tiada"><span class="nilai">@data.Ringkasan.TiadaIsyarat</span><span>Tiada isyarat (&gt; @data.Ringkasan.MinitAktif minit)</span></div>
+        <div class="kad amaran"><span class="nilai" data-testid="kpi-amaran">@data.Ringkasan.AmaranBelumDiakui</span><span>Amaran belum diakui (24 jam)</span></div>
+        @if (data.Ringkasan.TidakBerdaftar > 0 && bolehPilihSyarikat)
+        {
+            <div class="kad"><span class="nilai">@data.Ringkasan.TidakBerdaftar</span><span>Hantar data tetapi belum didaftarkan</span></div>
+        }
     </section>
 
-    <section>
-        <h2>Kedudukan kenderaan terkini</h2>
-        @if (kedudukan is null)
+    <section class="grid-papan">
+        <div class="panel peta-panel">
+            <h2>Peta masa nyata</h2>
+            <div id="peta" class="peta" role="region" aria-label="Peta kedudukan kenderaan"
+                 data-sumber="@($"papan-pemuka/data{(string.IsNullOrEmpty(Syarikat) ? "" : "?syarikat=" + Uri.EscapeDataString(Syarikat))}")"
+                 data-jubin="@Config["Peta:UrlJubin"]"
+                 data-atribusi="@Config["Peta:Atribusi"]"
+                 data-selang="@data.SelangSaat"></div>
+            <p class="petunjuk">
+                <span class="titik bergerak"></span> Bergerak
+                <span class="titik berhenti"></span> Berhenti
+                <span class="titik tiada"></span> Tiada isyarat
+                <span class="titik amaran"></span> Ada amaran
+            </p>
+        </div>
+
+        <div class="panel" data-langsung="amaran">
+            <h2>Amaran terkini</h2>
+            @if (data.Amaran.Count == 0)
+            {
+                <p>Tiada amaran belum diakui dalam 24 jam lepas.</p>
+            }
+            else
+            {
+                <ul class="senarai-amaran" data-testid="amaran">
+                    @foreach (var a in data.Amaran.Take(15))
+                    {
+                        <li class="tahap-@a.Tahap.ToLowerInvariant()">
+                            <div>
+                                <strong>@a.NoPendaftaran</strong> · <NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" />
+                                <span class="label-tahap"><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></span>
+                            </div>
+                            <div class="kecil">@a.Mesej · @Label.Masa(a.Masa)</div>
+                            <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
+                                <AntiforgeryToken />
+                                <button type="submit" class="kecil">Akui</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+                <p><a href="/amaran">Semua amaran</a></p>
+            }
+        </div>
+    </section>
+
+    <section class="panel" data-langsung="kenderaan">
+        <h2>Status kenderaan</h2>
+        @if (kenderaan.Count == 0)
         {
-            <p>Peranan anda tidak membenarkan paparan telematik.</p>
-        }
-        else if (kedudukan.Count == 0)
-        {
-            <p>Tiada data dalam 24 jam lepas.</p>
+            <p>Tiada kenderaan untuk dipaparkan.</p>
         }
         else
         {
-            <table data-testid="kedudukan">
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Masa</th><th>Lat, Long</th><th>Kelajuan (km/j)</th></tr></thead>
-                <tbody>
-                    @foreach (var k in kedudukan)
-                    {
+            <div class="jadual-skrol">
+                <table data-testid="kedudukan">
+                    <thead>
                         <tr>
-                            <td>@k.NoPendaftaran</td>
-                            <td>@k.SyarikatId</td>
-                            <td>@k.Masa.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss")</td>
-                            <td>@k.Latitud.ToString("F5"), @k.Longitud.ToString("F5")</td>
-                            <td>@(k.KelajuanKmj?.ToString("F1") ?? "-")</td>
+                            <th>No. pendaftaran</th><th>Syarikat</th><th>Status</th><th>Kelajuan (km/j)</th>
+                            <th>Isyarat terakhir</th><th>Lat, Long</th><th>Amaran</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in kenderaan.Take(500))
+                        {
+                            <tr>
+                                <td>@k.NoPendaftaran @if (!k.Berdaftar) { <span class="label-kecil" title="Belum didaftarkan dalam Modul Pentadbiran">belum daftar</span> }</td>
+                                <td>@k.SyarikatId</td>
+                                <td><span class="status status-@k.Status.ToLowerInvariant()">@Label.Status(k.Status)</span></td>
+                                <td>@(k.KelajuanKmj?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                                <td title="@Label.Masa(k.Masa)">@Label.Lalu(k.Masa, data.Masa)</td>
+                                <td>@(k.Latitud is null ? "-" : $"{k.Latitud:F5}, {k.Longitud:F5}")</td>
+                                <td>@(k.AmaranAktif > 0 ? k.AmaranAktif.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (kenderaan.Count > 500)
+            {
+                <p class="kecil">Memaparkan 500 daripada @kenderaan.Count kenderaan. Gunakan penapis untuk mengecilkan senarai.</p>
+            }
         }
     </section>
 }
 
+@if (profil is not null)
+{
+    <section class="panel akaun">
+        <h2>Akaun saya</h2>
+        <dl>
+            <dt>Nama pengguna</dt><dd data-testid="nama">@profil.Nama</dd>
+            <dt>Peranan</dt><dd data-testid="peranan">@string.Join(", ", profil.Peranan.Where(p => Label.Peranan.Any(x => x.Kod == p) || p == "sistem-telematik").Select(p => $"{Label.NamaPeranan(p)} ({p})"))</dd>
+            <dt>Syarikat</dt><dd data-testid="syarikat">@(profil.SyarikatId ?? "Semua (pegawai APAD)")</dd>
+        </dl>
+    </section>
+}
+
+@if (data is not null)
+{
+    <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+    <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+    <script src="@Assets["js/peta.js"]"></script>
+    <script src="@Assets["js/langsung.js"]"></script>
+}
+
 @code {
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+
     private ProfilSaya? profil;
-    private IReadOnlyList<KedudukanTerkini>? kedudukan;
+    private PapanPemukaData? data;
+    private IReadOnlyList<KenderaanPapan> kenderaan = [];
+    private IReadOnlyList<string> senaraiSyarikat = [];
+    private IReadOnlyList<string>? ralatTindakan;
+    private bool bolehPilihSyarikat;
     private string? ralat;
 
-    protected override async Task OnInitializedAsync()
+    // Also runs on POST: Blazor only dispatches a form submission to a form it rendered, so the alert list must be loaded.
+    protected override Task OnInitializedAsync() => MuatAsync();
+
+    private async Task MuatAsync()
     {
         try
         {
             profil = await Api.SayaAsync();
+            bolehPilihSyarikat = profil?.SyarikatId is null;
             try
             {
-                kedudukan = await Api.KedudukanTerkiniAsync();
+                data = await Api.PapanPemukaAsync(bolehPilihSyarikat ? Syarikat : null);
             }
             catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
             {
-                kedudukan = null;
+                data = null;
+            }
+
+            if (data is not null)
+            {
+                senaraiSyarikat = data.Kenderaan.Select(k => k.SyarikatId).Distinct().Order(StringComparer.Ordinal).ToList();
+                kenderaan = string.IsNullOrEmpty(Status) ? data.Kenderaan : data.Kenderaan.Where(k => k.Status == Status).ToList();
             }
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
             ralat = "Sesi anda telah tamat. Sila log keluar dan log masuk semula.";
         }
+    }
+
+    private async Task AkuiAsync(long id)
+    {
+        var h = await Api.AkuiAmaranAsync(id);
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo(Nav.Uri, forceLoad: true);
+            return;
+        }
+        ralatTindakan = h.Ralat;
     }
 }

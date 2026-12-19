@@ -1,0 +1,101 @@
+@page "/amaran"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Amaran · PMHS 2.0</PageTitle>
+
+<div class="tajuk" data-langsung-selang="@selang">
+    <h1>Amaran</h1>
+    <span>
+        @if (Semua)
+        {
+            <a href="/amaran">Belum diakui sahaja</a>
+        }
+        else
+        {
+            <a href="/amaran?semua=true">Termasuk yang telah diakui</a>
+        }
+    </span>
+</div>
+
+<SenaraiRalat Ralat="ralat" />
+
+@if (dilarang)
+{
+    <p class="notis">Peranan anda tidak membenarkan paparan amaran.</p>
+}
+else
+{
+    <div class="jadual-skrol" data-langsung="senarai-amaran">
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada amaran.</p>
+    }
+    else
+    {
+        <table data-testid="senarai-amaran">
+            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var a in senarai)
+                {
+                    <tr class="tahap-@a.Tahap.ToLowerInvariant()">
+                        <td>@Label.Masa(a.Masa)</td>
+                        <td>@a.NoPendaftaran</td>
+                        <td>@a.SyarikatId</td>
+                        <td><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /></td>
+                        <td><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></td>
+                        <td>@a.Mesej</td>
+                        <td>
+                            @if (a.DiakuiPada is null)
+                            {
+                                <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
+                                    <AntiforgeryToken />
+                                    <button type="submit">Akui</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="kecil">Diakui oleh @a.DiakuiOleh, @Label.Masa(a.DiakuiPada)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    </div>
+    <script src="@Assets["js/langsung.js"]"></script>
+}
+
+@code {
+    [SupplyParameterFromQuery] public bool Semua { get; set; }
+    private IReadOnlyList<Amaran> senarai = [];
+    private IReadOnlyList<string>? ralat;
+    private bool dilarang;
+    private int selang = 30;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            senarai = await Api.AmaranAsync(Semua);
+            selang = await Api.SelangMuatSemulaAsync();
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            dilarang = true;
+        }
+    }
+
+    private async Task AkuiAsync(long id)
+    {
+        var h = await Api.AkuiAmaranAsync(id);
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo(Nav.Uri, forceLoad: true);
+            return;
+        }
+        ralat = h.Ralat;
+    }
+}

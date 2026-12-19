@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 using Pmhs.Api.Auth;
 using Pmhs.Api.Migrations;
+using Pmhs.Api.PapanPemuka;
+using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Telematik;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +40,15 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<JejakAudit>();
+
+var kcAdmin = new KeycloakPentadbiranOptions();
+builder.Configuration.GetSection("Keycloak").Bind(kcAdmin);
+builder.Services.AddSingleton(kcAdmin);
+builder.Services.AddSingleton<TokenPentadbirKeycloak>();
+builder.Services.AddExceptionHandler<RalatKeycloakHandler>();
+builder.Services.AddHttpClient<IPengurusanPengguna, KeycloakPengurusanPengguna>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 var app = builder.Build();
 
@@ -61,10 +72,23 @@ app.MapGet("/api/saya", (ClaimsPrincipal user) => new
     syarikatId = user.SyarikatId(),
 });
 
-app.MapGet("/api/pentadbiran/ping", () => new { ok = true })
-    .RequireAuthorization(Polisi.Pentadbiran);
+var pentadbiran = app.MapGroup("/api/pentadbiran").RequireAuthorization(Polisi.Pentadbiran).WithTags("Pentadbiran");
+pentadbiran.MapGet("/ping", () => new { ok = true });
+pentadbiran.MapPengguna();
+pentadbiran.MapRujukan();
+pentadbiran.MapStatus();
+app.MapKodRujukan(pentadbiran);
+
+// Display settings every signed-in screen may need (e.g. how often to refresh itself).
+app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>
+{
+    await using var conn = await db.OpenConnectionAsync(ct);
+    var p = await ParameterSistem.BacaAsync(conn, ct);
+    return new { selangMuatSemulaSaat = p.GetValueOrDefault(KunciParameter.SelangMuatSemulaSaat, 30) };
+}).WithTags("Rujukan");
 
 app.MapTelematik();
+app.MapPapanPemuka();
 
 app.Run();
 

@@ -1,0 +1,109 @@
+@page "/pentadbiran/syarikat"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Syarikat pengendali · PMHS 2.0</PageTitle>
+
+<h1>Syarikat pengendali</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Baru ? "Daftar syarikat" : $"Kemas kini {Borang.Id}")</h2>
+    <EditForm Model="Borang" FormName="syarikat" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
+        <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
+        <label>
+            ID syarikat
+            @if (Borang.Baru)
+            {
+                <InputText @bind-Value="Borang.Id" required placeholder="cth. SYK001" />
+            }
+            else
+            {
+                <InputText @bind-Value="Borang.Id" readonly />
+            }
+        </label>
+        <label>Nama <InputText @bind-Value="Borang.Nama" required /></label>
+        <label>No. lesen <InputText @bind-Value="Borang.NoLesen" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <div class="tindakan">
+            <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
+            @if (!Borang.Baru)
+            {
+                <a href="/pentadbiran/syarikat">Batal</a>
+            }
+        </div>
+    </EditForm>
+    <p class="bantuan">ID syarikat ialah nilai yang dihantar oleh penyedia telematik dan disimpan pada akaun pengguna syarikat. GUESS: format ID belum disahkan oleh APAD.</p>
+</section>
+
+<section class="panel">
+    <h2>Senarai syarikat</h2>
+    @if (senarai.Count == 0)
+    {
+        <p>Belum ada syarikat didaftarkan.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>ID</th><th>Nama</th><th>No. lesen</th><th>Kenderaan</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in senarai)
+                {
+                    <tr>
+                        <td>@s.Id</td>
+                        <td>@s.Nama</td>
+                        <td>@(s.NoLesen ?? "-")</td>
+                        <td><a href="/pentadbiran/kenderaan?syarikat=@s.Id">@s.BilanganKenderaan</a></td>
+                        <td>@(s.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@Label.Masa(s.DikemasKiniPada)</td>
+                        <td><a href="/pentadbiran/syarikat?edit=@s.Id">Kemas kini</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "syarikat", Name = "Borang")] public BorangSyarikat? BorangMasuk { get; set; }
+
+    private BorangSyarikat Borang = new() { Aktif = true };
+    private IReadOnlyList<Syarikat> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk; // before any await: rendering can start while loading
+        senarai = await Api.SenaraiSyarikatAsync();
+        if (BorangMasuk is null && senarai.FirstOrDefault(s => s.Id == Edit) is { } s)
+        {
+            Borang = new BorangSyarikat { Mode = "kemaskini", Id = s.Id, Nama = s.Nama, NoLesen = s.NoLesen, Aktif = s.Aktif };
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanSyarikatAsync(Borang.Baru, new SyarikatMasuk(Borang.Id ?? "", Borang.Nama ?? "", Borang.NoLesen, Borang.Aktif));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/syarikat?mesej={Uri.EscapeDataString($"Syarikat {Borang.Id?.Trim().ToUpperInvariant()} disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangSyarikat
+    {
+        // Unchecked checkboxes are not posted, so every bool here defaults to false.
+        public string? Mode { get; set; }
+        public bool Baru => Mode != "kemaskini";
+        public string? Id { get; set; }
+        public string? Nama { get; set; }
+        public string? NoLesen { get; set; }
+        public bool Aktif { get; set; }
+    }
+}

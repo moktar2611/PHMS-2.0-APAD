@@ -1,0 +1,8 @@
+@if (!string.IsNullOrEmpty(Mesej))
+{
+    <div class="notis berjaya" role="status">@Mesej</div>
+}
+
+@code {
+    [Parameter] public string? Mesej { get; set; }
+}
