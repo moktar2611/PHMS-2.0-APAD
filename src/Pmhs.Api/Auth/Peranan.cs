@@ -16,6 +16,9 @@ public static class Peranan
     /// <summary>Machine role for telematics providers pushing data (client credentials, no 2FA).</summary>
     public const string SistemTelematik = "sistem-telematik";
 
+    /// <summary>Machine role for agency systems (JPJ, PDRM, AADK, UPPL tools) reading the external API v1. GUESS: name.</summary>
+    public const string SistemAgensi = "sistem-agensi";
+
     /// <summary>Roles that see every company's data. Everyone else is limited to their own syarikat_id.</summary>
     public static readonly string[] CapaianSemuaSyarikat = [PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl];
 
@@ -37,4 +40,22 @@ public static class Polisi
 
     /// <summary>Open a crash recording by hand. GUESS: administrators, BPPP and UPPL (enforcement); APAD to confirm.</summary>
     public const string BukaRakaman = nameof(BukaRakaman);
+
+    /// <summary>Full driver profiles (SF-PDP): administrators and APAD officers. GUESS: BAT included read-only.</summary>
+    public const string LihatPemandu = nameof(LihatPemandu);
+
+    /// <summary>Create/edit drivers, re-issue QR cards, disciplinary notes, billing, announcements.</summary>
+    public const string UrusPemandu = nameof(UrusPemandu);
+
+    /// <summary>Modul Pengendali: an operator user with a syarikat_id.</summary>
+    public const string Pengendali = nameof(Pengendali);
+
+    /// <summary>Assign drivers to vehicles and print QR cards: administrators, or an operator for its own company.</summary>
+    public const string UrusPenugasan = nameof(UrusPenugasan);
+
+    /// <summary>Handle public complaints. GUESS: administrators, BPPP (service quality) and UPPL (enforcement).</summary>
+    public const string UrusAduan = nameof(UrusAduan);
+
+    /// <summary>External API v1 for agency systems.</summary>
+    public const string SistemAgensi = nameof(SistemAgensi);
 }
