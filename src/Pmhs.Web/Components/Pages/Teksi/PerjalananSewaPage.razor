@@ -1,0 +1,173 @@
+@page "/teksi/perjalanan"
+@page "/ehailing/perjalanan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@Tajuk · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>@Tajuk</h1>
+    @if (Eh)
+    {
+        <a href="/ehailing/data/laluan.geojson@(PmhsApiClient.Pertanyaan(("dari", HariQ(Dari)), ("hingga", HariQ(Hingga))))">Muat turun laluan (GeoJSON, Journey Planner)</a>
+    }
+</div>
+
+@if (data is not null)
+{
+    var r = data.Ringkasan;
+    <div class="kad-kpi">
+        <div class="kad"><span>Perjalanan</span><span class="nilai">@r.Perjalanan</span><span class="kecil">@r.Kenderaan kenderaan · @r.Pemandu pemandu</span></div>
+        <div class="kad"><span>Jarak &amp; tambang</span><span class="nilai">@Label.Km(r.Km) km</span><span class="kecil">@Label.Ringgit(r.TambangSen)</span></div>
+        @if (Eh)
+        {
+            <div class="kad amaran"><span>Tanpa eVP sah</span><span class="nilai">@r.EvpTidakSah</span><span class="kecil">perjalanan</span></div>
+        }
+        else
+        {
+            <div class="kad amaran"><span>Tambang melebihi tarif</span><span class="nilai">@r.TambangBerlebihan</span><span class="kecil">perjalanan</span></div>
+        }
+        <div class="kad amaran"><span>Pemandu tanpa PSV sah</span><span class="nilai">@r.PemanduTidakSah</span><span class="kecil">Jarak tidak sepadan: @r.JarakTidakSepadan</span></div>
+    </div>
+}
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Dari <input type="date" name="dari" value="@HariQ(Dari)" /></label>
+        <label>Hingga <input type="date" name="hingga" value="@HariQ(Hingga)" /></label>
+        <label>No. pendaftaran <input type="search" name="no" value="@No" class="pendek" /></label>
+        <label>
+            Negeri
+            <select name="negeri">
+                <option value="">Semua</option>
+                @foreach (var n in negeri)
+                {
+                    <option value="@n.Kod" selected="@(Negeri == n.Kod)">@n.Nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            Bendera
+            <select name="bendera">
+                <option value="">Semua perjalanan</option>
+                <option value="SEMUA" selected="@(Bendera == "SEMUA")">Ada sebarang bendera</option>
+                @if (!Eh)
+                {
+                    <option value="TAMBANG" selected="@(Bendera == "TAMBANG")">Tambang melebihi tarif</option>
+                }
+                <option value="JARAK" selected="@(Bendera == "JARAK")">Jarak tidak sepadan GPS</option>
+                <option value="PEMANDU" selected="@(Bendera == "PEMANDU")">Pemandu tanpa PSV sah</option>
+                @if (Eh)
+                {
+                    <option value="EVP" selected="@(Bendera == "EVP")">Tanpa eVP sah</option>
+                }
+            </select>
+        </label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+
+    @if (data is null || data.Perjalanan.Count == 0)
+    {
+        <p>Tiada perjalanan dalam julat ini.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="senarai-perjalanan-sewa">
+                <thead><tr><th>Masa</th><th>Kenderaan</th><th>Pemandu</th><th>Dari → ke</th><th>Jarak (lapor / GPS)</th><th>Tambang</th><th>Bendera</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in data.Perjalanan)
+                    {
+                        var bendera = p.TambangBerlebihan || p.JarakTidakSepadan || p.PemanduTidakSah || p.EvpTidakSah;
+                        <tr class="@(bendera ? "baris-ralat" : "")">
+                            <td>@Label.Masa(p.Mula)<br /><span class="kecil">@Minit(p) min · @p.Rujukan</span></td>
+                            <td><strong>@p.NoPendaftaran</strong><br /><span class="kecil">@(Eh ? p.Sumber : p.Kategori) · @(p.NamaSyarikat ?? p.SyarikatId)</span></td>
+                            <td>@(p.NamaPemandu ?? "Tidak diketahui")</td>
+                            <td>@(p.DaerahMula ?? p.NegeriMula ?? "-") → @(p.DaerahTamat ?? p.NegeriTamat ?? "-")</td>
+                            <td>@Label.Km(p.JarakDilaporKm) / @(p.JarakGpsKm is { } g ? Label.Km(g) : "tiada jejak") km</td>
+                            <td>@Label.Ringgit(p.TambangSen)
+                                @if (p.TambangJangkaanSen is { } j)
+                                {
+                                    <br /><span class="kecil">tarif @Label.Ringgit(j)</span>
+                                }
+                                <br /><span class="kecil">@if (p.KaedahBayaran is { } kb) {<NamaKod Kategori="kaedah_bayaran" Kod="@kb" Lalai="@Label.Bayaran(kb)" />}@(p.BilanganPenumpang is { } n ? $" · {n} penumpang" : "")</span>
+                            </td>
+                            <td>
+                                @if (p.TambangBerlebihan) { <span class="status buruk">Tambang &gt; tarif</span><br /> }
+                                @if (p.JarakTidakSepadan) { <span class="status amaran">Jarak tidak sepadan</span><br /> }
+                                @if (p.PemanduTidakSah) { <span class="status buruk">PSV tidak sah</span><br /> }
+                                @if (p.EvpTidakSah) { <span class="status buruk">eVP tidak sah</span> }
+                                @if (!bendera) { <span class="kecil">Tiada</span> }
+                            </td>
+                            <td>
+                                <a href="@Jejak(p)">Peta jejak</a>
+                                @if (bendera)
+                                {
+                                    <AuthorizeView Roles="@Label.UrusTeksi" Context="apad"><br /><a href="/teksi/notifikasi?no=@p.NoPendaftaran&perjalanan=@p.Id">Notifikasi</a></AuthorizeView>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (data.Perjalanan.Count >= 1000)
+        {
+            <p class="bantuan">1000 perjalanan terkini sahaja dipaparkan. Kecilkan julat atau tapis.</p>
+        }
+    }
+    <p class="bantuan">
+        @if (Eh)
+        {
+            @:Perjalanan dihantar oleh platform pengendali e-hailing (API platform v1). Jarak GPS dikira daripada laluan platform. eVP dan PSV disemak pada tarikh perjalanan.
+        }
+        else
+        {
+            @:Perjalanan dihantar oleh meter teksi melalui penyedia telematik. Jarak GPS dikira daripada jejak kenderaan dalam hab semasa perjalanan.
+        }
+        Amaran PSV/eVP tidak menjejaskan skor pemandu (keputusan 19/12/2026: status PSV/AADK kekal sebagai bendera berasingan).
+    </p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public DateOnly? Dari { get; set; }
+    [SupplyParameterFromQuery] public DateOnly? Hingga { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? No { get; set; }
+    [SupplyParameterFromQuery] public string? Negeri { get; set; }
+    [SupplyParameterFromQuery] public string? Bendera { get; set; }
+
+    private bool Eh => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("ehailing", StringComparison.Ordinal);
+    private string Tajuk => Eh ? "Perjalanan e-hailing" : "Perjalanan teksi & kereta sewa";
+    private SenaraiPerjalananSewa? data;
+    private IReadOnlyList<Kawasan> negeri = [];
+    private IReadOnlyList<string>? ralat;
+
+    private static string? HariQ(DateOnly? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Minit(PerjalananSewa p) => ((int)Math.Round((p.Tamat - p.Mula).TotalMinutes)).ToString(CultureInfo.InvariantCulture);
+
+    private static string Jejak(PerjalananSewa p) =>
+        $"/telematik/main-semula?no={Uri.EscapeDataString(p.NoPendaftaran)}&dari={Uri.EscapeDataString(p.Mula.AddMinutes(-5).ToString("O", CultureInfo.InvariantCulture))}&hingga={Uri.EscapeDataString(p.Tamat.AddMinutes(5).ToString("O", CultureInfo.InvariantCulture))}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Dari ??= Label.HariIni().AddDays(-6);
+        Hingga ??= Label.HariIni();
+        try
+        {
+            data = await Api.PerjalananSewaAsync(Eh ? "EH" : "TEK", Dari, Hingga, Syarikat, No, Negeri, Bendera);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            ralat = ["Julat tarikh tidak sah (maksimum 31 hari)."];
+        }
+        negeri = (await Api.SenaraiKawasanAsync()).Where(k => k.Jenis == "NEGERI").ToList();
+    }
+}

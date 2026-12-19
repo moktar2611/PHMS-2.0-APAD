@@ -425,11 +425,18 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                        CASE WHEN k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD')
                                  OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))
                             THEN CASE WHEN t.status = 'SAH' THEN 'TAMAT' ELSE t.status END END AS tobtab_tidak_sah,
-                       t.no_lesen AS no_tobtab
+                       t.no_lesen AS no_tobtab,
+                       -- E-hailing vehicles (SF-EH) moving without an eVP, or with one that is expired, suspended or revoked.
+                       ((k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'EHAILING') OR k.mod_kod = 'E_HAILING')
+                        AND (e.no_pendaftaran IS NULL OR e.status <> 'SAH' OR e.tarikh_luput < @Tarikh)) AS evp_tidak_sah,
+                       e.no_evp, e.status AS status_evp
                 FROM teras.kenderaan k
                 LEFT JOIN pelancongan.lesen_tobtab t ON t.syarikat_id = k.syarikat_id
+                LEFT JOIN ehailing.evp e ON e.no_pendaftaran = k.no_pendaftaran
                 WHERE k.aktif AND ((k.puspakom_luput < @Tarikh OR k.puspakom_keputusan = 'GAGAL') OR k.permit_luput < @Tarikh
-                      OR (k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD') OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))))
+                      OR (k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD') OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh)))
+                      OR ((k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'EHAILING') OR k.mod_kod = 'E_HAILING')
+                          AND (e.no_pendaftaran IS NULL OR e.status <> 'SAH' OR e.tarikh_luput < @Tarikh)))
             ), gerak AS (
                 SELECT DISTINCT ON (d.no_pendaftaran) d.no_pendaftaran, d.masa, ST_Y(d.lokasi::geometry) AS lat, ST_X(d.lokasi::geometry) AS lon
                 FROM telematik.kedudukan d JOIN k ON k.no_pendaftaran = d.no_pendaftaran
@@ -456,8 +463,19 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                    g.lat, g.lon, g.masa
             FROM k JOIN gerak g USING (no_pendaftaran)
             WHERE k.tobtab_tidak_sah IS NOT NULL
+            UNION ALL
+            SELECT k.no_pendaftaran, k.syarikat_id, 'EVP_TIDAK_SAH',
+                   CASE WHEN k.no_evp IS NULL THEN 'Kenderaan e-hailing beroperasi tanpa eVP dalam rekod'
+                        WHEN k.status_evp = 'DIGANTUNG' THEN 'eVP ' || k.no_evp || ' digantung tetapi kenderaan e-hailing masih beroperasi'
+                        WHEN k.status_evp = 'DIBATALKAN' THEN 'eVP ' || k.no_evp || ' dibatalkan tetapi kenderaan e-hailing masih beroperasi'
+                        ELSE 'eVP ' || k.no_evp || ' tamat tempoh tetapi kenderaan e-hailing masih beroperasi' END,
+                   g.lat, g.lon, g.masa
+            FROM k JOIN gerak g USING (no_pendaftaran)
+            WHERE k.evp_tidak_sah
             """, new { Tarikh = tarikh, Dari = (kini - TimeSpan.FromHours(1)).UtcDateTime, Kini = kini.UtcDateTime }, tx, cancellationToken: ct))).ToList();
 
+        var tahapEvp = Teksi.KunciParameterTek.Tahap(
+            (await ParameterSistem.BacaAsync(conn, ct, tx)).GetValueOrDefault(Teksi.KunciParameterTek.TahapEvp), "TINGGI");
         var n = 0;
         foreach (var c in calon)
         {
@@ -466,7 +484,7 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                 """, new { c.No, c.Jenis, Tarikh = tarikh }, tx, cancellationToken: ct));
             if (baru == 0) continue;
             await PemprosesTelematik.SimpanAmaranAsync(conn, tx, c.No, c.Syarikat,
-                new AmaranBaharu(new DateTimeOffset(DateTime.SpecifyKind(c.Masa, DateTimeKind.Utc)), c.Jenis, "TINGGI", c.Mesej, c.Lat, c.Lon, null, null, null),
+                new AmaranBaharu(new DateTimeOffset(DateTime.SpecifyKind(c.Masa, DateTimeKind.Utc)), c.Jenis, c.Jenis == Teksi.JenisAmaranTeksi.EvpTidakSah ? tahapEvp : "TINGGI", c.Mesej, c.Lat, c.Lon, null, null, null),
                 "PMHS", null, null, ct);
             n++;
         }

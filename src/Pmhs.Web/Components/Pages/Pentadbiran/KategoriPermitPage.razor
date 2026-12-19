@@ -53,7 +53,7 @@
     [SupplyParameterFromQuery] public string? Mesej { get; set; }
     [CascadingParameter] public HttpContext? HttpContext { get; set; }
 
-    private static readonly (string Kod, string Nama)[] Kumpulan = [("BAS", "Bas"), ("BARANGAN", "Barangan"), ("PELANCONGAN", "Pelancongan")];
+    private static readonly (string Kod, string Nama)[] Kumpulan = [("BAS", "Bas"), ("BARANGAN", "Barangan"), ("PELANCONGAN", "Pelancongan"), ("TEKSI", "Teksi & kereta sewa"), ("EHAILING", "E-hailing")];
     private IReadOnlyList<KategoriPermit> kategori = [];
     private IReadOnlyList<ModKenderaan> mod = [];
     private IReadOnlyList<string>? ralat;

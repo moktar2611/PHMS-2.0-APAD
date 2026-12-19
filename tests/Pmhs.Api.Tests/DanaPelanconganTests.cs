@@ -370,7 +370,7 @@ public sealed class DanaPelanconganTests(ApiFactory factory) : IClassFixture<Api
         await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/mod-kenderaan/{mod}", new ModKenderaan(mod, "Van persiaran", 95)), HttpStatusCode.OK);
         Assert.Contains((await Admin().GetFromJsonAsync<List<ModKenderaan>>("/api/pentadbiran/mod-kenderaan"))!, m => m.Kod == mod && m.HadLajuLalaiKmj == 95);
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/pentadbiran/kategori-permit",
-            new KategoriPermitMasuk(kat, "Van pelancongan", "TEKSI", mod))).StatusCode);
+            new KategoriPermitMasuk(kat, "Van pelancongan", "KERETAPI", mod))).StatusCode);
         await Ok(await Admin().PostAsJsonAsync("/api/pentadbiran/kategori-permit", new KategoriPermitMasuk(kat.ToLowerInvariant(), "Van pelancongan", "PELANCONGAN", mod)),
             HttpStatusCode.Created);
 

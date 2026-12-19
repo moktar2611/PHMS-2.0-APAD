@@ -26,7 +26,7 @@ public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, str
 
 public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod);
 
-/// <summary>Kumpulan decides which module treats the category: BAS (Mod Bas), BARANGAN (Mod Barangan), PELANCONGAN (Mod Pelancongan).</summary>
+/// <summary>Kumpulan decides which module treats the category: BAS (Mod Bas), BARANGAN (Mod Barangan), PELANCONGAN (Mod Pelancongan), TEKSI (Mod Teksi & Kereta Sewa), EHAILING (Mod E-Hailing).</summary>
 public sealed record KategoriPermitMasuk(string Kod, string Nama, string Kumpulan, string ModKod);
 
 /// <summary>Value in display units: for a decimal setting send 1.25, not the stored 125.</summary>
@@ -215,7 +215,7 @@ public static partial class RujukanEndpoints
 
     // ---------- Kategori permit (master data, editable since V0007; modes are edited above) ----------
 
-    public static readonly string[] KumpulanPermit = ["BAS", "BARANGAN", "PELANCONGAN"];
+    public static readonly string[] KumpulanPermit = ["BAS", "BARANGAN", "PELANCONGAN", "TEKSI", "EHAILING"];
 
     internal static string NormalkanKod(string? kod) => (kod ?? "").Trim().ToUpperInvariant();
 
@@ -224,7 +224,7 @@ public static partial class RujukanEndpoints
         var r = new Dictionary<string, string[]>();
         if (!KodRujukanSah().IsMatch(NormalkanKod(k.Kod))) r["kod"] = ["Kod mesti 2 hingga 32 aksara: huruf besar, nombor atau _."];
         if ((k.Nama?.Trim().Length ?? 0) is < 2 or > 100) r["nama"] = ["Nama mesti 2 hingga 100 aksara."];
-        if (!KumpulanPermit.Contains(k.Kumpulan)) r["kumpulan"] = ["Kumpulan mesti BAS, BARANGAN atau PELANCONGAN."];
+        if (!KumpulanPermit.Contains(k.Kumpulan)) r["kumpulan"] = ["Kumpulan mesti BAS, BARANGAN, PELANCONGAN, TEKSI atau EHAILING."];
         if (string.IsNullOrWhiteSpace(k.ModKod)) r["modKod"] = ["Pilih mod kenderaan."];
         return r;
     }

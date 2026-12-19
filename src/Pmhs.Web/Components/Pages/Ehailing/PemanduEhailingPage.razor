@@ -1,0 +1,108 @@
+@page "/ehailing"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+
+<PageTitle>Pemandu &amp; eVP e-hailing · PMHS 2.0</PageTitle>
+
+<h1>Pemandu &amp; eVP e-hailing</h1>
+
+@if (data is not null)
+{
+    var r = data.Ringkasan;
+    <div class="kad-kpi">
+        <div class="kad"><span>Pemandu berdaftar</span><span class="nilai">@r.Pemandu</span><span class="kecil">@r.Kenderaan kenderaan · @r.Pendaftaran pendaftaran platform</span></div>
+        <div class="kad bergerak"><span>eVP sah</span><span class="nilai">@Peratus(r.PeratusEvpSah)</span><span class="kecil">@r.EvpSah pendaftaran aktif</span></div>
+        <div class="kad bergerak"><span>PSV sah</span><span class="nilai">@Peratus(r.PeratusPsvSah)</span><span class="kecil">@r.PsvSah pendaftaran aktif</span></div>
+        <div class="kad"><span>Perjalanan hari ini</span><span class="nilai">@r.PerjalananHariIni</span><span class="kecil">@r.PemanduBerbilangPlatform pemandu di lebih satu platform</span></div>
+    </div>
+}
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Carian <input type="search" name="carian" value="@Carian" placeholder="Nama, no. pendaftaran, no. eVP" /></label>
+        <label>
+            eVP
+            <select name="evp">
+                <option value="">Semua</option>
+                <option value="SAH" selected="@(Evp == "SAH")">Sah</option>
+                <option value="HAMPIR_TAMAT" selected="@(Evp == "HAMPIR_TAMAT")">Hampir tamat</option>
+                <option value="TIDAK_SAH" selected="@(Evp == "TIDAK_SAH")">Tidak sah / tiada</option>
+            </select>
+        </label>
+        <label>
+            PSV
+            <select name="psv">
+                <option value="">Semua</option>
+                <option value="SAH" selected="@(Psv == "SAH")">Sah</option>
+                <option value="TIDAK_SAH" selected="@(Psv == "TIDAK_SAH")">Tidak sah / tiada</option>
+            </select>
+        </label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Platform (ID syarikat) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+
+    @if (data is null || data.Pemandu.Count == 0)
+    {
+        <p>Tiada pemandu e-hailing. Profil pemandu dan eVP dihantar oleh platform pengendali melalui API platform v1.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="senarai-pemandu-ehailing">
+                <thead><tr><th>Pemandu</th><th>Platform</th><th>Kenderaan &amp; eVP</th><th>PSV</th><th>30 hari</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var p in data.Pemandu)
+                    {
+                        <tr class="@(p.StatusEvp is "SAH" or "HAMPIR_TAMAT" && p.StatusPsv == "SAH" ? "" : "baris-ralat")">
+                            <td>
+                                <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+                                    <Authorized><a href="/pemandu/@p.PemanduId">@p.Nama</a></Authorized>
+                                    <NotAuthorized>@p.Nama</NotAuthorized>
+                                </AuthorizeView>
+                                <br /><span class="kecil">@p.NoKpTopeng</span>
+                            </td>
+                            <td>@(p.NamaPlatform ?? p.SyarikatId)
+                                @if (p.PlatformLain.Length > 0)
+                                {
+                                    <br /><span class="kecil">Juga: @string.Join(", ", p.PlatformLain)</span>
+                                }
+                            </td>
+                            <td><strong>@p.NoPendaftaran</strong><br />
+                                <span class="@Label.KelasEvp(p.StatusEvp)">eVP <NamaKod Kategori="status_evp" Kod="@p.StatusEvp" Lalai="@Label.StatusEvp(p.StatusEvp)" /></span> <span class="kecil">@p.NoEvp @(p.EvpLuput is null ? "" : "· " + Label.Tarikh(p.EvpLuput))</span></td>
+                            <td><span class="@Label.KelasLesen(p.StatusPsv)">@Label.StatusLesen(p.StatusPsv)</span><br /><span class="kecil">@Label.Tarikh(p.PsvLuput)</span></td>
+                            <td>@p.Perjalanan30Hari perjalanan · @Label.Km(p.Km30Hari) km
+                                @if (p.Berbendera30Hari > 0)
+                                {
+                                    <br /><a class="kecil" href="/ehailing/perjalanan?no=@p.NoPendaftaran&bendera=SEMUA&dari=@Label.HariIni().AddDays(-29).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@p.Berbendera30Hari berbendera</a>
+                                }
+                                @if (p.PerjalananTerakhir is { } t)
+                                {
+                                    <br /><span class="kecil">Terakhir @Label.Masa(t)</span>
+                                }
+                            </td>
+                            <td><NamaKod Kategori="status_pendaftaran_eh" Kod="@p.Status" Lalai="@Label.StatusPendaftaranEh(p.Status)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Satu pemandu boleh berdaftar dengan beberapa platform; kenderaan kekal di bawah syarikat yang pertama mendaftarkannya. Status PSV dari MySIKAP (kini STUB).
+        GUESS: satu eVP bagi setiap kenderaan, dilaporkan oleh platform; APAD perlu tentukan sama ada eVP dibaca terus daripada iSPKP.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Evp { get; set; }
+    [SupplyParameterFromQuery] public string? Psv { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+
+    private RepositoriEhailing? data;
+
+    private static string Peratus(double? p) => p is null ? "-" : string.Create(CultureInfo.InvariantCulture, $"{p:0}%");
+
+    protected override async Task OnInitializedAsync() => data = await Api.RepositoriEhailingAsync(Syarikat, Evp, Psv, Carian);
+}
