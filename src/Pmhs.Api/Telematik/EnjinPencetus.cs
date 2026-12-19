@@ -31,7 +31,8 @@ public sealed record TetapanEnjin(
     int SenyapPeristiwaSaat = 60,
     int HadMemanduMinit = 240,
     int RehatMinit = 30,
-    int LajuBergerakKmj = 5);
+    int LajuBergerakKmj = 5,
+    int LajuKritikalLebihKmj = 30);
 
 public sealed record ZonInfo(int Id, string Nama, string Jenis, int? HadLajuKmj);
 
@@ -111,7 +112,7 @@ public static class EnjinPencetus
         var tempoh = (int)(k.Masa - s.LebihLajuSejak.Value).TotalSeconds;
         var mesej = string.Create(CultureInfo.InvariantCulture,
             $"Laju berlebihan: {Math.Round(maks)} km/j (had {Math.Round(had)} km/j{(zonHad is null ? "" : $", zon {zonHad}")})");
-        amaran.Add(new AmaranBaharu(k.Masa, JenisAmaran.LajuBerlebihan, maks >= had + 30 ? "KRITIKAL" : "TINGGI", mesej,
+        amaran.Add(new AmaranBaharu(k.Masa, JenisAmaran.LajuBerlebihan, maks >= had + t.LajuKritikalLebihKmj ? "KRITIKAL" : "TINGGI", mesej,
             k.Latitud, k.Longitud, maks, had, new { mula = s.LebihLajuSejak, tempohSaat = tempoh, zon = zonHad }));
     }
 

@@ -1,0 +1,104 @@
+@page "/pentadbiran/mod-kenderaan"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Mod kenderaan · PMHS 2.0</PageTitle>
+
+<h1>Mod kenderaan</h1>
+<p>Jenis kenderaan dan had laju lalai masing-masing. Had lalai digunakan oleh amaran laju berlebihan bagi kenderaan yang tidak mempunyai had khusus.</p>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Baru ? "Tambah mod" : $"Kemas kini {Borang.Kod}")</h2>
+    <EditForm Model="Borang" FormName="mod" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
+        <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
+        <label>
+            Kod
+            @if (Borang.Baru)
+            {
+                <InputText @bind-Value="Borang.Kod" required placeholder="cth. BAS_SEKOLAH" />
+            }
+            else
+            {
+                <InputText @bind-Value="Borang.Kod" readonly />
+            }
+        </label>
+        <label>Nama <InputText @bind-Value="Borang.Nama" required /></label>
+        <label>Had laju lalai (km/j) <InputNumber @bind-Value="Borang.HadLajuLalaiKmj" min="20" max="200" required /></label>
+        <label>Susunan <InputNumber @bind-Value="Borang.Susunan" min="0" max="9999" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <div class="tindakan">
+            <button type="submit">@(Borang.Baru ? "Tambah" : "Simpan")</button>
+            @if (!Borang.Baru)
+            {
+                <a href="/pentadbiran/mod-kenderaan">Batal</a>
+            }
+        </div>
+    </EditForm>
+    <p class="bantuan">Mod tidak aktif tidak boleh dipilih untuk kenderaan baharu; kenderaan sedia ada kekal. GUESS: senarai mod dan had lalai awal belum disahkan oleh APAD.</p>
+</section>
+
+<section class="panel">
+    <table>
+        <thead><tr><th>Kod</th><th>Nama</th><th>Had laju lalai (km/j)</th><th>Susunan</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var m in senarai)
+            {
+                <tr>
+                    <td><code>@m.Kod</code></td>
+                    <td>@m.Nama</td>
+                    <td>@m.HadLajuLalaiKmj</td>
+                    <td>@m.Susunan</td>
+                    <td>@(m.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td><a href="/pentadbiran/mod-kenderaan?edit=@m.Kod">Kemas kini</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "mod", Name = "Borang")] public BorangMod? BorangMasuk { get; set; }
+
+    private BorangMod Borang = new() { Aktif = true, Susunan = 100 };
+    private IReadOnlyList<ModKenderaan> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk; // before any await: rendering can start while loading
+        senarai = await Api.SenaraiModAsync();
+        if (BorangMasuk is null && senarai.FirstOrDefault(m => m.Kod == Edit) is { } m)
+        {
+            Borang = new BorangMod { Mode = "kemaskini", Kod = m.Kod, Nama = m.Nama, HadLajuLalaiKmj = m.HadLajuLalaiKmj, Susunan = m.Susunan, Aktif = m.Aktif };
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanModAsync(Borang.Baru,
+            new ModKenderaanMasuk(Borang.Kod ?? "", Borang.Nama ?? "", Borang.HadLajuLalaiKmj ?? 0, Borang.Aktif, Borang.Susunan ?? 100));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/mod-kenderaan?mesej={Uri.EscapeDataString($"Mod {Borang.Kod?.Trim().ToUpperInvariant()} disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangMod
+    {
+        // Unchecked checkboxes are not posted, so every bool defaults to false.
+        public string? Mode { get; set; }
+        public bool Baru => Mode != "kemaskini";
+        public string? Kod { get; set; }
+        public string? Nama { get; set; }
+        public int? HadLajuLalaiKmj { get; set; }
+        public int? Susunan { get; set; }
+        public bool Aktif { get; set; }
+    }
+}
