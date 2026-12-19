@@ -63,7 +63,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Tests call PenarikTelematik directly; the background puller would race with them.
         builder.UseSetting("Telematik:Tarik:Aktif", "false");
         builder.UseSetting("Telematik:RahsiaPenyedia:palsu", "rahsia-ujian");
-        builder.UseSetting("Mqtt:Hos", ""); // appsettings.Development.json points at a local broker
+        builder.UseSetting("Mqtt:Hos", "");
+        builder.UseSetting("Awam:HadPermintaanSeminit", "100000"); // appsettings.Development.json points at a local broker
         TambahTetapan(builder);
         builder.ConfigureTestServices(services =>
         {

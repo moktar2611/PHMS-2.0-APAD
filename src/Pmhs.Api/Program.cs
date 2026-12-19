@@ -1,11 +1,14 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 using Pmhs.Api.Auth;
+using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
+using Pmhs.Api.Pemandu;
 using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Telematik;
 
@@ -16,6 +19,7 @@ var connectionString = builder.Configuration.GetConnectionString("Pmhs")
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
+SqlMapper.AddTypeHandler(new DateOnlyHandler());
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -36,7 +40,14 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.PemantauanTelematik, p => p.RequireRole(
         Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiBat, Peranan.PegawaiUppl, Peranan.PengendaliSyarikat))
     .AddPolicy(Polisi.HantarTelematik, p => p.RequireRole(Peranan.SistemTelematik))
-    .AddPolicy(Polisi.BukaRakaman, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiUppl));
+    .AddPolicy(Polisi.BukaRakaman, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiUppl))
+    .AddPolicy(Polisi.LihatPemandu, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiBat, Peranan.PegawaiUppl))
+    .AddPolicy(Polisi.UrusPemandu, p => p.RequireRole(Peranan.PentadbirSistem))
+    .AddPolicy(Polisi.Pengendali, p => p.RequireRole(Peranan.PengendaliSyarikat).RequireClaim(PenggunaSemasa.SyarikatIdClaim))
+    .AddPolicy(Polisi.UrusPenugasan, p => p.RequireAssertion(c =>
+        c.User.IsInRole(Peranan.PentadbirSistem) || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
+    .AddPolicy(Polisi.UrusAduan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiUppl))
+    .AddPolicy(Polisi.SistemAgensi, p => p.RequireRole(Peranan.SistemAgensi));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -60,6 +71,38 @@ builder.Services.AddSingleton(mqtt);
 builder.Services.AddSingleton<PelangganMqtt>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PelangganMqtt>());
 
+// Pangkalan Data Pemandu (SF-PDP) and agency connectors (SF-API). Only stubs exist until APAD obtains agency specs.
+var integrasi = new TetapanIntegrasi();
+builder.Configuration.GetSection("Integrasi").Bind(integrasi);
+builder.Services.AddSingleton(integrasi);
+builder.Services.AddSingleton<PencatatIntegrasi>();
+builder.Services.AddSingleton<IMySikap, StubMySikap>();
+builder.Services.AddSingleton<IPdrm, StubPdrm>();
+builder.Services.AddSingleton<IAadk, StubAadk>();
+builder.Services.AddSingleton<IGerbangBayaran, StubGerbangBayaran>();
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IMySikap>());
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPdrm>());
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IAadk>());
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IGerbangBayaran>());
+builder.Services.AddScoped<RepositoriPemandu>();
+
+var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
+var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
+var hadLuaran = builder.Configuration.GetValue("Integrasi:HadLuaranSeminit", 120);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Public portal: per client IP. Pmhs.Web passes the visitor's IP in X-Pmhs-Ip-Awam; it is trusted only when
+    // Awam:PercayaPengepalaIpPortal is on, i.e. when the API is reachable from the portal (and Kong) only.
+    o.AddPolicy(AwamEndpoints.PolisiHadKadar, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        (percayaIpPortal ? ctx.Request.Headers["X-Pmhs-Ip-Awam"].FirstOrDefault() : null) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "tiada",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = hadAwam, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(LuaranEndpoints.PolisiHadKadar, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirstValue("azp") ?? ctx.User.Identity?.Name ?? "tiada",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = hadLuaran, Window = TimeSpan.FromMinutes(1) }));
+});
+builder.Services.AddOpenApi(LuaranEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == LuaranEndpoints.NamaDokumen);
+
 var app = builder.Build();
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
@@ -71,6 +114,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
@@ -88,6 +132,7 @@ pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
 pentadbiran.MapPentadbiranTelematik();
+pentadbiran.MapPentadbiranPdp();
 app.MapKodRujukan(pentadbiran);
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).
@@ -100,6 +145,12 @@ app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken
 
 app.MapTelematik();
 app.MapPapanPemuka();
+app.MapPemandu();
+app.MapPengendali();
+app.MapAduan();
+app.MapAwam();
+app.MapLuaran();
+app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();
 
@@ -113,5 +164,21 @@ internal sealed class DateTimeOffsetHandler : SqlMapper.TypeHandler<DateTimeOffs
         DateTime dt => new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc)),
         DateTimeOffset dto => dto,
         _ => throw new InvalidCastException($"Cannot convert {value.GetType()} to DateTimeOffset"),
+    };
+}
+
+internal sealed class DateOnlyHandler : SqlMapper.TypeHandler<DateOnly>
+{
+    public override void SetValue(System.Data.IDbDataParameter parameter, DateOnly value)
+    {
+        parameter.DbType = System.Data.DbType.Date;
+        parameter.Value = value;
+    }
+
+    public override DateOnly Parse(object value) => value switch
+    {
+        DateOnly d => d,
+        DateTime dt => DateOnly.FromDateTime(dt),
+        _ => throw new InvalidCastException($"Cannot convert {value.GetType()} to DateOnly"),
     };
 }

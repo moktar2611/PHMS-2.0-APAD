@@ -1,0 +1,74 @@
+@page "/pentadbiran/integrasi"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Integrasi agensi · PMHS 2.0</PageTitle>
+
+<h1>Integrasi agensi dan API luaran</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>Sambungan keluar</h2>
+    <table data-testid="status-integrasi">
+        <thead><tr><th>Sistem</th><th>Mod</th><th>Panggilan terakhir</th><th>Berjaya terakhir</th><th>24 jam</th><th>Purata</th><th>Ralat terakhir</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in senarai.Where(s => s.Arah == "KELUAR"))
+            {
+                <tr class="@(s.Gagal24j > 0 ? "baris-ralat" : "")">
+                    <td><strong>@s.Sistem</strong><br /><span class="kecil">@s.Nama</span></td>
+                    <td>@(s.Stub == true ? "STUB" : "Sebenar")</td>
+                    <td>@Label.Masa(s.PanggilanTerakhir)</td><td>@Label.Masa(s.BerjayaTerakhir)</td>
+                    <td>@s.Panggilan24j panggilan, @s.Gagal24j gagal</td><td>@(s.PurataMs24j is { } ms ? $"{ms} ms" : "-")</td>
+                    <td class="kecil">@(s.RalatTerakhir ?? "-")</td>
+                    <td>
+                        <form method="post" @formname="@($"uji-{s.Sistem}")" @onsubmit="() => UjiAsync(s.Sistem)" data-enhance="false">
+                            <AntiforgeryToken /><button type="submit" class="kecil">Uji capaian</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="bantuan">Semua sambungan agensi kini STUB: APAD perlu mendapatkan akses dan spesifikasi antara muka daripada JPJ (MySIKAP), PDRM, AADK dan
+        pihak iSPKP/iGFMAS. Penyambung sebenar menggantikan stub tanpa mengubah modul lain.</p>
+</section>
+
+<section class="panel">
+    <h2>API luaran v1 (klien agensi)</h2>
+    @if (!senarai.Any(s => s.Arah == "MASUK"))
+    {
+        <p>Belum ada panggilan.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Klien</th><th>Panggilan terakhir</th><th>24 jam</th><th>Purata</th></tr></thead>
+            <tbody>
+                @foreach (var s in senarai.Where(s => s.Arah == "MASUK"))
+                {
+                    <tr><td>@s.Sistem</td><td>@Label.Masa(s.PanggilanTerakhir)</td><td>@s.Panggilan24j panggilan, @s.Gagal24j gagal</td><td>@(s.PurataMs24j is { } ms ? $"{ms} ms" : "-")</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="bantuan">Dokumen OpenAPI: <code>/api/openapi/luaran-v1.json</code> pada pelayan API. Klien memerlukan akaun servis Keycloak dengan peranan
+        <code>sistem-agensi</code>.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    private IReadOnlyList<StatusIntegrasi> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.StatusIntegrasiAsync();
+
+    private async Task UjiAsync(string sistem)
+    {
+        var h = await Api.UjiCapaianAsync(sistem);
+        if (!h.Berjaya || h.Nilai is null) { ralat = h.Ralat; return; }
+        var m = h.Nilai.Berjaya ? $"{sistem}: berjaya ({h.Nilai.TempohMs} ms)." : $"{sistem}: gagal, {h.Nilai.Ralat}";
+        Nav.NavigateTo($"/pentadbiran/integrasi?mesej={Uri.EscapeDataString(m)}");
+    }
+}

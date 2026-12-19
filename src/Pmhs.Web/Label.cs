@@ -18,6 +18,93 @@ public static class Label
         (PengendaliSyarikat, "Pengendali Syarikat", "Hanya data syarikat sendiri"),
     ];
 
+    /// <summary>APAD roles that read full driver profiles (API policy LihatPemandu). GUESS: BAT included.</summary>
+    public const string PegawaiApad = "pentadbir-sistem,pegawai-bppp,pegawai-bat,pegawai-uppl";
+
+    /// <summary>Roles that handle public complaints (API policy UrusAduan). GUESS.</summary>
+    public const string UrusAduan = "pentadbir-sistem,pegawai-bppp,pegawai-uppl";
+
+    public static readonly IReadOnlyList<(string Kod, string Nama)> KategoriAduan =
+    [
+        ("PEMANDUAN_BAHAYA", "Pemanduan berbahaya / laju"),
+        ("KELAKUAN", "Kelakuan pemandu (biadab, gangguan)"),
+        ("KENDERAAN_TIDAK_SELAMAT", "Kenderaan tidak selamat / kotor"),
+        ("TAMBANG", "Tambang / caj tidak wajar"),
+        ("LEWAT_TIDAK_HADIR", "Lewat atau tidak hadir"),
+        ("LAIN", "Lain-lain"),
+    ];
+
+    public static string Kategori(string kod) => KategoriAduan.FirstOrDefault(k => k.Kod == kod).Nama ?? kod;
+
+    public static string StatusAduan(string kod) => kod switch
+    {
+        "BARU" => "Baharu",
+        "DALAM_SIASATAN" => "Dalam siasatan",
+        "SELESAI" => "Selesai",
+        "DITOLAK" => "Ditolak",
+        _ => kod,
+    };
+
+    public static string StatusPemandu(string kod) => kod switch
+    {
+        "AKTIF" => "Aktif",
+        "DIGANTUNG" => "Digantung",
+        "TIDAK_AKTIF" => "Tidak aktif",
+        _ => kod,
+    };
+
+    public static string StatusLesen(string? kod) => kod switch
+    {
+        null => "Tiada rekod",
+        "SAH" => "Sah",
+        "TAMAT" => "Tamat tempoh",
+        "DIGANTUNG" => "Digantung",
+        "DIBATALKAN" => "Dibatalkan",
+        _ => kod,
+    };
+
+    public static string Saringan(string kod) => kod switch
+    {
+        "LULUS" => "Lulus",
+        "GAGAL" => "Gagal",
+        "TIADA_REKOD" => "Tiada rekod",
+        _ => kod,
+    };
+
+    public static string Risiko(string kod) => kod switch
+    {
+        "RENDAH" => "Risiko rendah",
+        "SEDERHANA" => "Risiko sederhana",
+        "TINGGI" => "Risiko tinggi",
+        _ => kod,
+    };
+
+    public static readonly IReadOnlyList<(string Kod, string Nama)> TujuanCarian =
+    [
+        ("PENGAMBILAN", "Pengambilan pemandu baharu"),
+        ("SEMAKAN_BERKALA", "Semakan berkala pemandu sedia ada"),
+        ("SIASATAN", "Siasatan dalaman / insiden"),
+    ];
+
+    public static string Tujuan(string kod) => TujuanCarian.FirstOrDefault(k => k.Kod == kod).Nama ?? kod;
+
+    public static string StatusBil(string kod) => kod switch
+    {
+        "BELUM_DIBAYAR" => "Belum dibayar",
+        "DIBAYAR" => "Dibayar",
+        "DIBATALKAN" => "Dibatalkan",
+        _ => kod,
+    };
+
+    public static string Ringgit(int sen) => string.Create(CultureInfo.InvariantCulture, $"RM {sen / 100m:N2}");
+
+    public static string Tarikh(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "-";
+
+    /// <summary>CSS class for a good / warning / bad badge.</summary>
+    public static string KelasLesen(string? kod) => kod == "SAH" ? "status baik" : kod is null ? "status" : "status buruk";
+
+    public static string KelasRisiko(string kod) => kod switch { "RENDAH" => "status baik", "SEDERHANA" => "status amaran", _ => "status buruk" };
+
     public static string NamaPeranan(string kod) => Peranan.FirstOrDefault(p => p.Kod == kod).Nama ?? kod;
 
     public static string Status(string kod) => kod switch
@@ -95,6 +182,23 @@ public static class Label
         ("PENYEDIA_DIKEMAS_KINI", "Penyedia telematik dikemas kini"),
         ("TARIK_MANUAL", "Tarikan data manual"),
         ("RAKAMAN_DIBUKA", "Rakaman hentaman dibuka (manual)"),
+        ("PEMANDU_DICIPTA", "Pemandu didaftarkan"),
+        ("PEMANDU_DIKEMAS_KINI", "Pemandu dikemas kini"),
+        ("PEMANDU_DISEGERAK_AGENSI", "Data agensi pemandu disegarkan"),
+        ("PEMANDU_DIDAFTAR_PENGENDALI", "Pemandu didaftar oleh pengendali"),
+        ("PEMANDU_DILEPASKAN", "Pemandu dilepaskan oleh pengendali"),
+        ("KOD_QR_DIKELUARKAN_SEMULA", "Kod QR pemandu dikeluarkan semula"),
+        ("REKOD_DISIPLIN_DITAMBAH", "Rekod disiplin ditambah"),
+        ("PEMANDU_DITUGASKAN", "Pemandu ditugaskan ke kenderaan"),
+        ("PENUGASAN_TAMAT", "Penugasan pemandu ditamatkan"),
+        ("CARIAN_PEMANDU", "Carian pemandu (pengendali)"),
+        ("BIL_DIJANA", "Bil carian dijana"),
+        ("BIL_DIBAYAR", "Bil carian ditanda dibayar"),
+        ("BIL_DIBATALKAN", "Bil carian dibatalkan"),
+        ("ADUAN_DIKEMAS_KINI", "Aduan awam dikemas kini"),
+        ("PENGUMUMAN_DICIPTA", "Pengumuman dicipta"),
+        ("PENGUMUMAN_DIKEMAS_KINI", "Pengumuman dikemas kini"),
+        ("UJI_CAPAIAN_INTEGRASI", "Ujian capaian integrasi"),
         ("MOD_KENDERAAN_DICIPTA", "Mod kenderaan ditambah"),
         ("MOD_KENDERAAN_DIKEMAS_KINI", "Mod kenderaan dikemas kini"),
         ("KOD_DICIPTA", "Kod ditambah"),

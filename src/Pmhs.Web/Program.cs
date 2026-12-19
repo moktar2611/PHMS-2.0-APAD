@@ -98,6 +98,13 @@ app.MapGet("/telematik/data/zon", async (PmhsApiClient api, CancellationToken ct
     return Results.Content(body, "application/geo+json", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Driver QR card image (SF-PDP). The API decides who may see it (APAD roles, or the driver's own operator).
+app.MapGet("/pemandu/data/{id:guid}/kad-qr.svg", async (Guid id, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync($"api/pemandu/{id}/kad-qr.svg", ct);
+    return Results.Content(body, status == System.Net.HttpStatusCode.OK ? "image/svg+xml" : "text/plain", statusCode: (int)status);
+}).RequireAuthorization();
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))

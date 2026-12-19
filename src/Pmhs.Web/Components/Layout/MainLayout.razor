@@ -11,6 +11,7 @@
             </form>
         </Authorized>
         <NotAuthorized>
+            <a href="/awam">Portal awam</a>
             <a href="log-masuk">Log masuk</a>
         </NotAuthorized>
     </AuthorizeView>
@@ -25,6 +26,20 @@
                 <span class="side-head">Telematik Berpusat</span>
                 <NavLink href="/telematik/main-semula">Main semula jejak</NavLink>
                 <NavLink href="/telematik/rakaman">Rakaman hentaman</NavLink>
+                <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+                    <span class="side-head">Pangkalan Data Pemandu</span>
+                    <NavLink href="/pemandu">Pemandu</NavLink>
+                    <AuthorizeView Roles="@Label.UrusAduan" Context="aduan">
+                        <NavLink href="/aduan">Aduan awam</NavLink>
+                    </AuthorizeView>
+                </AuthorizeView>
+                <AuthorizeView Roles="@Label.PengendaliSyarikat" Context="op">
+                    <span class="side-head">Modul Pengendali</span>
+                    <NavLink href="/pengendali/pemandu">Pemandu syarikat</NavLink>
+                    <NavLink href="/pengendali/carian">Carian pemandu</NavLink>
+                    <NavLink href="/pengendali/bil">Bil carian</NavLink>
+                    <NavLink href="/pengendali/aduan">Aduan awam</NavLink>
+                </AuthorizeView>
                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
                     <span class="side-head">Pentadbiran</span>
                     <NavLink href="/pentadbiran/pengguna">Pengguna &amp; akses</NavLink>
@@ -32,6 +47,9 @@
                     <NavLink href="/pentadbiran/kenderaan">Kenderaan</NavLink>
                     <NavLink href="/pentadbiran/zon">Zon geofence</NavLink>
                     <NavLink href="/pentadbiran/penyedia">Penyedia telematik</NavLink>
+                    <NavLink href="/pentadbiran/bil">Bil carian pemandu</NavLink>
+                    <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
+                    <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
                     <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
                     <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
                     <NavLink href="/pentadbiran/senarai-kod">Senarai kod</NavLink>

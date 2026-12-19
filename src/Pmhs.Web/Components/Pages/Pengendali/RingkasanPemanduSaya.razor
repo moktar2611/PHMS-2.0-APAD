@@ -1,0 +1,66 @@
+@page "/pengendali/pemandu/{Id:guid}"
+@attribute [Authorize(Roles = Label.PengendaliSyarikat)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Pemandu · PMHS 2.0</PageTitle>
+
+@if (data is null)
+{
+    <h1>Pemandu tidak dijumpai</h1>
+    <p><a href="/pengendali/pemandu">Kembali</a></p>
+}
+else
+{
+    <div class="tajuk">
+        <h1>@data.Ringkasan.Nama</h1>
+        <div class="tindakan"><a href="/pemandu/@Id/kad">Cetak kad QR</a> <a href="/pengendali/pemandu">Kembali</a></div>
+    </div>
+    <p class="kecil">No. KP @data.NoKp</p>
+    <SenaraiRalat Ralat="ralat" />
+    <KadRingkasan R="data.Ringkasan" />
+
+    <section class="panel">
+        <h2>Penugasan kenderaan</h2>
+        @if (data.Penugasan.Count == 0)
+        {
+            <p>Belum pernah ditugaskan.</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Kenderaan</th><th>Mula</th><th>Tamat</th><th>Oleh</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var t in data.Penugasan)
+                    {
+                        <tr>
+                            <td>@t.NoPendaftaran</td><td>@Label.Masa(t.Mula)</td><td>@(t.Tamat is null ? "Semasa" : Label.Masa(t.Tamat))</td><td>@t.DiciptaOleh</td>
+                            <td>
+                                @if (t.Tamat is null)
+                                {
+                                    <form method="post" @formname="@($"tamat-{t.Id}")" @onsubmit="() => TamatAsync(t.Id)" data-enhance="false">
+                                        <AntiforgeryToken /><button type="submit" class="kecil">Tamatkan</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private PemanduSaya? data;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync() => data = await Api.PemanduSayaAsync(Id);
+
+    private async Task TamatAsync(long id)
+    {
+        var h = await Api.TamatTugasAsync(id);
+        if (h.Berjaya) Nav.NavigateTo($"/pengendali/pemandu/{Id}"); else ralat = h.Ralat;
+    }
+}

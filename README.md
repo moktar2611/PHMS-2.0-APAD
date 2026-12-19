@@ -143,6 +143,53 @@ SF-TB guesses that need APAD confirmation (marked GUESS in code): every threshol
 the provider pull API shape (`items` / `nextCursor` / `hasMore`), no alert on a vehicle's first fix inside a ban
 zone, fatigue counted per vehicle rather than per driver, and who may open a recording.
 
+## Phase 1 Q2: Pangkalan Data Pemandu (SF-PDP) and API integration (SF-API)
+
+Demo data: `python3 scripts/data_demo_pdp.py` (two operators, five drivers whose IC numbers make the agency stubs return
+valid, unpaid-summons, failed-screening and suspended-PSV results, assignments, telematics events, a complaint).
+
+| Screen | Path | Who |
+|---|---|---|
+| Portal awam: announcements, links to complaints | `/awam` | anyone |
+| Semakan QR: driver's name, operator, PSV/GDL status, score, safety record, operator rating | `/semak/{kod}` | anyone |
+| Buat aduan, semak status aduan | `/awam/aduan`, `/awam/aduan/status` | anyone |
+| Pemandu syarikat: register drivers, assign to vehicles, release, print QR card | `/pengendali/pemandu` | `pengendali-syarikat` |
+| Carian pemandu (paid), search history | `/pengendali/carian` | `pengendali-syarikat` |
+| Bil carian, aduan about the company | `/pengendali/bil`, `/pengendali/aduan` | `pengendali-syarikat` |
+| Pangkalan Data Pemandu: list, full profile, refresh agency data | `/pemandu`, `/pemandu/{id}` | APAD roles; editing, QR re-issue and discipline records need `pentadbir-sistem` |
+| Aduan awam: triage, close as upheld or not, reply to complainant | `/aduan` | `pentadbir-sistem`, `pegawai-bppp`, `pegawai-uppl` |
+| Bil carian pemandu, Pengumuman, Integrasi agensi | `/pentadbiran/bil`, `/pentadbiran/pengumuman`, `/pentadbiran/integrasi` | `pentadbir-sistem` |
+
+How it fits together (`src/Pmhs.Api/Pemandu`, `src/Pmhs.Api/Integrasi`, migration V0004):
+
+- **One driver record per IC number** (`pemandu.pemandu`), with licences from MySIKAP, summonses from PDRM, screening
+  status from AADK and APAD discipline notes. Each agency refresh replaces only that agency's rows; if one agency is
+  down its old rows stay and the screen says which agency failed. Data older than `pdp.had_umur_data_agensi_jam` is
+  refreshed when an operator searches or views its own driver.
+- **Driver performance comes from SF-TB.** Operators assign drivers to vehicles (`pemandu.penugasan`, one open
+  assignment per driver and per vehicle). Alerts raised on a vehicle during an assignment count against that driver.
+  Score = 100 minus weighted alerts, upheld complaints and unpaid summonses (weights are parameters).
+- **Paid search** (decided 2026-12-19: monthly postpaid bill). Exact IC only, purpose and declaration required. A match
+  costs `pdp.caj_carian_sen`; the same company re-opening the same driver within `pdp.jam_lihat_semula_percuma` is
+  free; no match is free. The search log stores the driver found, never the IC typed. After a month ends the
+  administrator generates one bill per company and sends it to iSPKP/iGFMAS, then records the receipt.
+- **Public module**: the QR card carries a random 128-bit token, not personal data; re-issuing it kills the old card.
+  The public page never shows IC, phone or summons details. Complaints get an unguessable reference
+  (`ADU-yyMMdd-XXXXXX`); operators see complaints about them without the complainant's contact details.
+  Public endpoints are rate limited per visitor IP (`Awam:HadPermintaanSeminit`; the portal passes the IP in
+  `X-Pmhs-Ip-Awam`, which the gateway must strip from outside traffic).
+- **Agency connectors** (`IMySikap`, `IPdrm`, `IAadk`, `IGerbangBayaran`) are interfaces with **stub**
+  implementations only. Every call goes through `PencatatIntegrasi` (timeout `Integrasi:TamatMasaSaat`, one row in
+  `integrasi.log_panggilan`, no IC numbers), which feeds the Integrasi agensi page and its "Uji capaian" button.
+  `Integrasi:StubGagal` makes a stub fail on purpose for demos and tests.
+- **External API v1** for agency systems: `GET /api/luaran/v1/pemandu/{noKp}` and
+  `GET /api/luaran/v1/syarikat/{id}/prestasi`, client-credentials tokens with role `sistem-agensi` (dev client
+  `pmhs-agensi-ujian`), rate limited per client, every call logged. OpenAPI: `GET /api/openapi/luaran-v1.json`.
+
+SF-PDP guesses that need APAD confirmation (marked GUESS in code and screens): search fee and free re-view window,
+score weights and risk bands, which fields the public sees, that an operator cannot take over a driver still
+registered to another operator, the complaint categories and status flow, BAT read access to driver profiles, the
+`sistem-agensi` role name, and the card design.
 ## Shared settings (reuse in later modules)
 
 Nothing a business officer may want to change is hardcoded. Later modules plug into the same mechanism:
@@ -184,6 +231,9 @@ Every change is audited in `tadbir.log_audit`.
   announcements. Welcome emails need an SMTP relay; until then the
   administrator hands over the temporary password.
 - Forwarded-headers config so the audit trail records the user's IP rather than Kong's once the gateway is in place.
+- SF-PDP: real agency connectors (need JPJ/PDRM/AADK/iSPKP specs and access), driver photos (object store), CAPTCHA
+  on public forms (e.g. ALTCHA, MIT), encryption of IC numbers at rest, PMHS 1.0 driver data migration, using the
+  device's driver id (`kedudukan.pemandu_rujukan`) to attribute alerts automatically.
 - SF-TB: driver-level fatigue and the "BOP" item (wait for the driver database, SF-PDP); asking a device to start a
   recording (needs a provider command API); HMAC-signed webhooks (OAuth used instead); per-provider MQTT
   credentials and topic ACLs on the production broker; the map's own tile server.

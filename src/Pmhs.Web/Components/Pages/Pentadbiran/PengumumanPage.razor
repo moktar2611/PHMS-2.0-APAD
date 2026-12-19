@@ -1,0 +1,70 @@
+@page "/pentadbiran/pengumuman"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Pengumuman · PMHS 2.0</PageTitle>
+
+<h1>Pengumuman portal awam</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Id is null ? "Pengumuman baharu" : "Kemas kini pengumuman")</h2>
+    <EditForm Model="Borang" FormName="pengumuman" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+        <input type="hidden" name="Borang.Id" value="@Borang.Id" />
+        <label>Tajuk <InputText @bind-Value="Borang.Tajuk" required maxlength="200" /></label>
+        <label>Isi <InputTextArea class="teks" @bind-Value="Borang.Isi" required maxlength="4000" /></label>
+        <label>Mula (MYT) <InputText type="datetime-local" @bind-Value="Borang.Mula" /></label>
+        <label>Tamat (MYT, pilihan) <InputText type="datetime-local" @bind-Value="Borang.Tamat" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <div class="tindakan"><button type="submit">Simpan</button> @if (Borang.Id is not null) { <a href="/pentadbiran/pengumuman">Batal</a> }</div>
+    </EditForm>
+</section>
+
+<section class="panel">
+    <table>
+        <thead><tr><th>Tajuk</th><th>Mula</th><th>Tamat</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in senarai)
+            {
+                <tr><td>@p.Tajuk</td><td>@Label.Masa(p.Mula)</td><td>@Label.Masa(p.Tamat)</td><td>@(p.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td><a href="/pentadbiran/pengumuman?edit=@p.Id">Kemas kini</a></td></tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public int? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "pengumuman", Name = "Borang")] public BorangPengumuman? BorangMasuk { get; set; }
+
+    private BorangPengumuman Borang = new() { Aktif = true };
+    private IReadOnlyList<Pengumuman> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = await Api.SenaraiPengumumanAsync();
+        if (BorangMasuk is null && senarai.FirstOrDefault(p => p.Id == Edit) is { } e)
+            Borang = new BorangPengumuman { Id = e.Id, Tajuk = e.Tajuk, Isi = e.Isi, Mula = Label.MasaInput(e.Mula), Tamat = Label.MasaInput(e.Tamat), Aktif = e.Aktif };
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanPengumumanAsync(Borang.Id, new PengumumanMasuk(Borang.Tajuk ?? "", Borang.Isi ?? "", Label.BacaMasaMyt(Borang.Mula), Label.BacaMasaMyt(Borang.Tamat), Borang.Aktif));
+        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/pengumuman?mesej={Uri.EscapeDataString("Pengumuman disimpan.")}"); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangPengumuman
+    {
+        public int? Id { get; set; }
+        public string? Tajuk { get; set; }
+        public string? Isi { get; set; }
+        public string? Mula { get; set; }
+        public string? Tamat { get; set; }
+        public bool Aktif { get; set; }
+    }
+}

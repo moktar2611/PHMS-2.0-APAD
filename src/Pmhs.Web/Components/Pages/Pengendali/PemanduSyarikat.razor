@@ -1,0 +1,134 @@
+@page "/pengendali/pemandu"
+@attribute [Authorize(Roles = Label.PengendaliSyarikat)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Pemandu syarikat · PMHS 2.0</PageTitle>
+
+<h1>Pemandu syarikat</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<div class="dua-lajur">
+    <section class="panel">
+        <h2>Daftar pemandu</h2>
+        <EditForm Model="Daftar" FormName="daftar" OnSubmit="DaftarAsync" Enhance="false" class="borang">
+            <label>No. kad pengenalan <InputText @bind-Value="Daftar.NoKp" required placeholder="cth. 900101-14-5678" /></label>
+            <label>Nama penuh <InputText @bind-Value="Daftar.Nama" required /></label>
+            <label>No. telefon <InputText type="tel" @bind-Value="Daftar.NoTelefon" /></label>
+            <div class="tindakan"><button type="submit">Daftar</button></div>
+        </EditForm>
+        <p class="bantuan">Status lesen (JPJ MySIKAP), saman (PDRM) dan saringan dadah (AADK) diambil secara automatik. Pemandu yang masih
+            berdaftar dengan syarikat lain mesti dilepaskan oleh syarikat itu dahulu.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Tugaskan pemandu ke kenderaan</h2>
+        <EditForm Model="Tugas" FormName="tugas" OnSubmit="TugaskanAsync" Enhance="false" class="borang">
+            <label>
+                Pemandu
+                <InputSelect @bind-Value="Tugas.PemanduId" required>
+                    <option value="">-- Pilih --</option>
+                    @foreach (var p in senarai.Where(p => p.Status == "AKTIF"))
+                    {
+                        <option value="@p.Id">@p.Nama@(p.KenderaanSemasa is null ? "" : $" (kini {p.KenderaanSemasa})")</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>No. pendaftaran kenderaan <InputText @bind-Value="Tugas.NoPendaftaran" required placeholder="cth. WXY1234" /></label>
+            <div class="tindakan"><button type="submit">Tugaskan</button></div>
+        </EditForm>
+        <p class="bantuan">Penugasan baharu menamatkan penugasan semasa pemandu dan kenderaan tersebut. Amaran telematik kenderaan
+            semasa penugasan dikira dalam skor prestasi pemandu.</p>
+    </section>
+</div>
+
+<section class="panel">
+    <h2>Senarai pemandu (@senarai.Count)</h2>
+    @if (senarai.Count == 0)
+    {
+        <p>Belum ada pemandu didaftarkan.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="pemandu-syarikat">
+                <thead><tr><th>Nama</th><th>No. KP</th><th>Status</th><th>Lesen PSV</th><th>Kenderaan semasa</th><th>Data agensi</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in senarai)
+                    {
+                        <tr>
+                            <td><a href="/pengendali/pemandu/@p.Id">@p.Nama</a></td>
+                            <td>@p.NoKp</td>
+                            <td>@Label.StatusPemandu(p.Status)</td>
+                            <td><span class="@Label.KelasLesen(p.StatusPsv)">@Label.StatusLesen(p.StatusPsv)</span> <span class="kecil">@Label.Tarikh(p.PsvLuput)</span></td>
+                            <td>@(p.KenderaanSemasa ?? "-")</td>
+                            <td class="kecil">@Label.Masa(p.AgensiDisemakPada)</td>
+                            <td class="tindakan">
+                                <a href="/pemandu/@p.Id/kad">Kad QR</a>
+                                <form method="post" @formname="@($"lepas-{p.Id}")" @onsubmit="() => LepasAsync(p.Id)" data-enhance="false">
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="kecil" onclick="return confirm('Lepaskan pemandu ini daripada syarikat?')">Lepaskan</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromForm(FormName = "daftar", Name = "Daftar")] public BorangDaftar? DaftarMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "tugas", Name = "Tugas")] public BorangTugas? TugasMasuk { get; set; }
+
+    private BorangDaftar Daftar = new();
+    private BorangTugas Tugas = new();
+    private IReadOnlyList<PemanduSenarai> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (DaftarMasuk is not null) Daftar = DaftarMasuk;
+        if (TugasMasuk is not null) Tugas = TugasMasuk;
+        senarai = await Api.PemanduSyarikatSayaAsync();
+    }
+
+    private void Selesai(string mesej) => Nav.NavigateTo($"/pengendali/pemandu?mesej={Uri.EscapeDataString(mesej)}");
+
+    private async Task DaftarAsync()
+    {
+        var h = await Api.DaftarPemanduSayaAsync(new PemanduPengendaliMasuk(Daftar.NoKp ?? "", Daftar.Nama ?? "", Daftar.NoTelefon));
+        if (!h.Berjaya) { ralat = h.Ralat; return; }
+        var gagal = h.Nilai.TryGetProperty("agensiGagal", out var g) ? g.EnumerateArray().Select(x => x.GetString()).ToList() : [];
+        Selesai($"Pemandu {Daftar.Nama} didaftarkan." + (gagal.Count > 0 ? $" Agensi tidak dapat dihubungi: {string.Join(", ", gagal)}; data akan dicuba semula." : ""));
+    }
+
+    private async Task TugaskanAsync()
+    {
+        if (!Guid.TryParse(Tugas.PemanduId, out var id)) { ralat = ["Pilih pemandu."]; return; }
+        var h = await Api.TugaskanAsync(new PenugasanMasuk(id, Tugas.NoPendaftaran ?? ""));
+        if (h.Berjaya) Selesai("Penugasan disimpan."); else ralat = h.Ralat;
+    }
+
+    private async Task LepasAsync(Guid id)
+    {
+        var h = await Api.LepasPemanduAsync(id);
+        if (h.Berjaya) Selesai("Pemandu dilepaskan."); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangDaftar
+    {
+        public string? NoKp { get; set; }
+        public string? Nama { get; set; }
+        public string? NoTelefon { get; set; }
+    }
+
+    public sealed class BorangTugas
+    {
+        public string? PemanduId { get; set; }
+        public string? NoPendaftaran { get; set; }
+    }
+}

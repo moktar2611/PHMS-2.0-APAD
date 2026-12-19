@@ -1,0 +1,34 @@
+@page "/pengendali/aduan"
+@attribute [Authorize(Roles = Label.PengendaliSyarikat)]
+@inject PmhsApiClient Api
+
+<PageTitle>Aduan awam · PMHS 2.0</PageTitle>
+
+<h1>Aduan awam tentang syarikat</h1>
+<p class="kecil">Aduan dikendalikan oleh APAD. Maklumat pengadu tidak dikongsi dengan syarikat (Akta 709).</p>
+
+<section class="panel">
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada aduan.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>No. rujukan</th><th>Diterima</th><th>Kategori</th><th>Pemandu</th><th>Kenderaan</th><th>Status</th><th>Berasas</th></tr></thead>
+            <tbody>
+                @foreach (var a in senarai)
+                {
+                    <tr><td>@a.NoRujukan</td><td>@Label.Masa(a.DiciptaPada)</td><td>@Label.Kategori(a.Kategori)</td><td>@(a.NamaPemandu ?? "-")</td>
+                        <td>@(a.NoPendaftaran ?? "-")</td><td>@Label.StatusAduan(a.Status)</td><td>@(a.Berasas switch { true => "Ya", false => "Tidak", _ => "-" })</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<AduanRingkas> senarai = [];
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.AduanSyarikatSayaAsync();
+}
