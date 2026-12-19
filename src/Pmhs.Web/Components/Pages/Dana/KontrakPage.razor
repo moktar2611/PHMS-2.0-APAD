@@ -28,26 +28,39 @@
             <label>Laluan (kod, dipisah koma) <InputText @bind-Value="Borang.KodLaluan" required placeholder="cth. T100, T101" /></label>
             <label>Sah dari <InputDate @bind-Value="Borang.SahDari" required /></label>
             <label>Sah hingga <InputDate @bind-Value="Borang.SahHingga" /></label>
-            <label>Sasaran ketepatan masa (%) <InputNumber @bind-Value="Borang.SasaranTepatMasa" min="0" max="100" class="pendek" /></label>
-            <label>Sasaran pematuhan perjalanan (%) <InputNumber @bind-Value="Borang.SasaranPatuh" min="0" max="100" class="pendek" /></label>
+            <label>Sasaran ketepatan masa (%) <InputNumber @bind-Value="Borang.SasaranTepatMasa" min="0" max="100" class="pendek" placeholder="lalai" /></label>
+            <label>Sasaran pematuhan perjalanan (%) <InputNumber @bind-Value="Borang.SasaranPatuh" min="0" max="100" class="pendek" placeholder="lalai" /></label>
+            <label>
+                Asas km dibayar
+                <InputSelect @bind-Value="Borang.AsasKm">
+                    <option value="RANCANG">Km rancang (BOP)</option>
+                    <option value="SEBENAR">Km sebenar (telematik)</option>
+                    <option value="TERENDAH">Yang lebih rendah antara kedua-duanya</option>
+                </InputSelect>
+            </label>
             <label>
                 Kutipan tambang
                 <InputSelect @bind-Value="Borang.TolakTambang">
-                    <option value="">Ikut skim (SBST ditolak, ISBSF tidak)</option>
+                    <option value="">Ikut lalai skim (Parameter sistem)</option>
                     <option value="ya">Ditolak daripada tuntutan</option>
                     <option value="tidak">Disimpan pengendali</option>
                 </InputSelect>
             </label>
             <label>Had bulanan (RM, pilihan) <InputNumber @bind-Value="Borang.HadBulananRm" min="0" step="0.01" /></label>
+            <label>Penalti tepat masa (bp/mata) <InputNumber @bind-Value="Borang.PenaltiTepatMasaBp" min="0" max="1000" class="pendek" placeholder="sistem" /></label>
+            <label>Penalti pematuhan (bp/mata) <InputNumber @bind-Value="Borang.PenaltiPatuhBp" min="0" max="1000" class="pendek" placeholder="sistem" /></label>
+            <label>Had penalti KPI (%) <InputNumber @bind-Value="Borang.PenaltiKpiMaksPeratus" min="0" max="100" class="pendek" placeholder="sistem" /></label>
+            <label>Penalti tidak dijalankan (RM/perjalanan) <InputNumber @bind-Value="Borang.PenaltiTidakDijalankanRm" min="0" step="0.01" class="pendek" placeholder="sistem" /></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
             <div class="tindakan">
                 <button type="submit">Simpan</button>
                 @if (Sunting is not null) { <a href="/dana/kontrak">Batal</a> }
             </div>
         </EditForm>
-        <p class="bantuan">GUESS: tuntutan dibayar mengikut km rancang (BOP) bagi perjalanan yang selesai dan patuh, ditolak penalti KPI jika ketepatan masa
-            atau pematuhan di bawah sasaran, penalti bagi perjalanan tidak dijalankan, dan (bagi SBST) kutipan tambang. Kadar dan sasaran sebenar
-            mengikut perjanjian SBST/ISBSF yang perlu disahkan oleh APAD. Penalti am ditetapkan di <a href="/pentadbiran/parameter">Parameter sistem</a> (dana.*).</p>
+        <p class="bantuan">Tuntutan dibayar mengikut asas km kontrak bagi perjalanan yang selesai dan patuh, ditolak penalti KPI jika ketepatan masa
+            atau pematuhan di bawah sasaran, penalti bagi perjalanan tidak dijalankan, dan kutipan tambang jika dipilih. Medan yang dibiarkan kosong
+            mengikut nilai lalai di <a href="/pentadbiran/parameter">Parameter sistem</a> (dana.*), jadi APAD boleh menukar peraturan tanpa
+            pengemaskinian sistem. Nilai lalai semasa ialah GUESS sehingga disahkan dengan perjanjian SBST/ISBSF.</p>
     </section>
 </AuthorizeView>
 
@@ -68,7 +81,7 @@
         <div class="jadual-skrol">
             <table data-testid="senarai-kontrak">
                 <thead><tr><th>No. kontrak</th><th>Syarikat</th><th>Skim</th><th>Kadar/km</th><th>Laluan</th><th>Sasaran tepat masa / patuh</th>
-                    <th>Tambang</th><th>Had bulanan</th><th>Tempoh</th><th>Status</th><th></th></tr></thead>
+                    <th>Asas km</th><th>Penalti kontrak</th><th>Tambang</th><th>Had bulanan</th><th>Tempoh</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
@@ -79,6 +92,8 @@
                             <td>@Label.Ringgit((long)k.KadarSenPerKm)</td>
                             <td>@string.Join(", ", k.KodLaluan)</td>
                             <td>@k.SasaranTepatMasaPeratus% / @k.SasaranPatuhPeratus%</td>
+                            <td>@Label.AsasKm(k.AsasKm)</td>
+                            <td class="kecil">@PenaltiKontrak(k)</td>
                             <td>@(k.TolakTambang ? "Ditolak" : "Pengendali")</td>
                             <td>@(k.HadBulananSen is { } h ? Label.Ringgit(h) : "-")</td>
                             <td>@Label.Tarikh(k.SahDari) - @(k.SahHingga is null ? "terbuka" : Label.Tarikh(k.SahHingga))</td>
@@ -117,7 +132,9 @@
             {
                 NoKontrak = k.NoKontrak, SyarikatId = k.SyarikatId, Skim = k.Skim, KadarSenPerKm = k.KadarSenPerKm, KodLaluan = string.Join(", ", k.KodLaluan),
                 SahDari = k.SahDari, SahHingga = k.SahHingga, SasaranTepatMasa = k.SasaranTepatMasaPeratus, SasaranPatuh = k.SasaranPatuhPeratus,
-                TolakTambang = k.TolakTambang ? "ya" : "tidak", HadBulananRm = k.HadBulananSen / 100m, Aktif = k.Aktif,
+                TolakTambang = k.TolakTambang ? "ya" : "tidak", HadBulananRm = k.HadBulananSen / 100m, Aktif = k.Aktif, AsasKm = k.AsasKm,
+                PenaltiTepatMasaBp = k.PenaltiTepatMasaBp, PenaltiPatuhBp = k.PenaltiPatuhBp, PenaltiKpiMaksPeratus = k.PenaltiKpiMaksPeratus,
+                PenaltiTidakDijalankanRm = k.PenaltiTidakDijalankanSen / 100m,
             };
         }
     }
@@ -128,10 +145,22 @@
         var masuk = new KontrakMasuk(b.NoKontrak ?? "", b.SyarikatId ?? "", b.Skim, b.KadarSenPerKm,
             (b.KodLaluan ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), b.SahDari ?? default, b.SahHingga,
             b.SasaranTepatMasa, b.SasaranPatuh, b.TolakTambang switch { "ya" => true, "tidak" => false, _ => null },
-            b.HadBulananRm is { } rm && rm > 0 ? (long)Math.Round(rm * 100) : null, b.Aktif);
+            b.HadBulananRm is { } rm && rm > 0 ? (long)Math.Round(rm * 100) : null, b.Aktif, b.AsasKm,
+            b.PenaltiTepatMasaBp, b.PenaltiPatuhBp, b.PenaltiKpiMaksPeratus,
+            b.PenaltiTidakDijalankanRm is { } p ? (int)Math.Round(p * 100) : null);
         var h = await Api.SimpanKontrakAsync(Sunting, masuk);
         if (h.Berjaya) Nav.NavigateTo($"/dana/kontrak?mesej={Uri.EscapeDataString($"Kontrak {masuk.NoKontrak} disimpan.")}");
         else ralat = h.Ralat;
+    }
+
+    private static string PenaltiKontrak(Kontrak k)
+    {
+        var x = new List<string>();
+        if (k.PenaltiTepatMasaBp is { } a) x.Add($"tepat masa {a} bp");
+        if (k.PenaltiPatuhBp is { } b) x.Add($"patuh {b} bp");
+        if (k.PenaltiKpiMaksPeratus is { } c) x.Add($"had KPI {c}%");
+        if (k.PenaltiTidakDijalankanSen is { } d) x.Add($"tidak dijalankan {Label.Ringgit((long)d)}");
+        return x.Count == 0 ? "Ikut sistem" : string.Join(", ", x);
     }
 
     public sealed class BorangKontrak
@@ -143,8 +172,13 @@
         public string? KodLaluan { get; set; }
         public DateOnly? SahDari { get; set; } = new DateOnly(Label.HariIni().Year, 1, 1);
         public DateOnly? SahHingga { get; set; }
-        public int SasaranTepatMasa { get; set; } = 90;
-        public int SasaranPatuh { get; set; } = 95;
+        public int? SasaranTepatMasa { get; set; }
+        public int? SasaranPatuh { get; set; }
+        public string AsasKm { get; set; } = "RANCANG";
+        public int? PenaltiTepatMasaBp { get; set; }
+        public int? PenaltiPatuhBp { get; set; }
+        public int? PenaltiKpiMaksPeratus { get; set; }
+        public decimal? PenaltiTidakDijalankanRm { get; set; }
         public string? TolakTambang { get; set; }
         public decimal? HadBulananRm { get; set; }
         public bool Aktif { get; set; } = true;

@@ -7,10 +7,14 @@ namespace Pmhs.Web;
 // ---- Pengiraan Dana (SF-DANA) and Mod Pelancongan (SF-PEL), mirrors Pmhs.Api/Dana and Pmhs.Api/Pelancongan ----
 public sealed record Kontrak(int Id, string NoKontrak, string SyarikatId, string? NamaSyarikat, string Skim, int KadarSenPerKm,
     int SasaranTepatMasaPeratus, int SasaranPatuhPeratus, bool TolakTambang, long? HadBulananSen, DateOnly SahDari, DateOnly? SahHingga,
-    bool Aktif, int[] LaluanId, string[] KodLaluan);
+    bool Aktif, int[] LaluanId, string[] KodLaluan, string AsasKm = "RANCANG", int? PenaltiTepatMasaBp = null, int? PenaltiPatuhBp = null,
+    int? PenaltiKpiMaksPeratus = null, int? PenaltiTidakDijalankanSen = null);
 
+/// <summary>Null targets / farebox / penalties = the system parameters (Pentadbiran > Parameter sistem).</summary>
 public sealed record KontrakMasuk(string NoKontrak, string SyarikatId, string Skim, int KadarSenPerKm, string[] KodLaluan, DateOnly SahDari,
-    DateOnly? SahHingga, int SasaranTepatMasaPeratus, int SasaranPatuhPeratus, bool? TolakTambang, long? HadBulananSen, bool Aktif);
+    DateOnly? SahHingga, int? SasaranTepatMasaPeratus, int? SasaranPatuhPeratus, bool? TolakTambang, long? HadBulananSen, bool Aktif,
+    string? AsasKm = null, int? PenaltiTepatMasaBp = null, int? PenaltiPatuhBp = null, int? PenaltiKpiMaksPeratus = null,
+    int? PenaltiTidakDijalankanSen = null);
 
 public sealed record TuntutanRingkas(long Id, string NoTuntutan, int KontrakId, string NoKontrak, string SyarikatId, string? NamaSyarikat, string Skim,
     DateOnly Bulan, string Status, int PerjalananDirancang, int PerjalananLayak, decimal? PeratusTepatMasa, decimal? PeratusPatuh, decimal KmLayak,
@@ -43,13 +47,15 @@ public sealed record LaporanDanaBaris(DateOnly Bulan, string Skim, int Tuntutan,
 
 public sealed record LaporanDana(int Tahun, IReadOnlyList<LaporanDanaBaris> Baris);
 
-public sealed record KenderaanPelancongan(string NoPendaftaran, string Kelas, string SyarikatId, string? NamaSyarikat, string? NoLesenTobtab,
+public sealed record KenderaanPelancongan(string NoPendaftaran, string Kelas, string? NamaKelas, string SyarikatId, string? NamaSyarikat, string? NoLesenTobtab,
     string StatusTobtab, DateOnly? TobtabLuput, Guid? PemanduId, string? NamaPemandu, string? StatusPsv, DateOnly? PsvLuput, double? Latitud,
     double? Longitud, double? KelajuanKmj, DateTimeOffset? MasaKedudukan, string StatusGps, string? NoPermit, DateOnly? PermitLuput,
     string StatusPermit, DateOnly? PuspakomLuput, string StatusPuspakom, int AmaranHariIni, string? AmaranTerakhirJenis, string? AmaranTerakhirMesej,
     long? AmaranTerakhirId);
 
-public sealed record RingkasanPelancongan(int Jumlah, int Bp, int Tpp, int GpsAktif, double? PeratusGpsAktif, int TobtabSah, double? PeratusTobtabSah,
+public sealed record KelasBilangan(string Kod, string Nama, int Bilangan);
+
+public sealed record RingkasanPelancongan(int Jumlah, IReadOnlyList<KelasBilangan> IkutKelas, int GpsAktif, double? PeratusGpsAktif, int TobtabSah, double? PeratusTobtabSah,
     int AmaranHariIni, int KenderaanBeramaran);
 
 public sealed record RepositoriPelancongan(RingkasanPelancongan Ringkasan, IReadOnlyList<KenderaanPelancongan> Kenderaan);
@@ -64,6 +70,19 @@ public sealed record HasilSemakTobtab(int Disemak, IReadOnlyList<string> Gagal);
 
 public sealed partial class PmhsApiClient
 {
+    // ---- Mod kenderaan dan kategori permit (Modul Pentadbiran, editable master data) ----
+
+    public Task<Hasil<bool>> SimpanModAsync(bool baru, ModKenderaan m, CancellationToken ct = default) =>
+        baru ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/mod-kenderaan", m, ct)
+             : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/mod-kenderaan/{Uri.EscapeDataString(m.Kod)}", m, ct);
+
+    public Task<Hasil<bool>> SimpanKategoriPermitAsync(bool baru, KategoriPermit k, CancellationToken ct = default) =>
+        baru ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/kategori-permit", k, ct)
+             : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/kategori-permit/{Uri.EscapeDataString(k.Kod)}", k, ct);
+
+    public Task<Hasil<bool>> PadamKategoriPermitAsync(string kod, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Delete, $"api/pentadbiran/kategori-permit/{Uri.EscapeDataString(kod)}", null, ct);
+
     // ---- dana ----
     public async Task<IReadOnlyList<Kontrak>> SenaraiKontrakAsync(string? syarikat, CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<Kontrak>>("api/dana/kontrak" + Q(("syarikat", syarikat)), ct) ?? [];

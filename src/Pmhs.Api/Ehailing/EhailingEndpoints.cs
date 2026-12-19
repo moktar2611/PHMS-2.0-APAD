@@ -196,7 +196,7 @@ public static class EhailingEndpoints
                 // platform, or a taxi that also takes e-hailing jobs) keeps its owner company; the link below records
                 // that this platform uses it too.
                 await conn.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, kategori_permit) VALUES (@no, @SyarikatId, 'E_HAILING', 'EH')
+                    INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, kategori_permit) VALUES (@no, @SyarikatId, 'E_HAILING', (SELECT min(kod) FROM teras.kategori_permit WHERE kumpulan = 'EHAILING'))
                     ON CONFLICT (no_pendaftaran) DO NOTHING
                     """, new { no, pl.SyarikatId }, tx, cancellationToken: ct));
 

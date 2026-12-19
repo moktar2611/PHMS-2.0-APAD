@@ -29,12 +29,24 @@ public sealed record Kontrak
     public bool Aktif { get; init; }
     public int[] LaluanId { get; init; } = [];
     public string[] KodLaluan { get; init; } = [];
+    public string AsasKm { get; init; } = AsasKmDana.Rancang;
+    public int? PenaltiTepatMasaBp { get; init; }
+    public int? PenaltiPatuhBp { get; init; }
+    public int? PenaltiKpiMaksPeratus { get; init; }
+    public int? PenaltiTidakDijalankanSen { get; init; }
+
+    public TermaKontrak Terma() => new(KadarSenPerKm, SasaranTepatMasaPeratus, SasaranPatuhPeratus, TolakTambang, HadBulananSen,
+        AsasKm, PenaltiTepatMasaBp, PenaltiPatuhBp, PenaltiKpiMaksPeratus, PenaltiTidakDijalankanSen);
 }
 
-/// <summary>KodLaluan: route codes of the operator in SyarikatId. TolakTambang null = default for the scheme (SBST yes, ISBSF no).</summary>
+/// <summary>
+/// KodLaluan: route codes of the operator in SyarikatId. Null targets and TolakTambang take the system defaults
+/// (parameters dana.sasaran_*_lalai, dana.tolak_tambang_sbst / _isbsf). Null penalty rates follow the system parameters.
+/// </summary>
 public sealed record KontrakMasuk(string NoKontrak, string SyarikatId, string Skim, int KadarSenPerKm, string[] KodLaluan, DateOnly SahDari,
-    DateOnly? SahHingga = null, int SasaranTepatMasaPeratus = 90, int SasaranPatuhPeratus = 95, bool? TolakTambang = null,
-    long? HadBulananSen = null, bool Aktif = true);
+    DateOnly? SahHingga = null, int? SasaranTepatMasaPeratus = null, int? SasaranPatuhPeratus = null, bool? TolakTambang = null,
+    long? HadBulananSen = null, bool Aktif = true, string? AsasKm = null, int? PenaltiTepatMasaBp = null, int? PenaltiPatuhBp = null,
+    int? PenaltiKpiMaksPeratus = null, int? PenaltiTidakDijalankanSen = null);
 
 public sealed record TuntutanRingkas
 {
@@ -248,7 +260,9 @@ public static partial class DanaEndpoints
         SELECT k.id AS Id, k.no_kontrak AS NoKontrak, k.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, k.skim AS Skim,
                k.kadar_sen_per_km AS KadarSenPerKm, k.sasaran_tepat_masa_peratus::int AS SasaranTepatMasaPeratus,
                k.sasaran_patuh_peratus::int AS SasaranPatuhPeratus, k.tolak_tambang AS TolakTambang, k.had_bulanan_sen AS HadBulananSen,
-               k.sah_dari AS SahDari, k.sah_hingga AS SahHingga, k.aktif AS Aktif,
+               k.sah_dari AS SahDari, k.sah_hingga AS SahHingga, k.aktif AS Aktif, k.asas_km AS AsasKm,
+               k.penalti_tepat_masa_bp AS PenaltiTepatMasaBp, k.penalti_patuh_bp AS PenaltiPatuhBp,
+               k.penalti_kpi_maks_peratus AS PenaltiKpiMaksPeratus, k.penalti_tidak_dijalankan_sen AS PenaltiTidakDijalankanSen,
                COALESCE((SELECT array_agg(l.id ORDER BY l.kod) FROM dana.kontrak_laluan kl JOIN bas.laluan l ON l.id = kl.laluan_id WHERE kl.kontrak_id = k.id), '{}') AS LaluanId,
                COALESCE((SELECT array_agg(l.kod ORDER BY l.kod) FROM dana.kontrak_laluan kl JOIN bas.laluan l ON l.id = kl.laluan_id WHERE kl.kontrak_id = k.id), '{}') AS KodLaluan
         FROM dana.kontrak k JOIN teras.syarikat s ON s.id = k.syarikat_id
@@ -270,6 +284,11 @@ public static partial class DanaEndpoints
         if (k.KadarSenPerKm is < 1 or > 100_000) r["kadarSenPerKm"] = ["Kadar mesti antara 1 sen dan RM1,000 sekilometer."];
         if (k.SasaranTepatMasaPeratus is < 0 or > 100) r["sasaranTepatMasaPeratus"] = ["Sasaran ketepatan masa mesti 0 hingga 100%."];
         if (k.SasaranPatuhPeratus is < 0 or > 100) r["sasaranPatuhPeratus"] = ["Sasaran pematuhan mesti 0 hingga 100%."];
+        if (k.AsasKm is not null && !AsasKmDana.Semua.Contains(k.AsasKm)) r["asasKm"] = ["Asas km mesti RANCANG, SEBENAR atau TERENDAH."];
+        if (k.PenaltiTepatMasaBp is < 0 or > 1000) r["penaltiTepatMasaBp"] = ["Penalti ketepatan masa mesti 0 hingga 1,000 bp semata."];
+        if (k.PenaltiPatuhBp is < 0 or > 1000) r["penaltiPatuhBp"] = ["Penalti pematuhan mesti 0 hingga 1,000 bp semata."];
+        if (k.PenaltiKpiMaksPeratus is < 0 or > 100) r["penaltiKpiMaksPeratus"] = ["Had penalti KPI mesti 0 hingga 100%."];
+        if (k.PenaltiTidakDijalankanSen is < 0 or > 1_000_000) r["penaltiTidakDijalankanSen"] = ["Penalti perjalanan tidak dijalankan mesti RM0 hingga RM10,000."];
         if (k.HadBulananSen is <= 0) r["hadBulananSen"] = ["Had bulanan mesti lebih daripada sifar atau dibiarkan kosong."];
         if (k.SahHingga is { } h && h < k.SahDari) r["sahHingga"] = ["Tarikh tamat mesti selepas tarikh mula."];
         if (k.KodLaluan is not { Length: > 0 }) r["kodLaluan"] = ["Pilih sekurang-kurangnya satu laluan."];
@@ -313,9 +332,11 @@ public static partial class DanaEndpoints
         {
             id = await conn.ExecuteScalarAsync<int>(new CommandDefinition("""
                 INSERT INTO dana.kontrak (no_kontrak, syarikat_id, skim, kadar_sen_per_km, sasaran_tepat_masa_peratus, sasaran_patuh_peratus,
-                                          tolak_tambang, had_bulanan_sen, sah_dari, sah_hingga, aktif, dicipta_oleh)
-                VALUES (@No, @Syarikat, @Skim, @Kadar, @Tepat, @Patuh, @Tolak, @Had, @Dari, @Hingga, @Aktif, @Oleh) RETURNING id
-                """, Param(masuk, syarikat, JejakAudit.Pelaku(user)), tx, cancellationToken: ct));
+                                          tolak_tambang, had_bulanan_sen, sah_dari, sah_hingga, aktif, dicipta_oleh, asas_km,
+                                          penalti_tepat_masa_bp, penalti_patuh_bp, penalti_kpi_maks_peratus, penalti_tidak_dijalankan_sen)
+                VALUES (@No, @Syarikat, @Skim, @Kadar, @Tepat, @Patuh, @Tolak, @Had, @Dari, @Hingga, @Aktif, @Oleh, @AsasKm,
+                        @PTepat, @PPatuh, @PKpi, @PTidak) RETURNING id
+                """, Param(masuk, syarikat, JejakAudit.Pelaku(user), await ParameterSistem.BacaAsync(conn, ct, tx)), tx, cancellationToken: ct));
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -348,9 +369,11 @@ public static partial class DanaEndpoints
             await conn.ExecuteAsync(new CommandDefinition("""
                 UPDATE dana.kontrak SET no_kontrak = @No, skim = @Skim, kadar_sen_per_km = @Kadar, sasaran_tepat_masa_peratus = @Tepat,
                        sasaran_patuh_peratus = @Patuh, tolak_tambang = @Tolak, had_bulanan_sen = @Had, sah_dari = @Dari, sah_hingga = @Hingga,
-                       aktif = @Aktif, dikemas_kini_pada = now()
+                       aktif = @Aktif, asas_km = @AsasKm, penalti_tepat_masa_bp = @PTepat, penalti_patuh_bp = @PPatuh,
+                       penalti_kpi_maks_peratus = @PKpi, penalti_tidak_dijalankan_sen = @PTidak, dikemas_kini_pada = now()
                 WHERE id = @Id
-                """, new DynamicParameters(Param(masuk, sebelum.SyarikatId, "")).Tambah("Id", id), tx, cancellationToken: ct));
+                """, new DynamicParameters(Param(masuk, sebelum.SyarikatId, "", await ParameterSistem.BacaAsync(conn, ct, tx))).Tambah("Id", id),
+                tx, cancellationToken: ct));
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -365,21 +388,28 @@ public static partial class DanaEndpoints
         return TypedResults.NoContent();
     }
 
-    private static object Param(KontrakMasuk k, string syarikat, string oleh) => new
+    private static object Param(KontrakMasuk k, string syarikat, string oleh, IReadOnlyDictionary<string, int> p) => new
     {
         No = k.NoKontrak.Trim(),
         Syarikat = syarikat,
         k.Skim,
         Kadar = k.KadarSenPerKm,
-        Tepat = (short)k.SasaranTepatMasaPeratus,
-        Patuh = (short)k.SasaranPatuhPeratus,
-        // GUESS: SBST is gross cost (fares belong to the government and are netted off); ISBSF lets the operator keep fares.
-        Tolak = k.TolakTambang ?? k.Skim == "SBST",
+        Tepat = (short)(k.SasaranTepatMasaPeratus ?? p.GetValueOrDefault(KunciParameterDana.SasaranTepatMasaLalai, 90)),
+        Patuh = (short)(k.SasaranPatuhPeratus ?? p.GetValueOrDefault(KunciParameterDana.SasaranPatuhLalai, 95)),
+        // GUESS (defaults are parameters): SBST is gross cost, fares are netted off; ISBSF lets the operator keep fares.
+        Tolak = k.TolakTambang ?? (k.Skim == "SBST"
+            ? p.GetValueOrDefault(KunciParameterDana.TolakTambangSbst, 1) == 1
+            : p.GetValueOrDefault(KunciParameterDana.TolakTambangIsbsf, 0) == 1),
         Had = k.HadBulananSen,
         Dari = k.SahDari,
         Hingga = k.SahHingga,
         k.Aktif,
         Oleh = oleh,
+        AsasKm = k.AsasKm ?? AsasKmDana.Rancang,
+        PTepat = k.PenaltiTepatMasaBp,
+        PPatuh = k.PenaltiPatuhBp,
+        PKpi = k.PenaltiKpiMaksPeratus,
+        PTidak = k.PenaltiTidakDijalankanSen,
     };
 
     // ------------------------------------------------------------------ tuntutan: list, detail, CSV
@@ -575,19 +605,16 @@ public static partial class DanaEndpoints
                 SELECT 1 FROM bas.perjalanan p JOIN dana.kontrak_laluan kl ON kl.laluan_id = p.laluan_id AND kl.kontrak_id = @Kontrak
                 WHERE p.id = b.perjalanan_id AND p.tarikh BETWEEN @dari AND @hingga AND p.syarikat_id = @Syarikat);
             """, new { id, Kontrak = k.Id, dari, hingga, Syarikat = k.SyarikatId }, tx, cancellationToken: ct));
-        await KiraAsync(conn, tx, id, new TermaKontrak(k.KadarSenPerKm, k.SasaranTepatMasaPeratus, k.SasaranPatuhPeratus, k.TolakTambang, k.HadBulananSen), ct);
+        await KiraAsync(conn, tx, id, k.Terma(), ct);
         return null;
     }
 
     /// <summary>Runs <see cref="PengiraDana"/> on the stored lines and writes the result back.</summary>
-    private static async Task KiraAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, TermaKontrak terma, CancellationToken ct)
+    /// <param name="tersimpan">Penalty settings frozen on a submitted claim; null = contract rates over the current system parameters.</param>
+    private static async Task KiraAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, TermaKontrak terma, CancellationToken ct,
+        TetapanPenalti? tersimpan = null)
     {
-        var p = await ParameterSistem.BacaAsync(conn, ct, tx);
-        var penalti = new TetapanPenalti(
-            p.GetValueOrDefault(KunciParameterDana.PenaltiTepatMasaBp, 50),
-            p.GetValueOrDefault(KunciParameterDana.PenaltiPatuhBp, 50),
-            p.GetValueOrDefault(KunciParameterDana.PenaltiKpiMaksPeratus, 10),
-            p.GetValueOrDefault(KunciParameterDana.PenaltiTidakDijalankanSen, 5000));
+        var penalti = tersimpan ?? terma.Penalti(await PenaltiSistemAsync(conn, tx, ct));
         var baris = (await conn.QueryAsync<BarisTuntutan>(new CommandDefinition(PilihBaris, new { id }, tx, cancellationToken: ct)))
             .Select(b => new BarisDana(b.PerjalananId, b.Status, b.TepatMasa, b.Patuh, b.KmRancang, b.KmSebenar, b.Penumpang, b.KutipanTambangSen, b.DiterimaPertikaian))
             .ToList();
@@ -646,10 +673,23 @@ public static partial class DanaEndpoints
     }
 
     /// <summary>Contract terms frozen at submission (read back from the claim's parameter snapshot).</summary>
-    private static TermaKontrak TermaTersimpan(Tuntutan t)
+    private static async Task<TetapanPenalti> PenaltiSistemAsync(NpgsqlConnection conn, NpgsqlTransaction tx, CancellationToken ct)
+    {
+        var p = await ParameterSistem.BacaAsync(conn, ct, tx);
+        return new TetapanPenalti(
+            p.GetValueOrDefault(KunciParameterDana.PenaltiTepatMasaBp, 50),
+            p.GetValueOrDefault(KunciParameterDana.PenaltiPatuhBp, 50),
+            p.GetValueOrDefault(KunciParameterDana.PenaltiKpiMaksPeratus, 10),
+            p.GetValueOrDefault(KunciParameterDana.PenaltiTidakDijalankanSen, 5000));
+    }
+
+    /// <summary>Contract terms and penalty settings frozen when the claim was submitted.</summary>
+    private static (TermaKontrak Terma, TetapanPenalti? Penalti) TermaTersimpan(Tuntutan t)
     {
         using var doc = JsonDocument.Parse(t.Parameter);
-        return doc.RootElement.GetProperty("kontrak").Deserialize<TermaKontrak>(JsonSerializerOptions.Web)!;
+        var terma = doc.RootElement.GetProperty("kontrak").Deserialize<TermaKontrak>(JsonSerializerOptions.Web)!;
+        var penalti = doc.RootElement.TryGetProperty("penalti", out var e) ? e.Deserialize<TetapanPenalti>(JsonSerializerOptions.Web) : null;
+        return (terma, penalti);
     }
 
     // ------------------------------------------------------------------ workflow
@@ -698,7 +738,7 @@ public static partial class DanaEndpoints
         return TypedResults.NoContent();
     }
 
-    /// <summary>Approval by a second officer. GUESS: maker-checker, the verifier may not approve the same claim.</summary>
+    /// <summary>Approval. GUESS: maker-checker, the verifier may not approve the same claim (parameter dana.pegawai_berbeza, 1 = on).</summary>
     private static async Task<IResult> Luluskan(long id, CatatanMasuk? masuk, ClaimsPrincipal user, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -707,7 +747,8 @@ public static partial class DanaEndpoints
         if (t is null) return TypedResults.NotFound();
         if (t.Status != Disahkan) return Ralat("status", "Hanya tuntutan yang telah disahkan boleh diluluskan.");
         var oleh = JejakAudit.Pelaku(user);
-        if (t.DisahkanOleh == oleh) return Ralat("pengguna", "Tuntutan mesti diluluskan oleh pegawai lain daripada pegawai yang mengesahkannya.");
+        var p = await ParameterSistem.BacaAsync(conn, ct, tx);
+        if (p.GetValueOrDefault(KunciParameterDana.PegawaiBerbeza, 1) == 1 && t.DisahkanOleh == oleh) return Ralat("pengguna", "Tuntutan mesti diluluskan oleh pegawai lain daripada pegawai yang mengesahkannya.");
         await conn.ExecuteAsync(new CommandDefinition("""
             UPDATE dana.tuntutan SET status = 'DILULUSKAN', diluluskan_oleh = @oleh, diluluskan_pada = now(), dikemas_kini_pada = now() WHERE id = @id
             """, new { id, oleh }, tx, cancellationToken: ct));
@@ -813,9 +854,13 @@ public static partial class DanaEndpoints
             await conn.ExecuteAsync(new CommandDefinition(
                 "UPDATE dana.tuntutan_perjalanan SET diterima_pertikaian = true WHERE tuntutan_id = @t AND perjalanan_id = @pid",
                 new { t = t.Id, pid }, tx, cancellationToken: ct));
-            await KiraAsync(conn, tx, t.Id, t.DikiraPada is null || t.Status == Draf || t.Status == Dikembalikan
-                ? await TermaSemasaAsync(conn, tx, t.KontrakId, ct)
-                : TermaTersimpan(t), ct);
+            if (t.DikiraPada is null || t.Status == Draf || t.Status == Dikembalikan)
+                await KiraAsync(conn, tx, t.Id, await TermaSemasaAsync(conn, tx, t.KontrakId, ct), ct);
+            else
+            {
+                var (terma, penalti) = TermaTersimpan(t);
+                await KiraAsync(conn, tx, t.Id, terma, ct, penalti);
+            }
         }
         await audit.RekodAsync(TindakanAuditDana.PertikaianDiputuskan, t.NoTuntutan, new { pertikaianId = id, masuk.Terima, keputusan }, ct, conn, tx);
         await tx.CommitAsync(ct);
@@ -825,7 +870,7 @@ public static partial class DanaEndpoints
     private static async Task<TermaKontrak> TermaSemasaAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int kontrakId, CancellationToken ct)
     {
         var k = await conn.QuerySingleAsync<Kontrak>(new CommandDefinition(PilihKontrak + " WHERE k.id = @id", new { id = kontrakId }, tx, cancellationToken: ct));
-        return new TermaKontrak(k.KadarSenPerKm, k.SasaranTepatMasaPeratus, k.SasaranPatuhPeratus, k.TolakTambang, k.HadBulananSen);
+        return k.Terma();
     }
 
     // ------------------------------------------------------------------ report (SF-REP)
@@ -859,6 +904,11 @@ public static class KunciParameterDana
     public const string PenaltiPatuhBp = "dana.penalti_patuh_bp";
     public const string PenaltiKpiMaksPeratus = "dana.penalti_kpi_maks_peratus";
     public const string PenaltiTidakDijalankanSen = "dana.penalti_tidak_dijalankan_sen";
+    public const string SasaranTepatMasaLalai = "dana.sasaran_tepat_masa_lalai";
+    public const string SasaranPatuhLalai = "dana.sasaran_patuh_lalai";
+    public const string TolakTambangSbst = "dana.tolak_tambang_sbst";
+    public const string TolakTambangIsbsf = "dana.tolak_tambang_isbsf";
+    public const string PegawaiBerbeza = "dana.pegawai_berbeza";
 }
 
 public static class TindakanAuditDana

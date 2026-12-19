@@ -149,7 +149,7 @@ public static class TeksiEndpoints
 {
     /// <summary>Taxi and hire car vehicles: their permit class, or a taxi / hire car mode with no class yet.</summary>
     internal const string SyaratTeksi = """
-        (k.kategori_permit IN ('TB', 'TE', 'TLT', 'KS', 'KSPS') OR (k.kategori_permit IS NULL AND k.mod_kod IN ('TEKSI', 'KERETA_SEWA')))
+        (k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'TEKSI') OR (k.kategori_permit IS NULL AND k.mod_kod IN ('TEKSI', 'KERETA_SEWA')))
         """;
 
     public static IEndpointRouteBuilder MapTeksi(this IEndpointRouteBuilder app)
@@ -201,9 +201,12 @@ public static class TeksiEndpoints
         }
         await using var conn = await db.OpenConnectionAsync(ct);
         var sumber = await PemprosesTelematik.SumberAsync(conn, user.FindFirstValue("azp") ?? user.FindFirstValue("client_id"), ct);
+        // Taxi and hire-car permit categories are master data (Pentadbiran > Rujukan, group TEKSI).
+        var kodTeksi = (await conn.QueryAsync<string>(new CommandDefinition(
+            "SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'TEKSI'", cancellationToken: ct))).ToHashSet();
         await using var tx = await conn.BeginTransactionAsync(ct);
         var h = await PemprosesPerjalanan.SimpanAsync(conn, tx, "TEK", sumber, senarai,
-            (_, mod, kat) => mod is "TEKSI" or "KERETA_SEWA" || kat is "TB" or "TE" or "TLT" or "KS" or "KSPS"
+            (_, mod, kat) => mod is "TEKSI" or "KERETA_SEWA" || (kat is not null && kodTeksi.Contains(kat))
                 ? null : "Kenderaan ini bukan teksi atau kereta sewa.", kini, ct);
         await tx.CommitAsync(ct);
         return TypedResults.Ok(h with { Ditolak = h.Ditolak + ralat.Count, Ralat = [.. ralat, .. h.Ralat] });
@@ -271,7 +274,10 @@ public static class TeksiEndpoints
             cancellationToken: ct))).ToList();
 
         var gpsAktif = semua.Count(k => k.StatusGps == "AKTIF");
-        var ringkasan = new RingkasanTeksi(semua.Count, semua.Count(k => k.Kategori is "TB" or "TE" or "TLT"), semua.Count(k => k.Kategori is "KS" or "KSPS"),
+        var modKategori = (await conn.QueryAsync<(string Kod, string Mod)>(new CommandDefinition(
+            "SELECT kod, mod_kod FROM teras.kategori_permit WHERE kumpulan = 'TEKSI'", cancellationToken: ct))).ToDictionary(x => x.Kod, x => x.Mod);
+        var keretaSewa = semua.Count(k => modKategori.GetValueOrDefault(k.Kategori) == "KERETA_SEWA");
+        var ringkasan = new RingkasanTeksi(semua.Count, semua.Count - keretaSewa, keretaSewa,
             gpsAktif, semua.Count == 0 ? null : Math.Round(100.0 * gpsAktif / semua.Count, 1), semua.Count(k => k.StatusPsv == "SAH"),
             semua.Sum(k => k.PerjalananHariIni), semua.Sum(k => k.TambangHariIniSen), semua.Sum(k => k.AmaranHariIni), semua.Count(k => k.AmaranHariIni > 0));
 
@@ -571,8 +577,8 @@ public static class TeksiEndpoints
                   AND (@Skop::text IS NULL OR p.syarikat_id = @Skop)
             ), kend AS (
                 SELECT k.no_pendaftaran FROM teras.kenderaan k
-                WHERE k.aktif AND (k.mod_kod = ANY (@ModKenderaan) OR (@Modul = 'EH' AND k.kategori_permit = 'EH')
-                                   OR (@Modul = 'TEK' AND k.kategori_permit IN ('TB', 'TE', 'TLT', 'KS', 'KSPS')))
+                WHERE k.aktif AND (k.mod_kod = ANY (@ModKenderaan) OR (@Modul = 'EH' AND k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'EHAILING'))
+                                   OR (@Modul = 'TEK' AND k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'TEKSI')))
                   AND (@Skop::text IS NULL OR k.syarikat_id = @Skop)
             ), titik AS (
                 SELECT kw.kod, count(*) AS n FROM telematik.kedudukan d JOIN kend USING (no_pendaftaran)
@@ -639,10 +645,11 @@ public static class TeksiEndpoints
         if (mesej.Length is < 5 or > 1000) return BasEndpoints.Ralat("mesej", "Mesej mesti 5 hingga 1000 aksara.");
         var no = RujukanEndpoints.NormalkanNoPendaftaran(masuk.NoPendaftaran);
         await using var conn = await db.OpenConnectionAsync(ct);
-        var k = await conn.QuerySingleOrDefaultAsync<(string Syarikat, string ModKod, string? Kategori)>(new CommandDefinition(
-            "SELECT syarikat_id, mod_kod, kategori_permit FROM teras.kenderaan WHERE no_pendaftaran = @no", new { no }, cancellationToken: ct));
+        var k = await conn.QuerySingleOrDefaultAsync<(string Syarikat, string ModKod, string? Kategori, bool KategoriEh)>(new CommandDefinition(
+            "SELECT k.syarikat_id, k.mod_kod, k.kategori_permit, COALESCE(c.kumpulan = 'EHAILING', false) FROM teras.kenderaan k " +
+            "LEFT JOIN teras.kategori_permit c ON c.kod = k.kategori_permit WHERE k.no_pendaftaran = @no", new { no }, cancellationToken: ct));
         if (k.Syarikat is null) return BasEndpoints.Ralat("noPendaftaran", "Kenderaan tidak dijumpai.");
-        var modul = k.ModKod == "E_HAILING" || k.Kategori == "EH" ? "EH" : "TEK";
+        var modul = k.ModKod == "E_HAILING" || k.KategoriEh ? "EH" : "TEK";
         var syarikat = k.Syarikat;
         if (masuk.PerjalananId is { } pid)
         {
