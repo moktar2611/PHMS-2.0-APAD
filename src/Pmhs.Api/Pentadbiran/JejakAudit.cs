@@ -71,4 +71,5 @@ public static class TindakanAudit
     public const string ModKenderaanDikemasKini = "MOD_KENDERAAN_DIKEMAS_KINI";
     public const string KodDicipta = "KOD_DICIPTA";
     public const string KodDikemasKini = "KOD_DIKEMAS_KINI";
+    public const string KategoriPermitDikemasKini = "KATEGORI_PERMIT_DIKEMAS_KINI";
 }

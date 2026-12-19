@@ -7,9 +7,11 @@ using Npgsql;
 using Pmhs.Api.Auth;
 using Pmhs.Api.Barangan;
 using Pmhs.Api.Bas;
+using Pmhs.Api.Dana;
 using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
+using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
 using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Telematik;
@@ -54,7 +56,12 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.UrusHentian, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
     .AddPolicy(Polisi.UrusOperasi, p => p.RequireAssertion(c =>
         c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
-        || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)));
+        || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
+    .AddPolicy(Polisi.UrusDana, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
+    .AddPolicy(Polisi.TuntutanDana, p => p.RequireAssertion(c =>
+        c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
+        || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
+    .AddPolicy(Polisi.UrusPelancongan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -99,6 +106,12 @@ builder.Services.AddSingleton<PenilaiOperasi>();
 builder.Services.AddHostedService<PerkhidmatanOperasi>();
 builder.Services.AddSingleton<IPuspakom, StubPuspakom>();
 builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPuspakom>());
+
+// Mod Pelancongan (SF-PEL): MOTAC TOBTAB licence connector (STUB) and the daily licence refresh.
+builder.Services.AddSingleton<IMotac, StubMotac>();
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IMotac>());
+builder.Services.AddSingleton<PenyemakTobtab>();
+builder.Services.AddHostedService<PerkhidmatanTobtab>();
 
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
@@ -167,6 +180,8 @@ app.MapLuaran();
 app.MapBas();
 app.MapGtfs();
 app.MapBarangan();
+app.MapDana();
+app.MapPelancongan();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

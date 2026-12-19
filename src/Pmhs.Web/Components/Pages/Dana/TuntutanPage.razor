@@ -1,0 +1,140 @@
+@page "/dana/tuntutan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Tuntutan dana ISBSF/SBST · PMHS 2.0</PageTitle>
+
+<h1>Tuntutan dana ISBSF/SBST</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<AuthorizeView Roles="@Label.TuntutanDana">
+    <section class="panel">
+        <h2>Jana tuntutan bulanan</h2>
+        @if (kontrak.Count(k => k.Aktif) == 0)
+        {
+            <p>Tiada kontrak aktif. Kontrak ditetapkan oleh pegawai BPPP di <a href="/dana/kontrak">Kontrak dana</a>.</p>
+        }
+        else
+        {
+            <form method="post" @formname="jana" @onsubmit="JanaAsync" data-enhance="false" class="borang sebaris">
+                <AntiforgeryToken />
+                <label>
+                    Kontrak
+                    <select name="kontrakId" required>
+                        @foreach (var k in kontrak.Where(k => k.Aktif))
+                        {
+                            <option value="@k.Id" selected="@(k.Id == Kontrak)">@k.NoKontrak · @k.Skim · @k.SyarikatId</option>
+                        }
+                    </select>
+                </label>
+                <label>Bulan <input type="month" name="bulan" value="@BulanLalu" required /></label>
+                <div class="tindakan"><button type="submit">Jana dan kira</button></div>
+            </form>
+            <p class="bantuan">Tuntutan dikira daripada perjalanan harian Mod Bas bagi laluan dalam kontrak: perjalanan dirancang (BOP), dijalankan, ketepatan masa,
+                pematuhan hentian, km, penumpang dan kutipan tambang. Hanya bulan yang telah tamat dan semua perjalanannya telah dinilai boleh dituntut.</p>
+        }
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai tuntutan (@senarai.Count)</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Tahun <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
+        <label>
+            Status
+            <select name="status">
+                <option value="">Semua</option>
+                @foreach (var s in new[] { "DRAF", "DIHANTAR", "DISAHKAN", "DILULUSKAN", "DIBAYAR", "DIKEMBALIKAN" })
+                {
+                    <option value="@s" selected="@(s == Status)">@Label.StatusTuntutan(s)</option>
+                }
+            </select>
+        </label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada tuntutan.</p>
+    }
+    else
+    {
+        <div class="kad-kpi">
+            <div class="kad"><span>Tuntutan</span><span class="nilai">@senarai.Count</span></div>
+            <div class="kad berhenti"><span>Menunggu tindakan APAD</span><span class="nilai">@senarai.Count(t => t.Status is "DIHANTAR" or "DISAHKAN")</span></div>
+            <div class="kad"><span>Amaun layak</span><span class="nilai">@Label.Ringgit(senarai.Sum(t => t.AmaunLayakSen))</span></div>
+            <div class="kad bergerak"><span>Diluluskan / dibayar</span><span class="nilai">@Label.Ringgit(senarai.Where(t => t.Status is "DILULUSKAN" or "DIBAYAR").Sum(t => t.AmaunLayakSen))</span></div>
+        </div>
+        <div class="jadual-skrol">
+            <table data-testid="senarai-tuntutan">
+                <thead><tr><th>No. tuntutan</th><th>Bulan</th><th>Syarikat</th><th>Kontrak</th><th>Skim</th><th>Perjalanan layak</th><th>% tepat masa</th>
+                    <th>% patuh</th><th>Km layak</th><th>Amaun asas</th><th>Amaun layak</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var t in senarai)
+                    {
+                        <tr>
+                            <td><a href="/dana/tuntutan/@t.Id">@t.NoTuntutan</a></td>
+                            <td>@t.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@(t.NamaSyarikat ?? t.SyarikatId)</td>
+                            <td>@t.NoKontrak</td>
+                            <td>@t.Skim</td>
+                            <td>@t.PerjalananLayak / @t.PerjalananDirancang</td>
+                            <td>@Peratus(t.PeratusTepatMasa)</td>
+                            <td>@Peratus(t.PeratusPatuh)</td>
+                            <td>@Label.Km(t.KmLayak)</td>
+                            <td>@Label.Ringgit(t.AmaunAsasSen)</td>
+                            <td><strong>@Label.Ringgit(t.AmaunLayakSen)</strong></td>
+                            <td>
+                                <span class="@Label.KelasTuntutan(t.Status)"><NamaKod Kategori="status_tuntutan_dana" Kod="@t.Status" Lalai="@Label.StatusTuntutan(t.Status)" /></span>
+                                @if (t.PertikaianTerbuka > 0) { <span class="label-kecil">@t.PertikaianTerbuka pertikaian</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+    [SupplyParameterFromQuery] public int? Tahun { get; set; }
+    [SupplyParameterFromQuery] public int? Kontrak { get; set; }
+    [SupplyParameterFromForm(Name = "kontrakId")] public int? KontrakId { get; set; }
+    [SupplyParameterFromForm(Name = "bulan")] public string? Bulan { get; set; }
+
+    private int tahun;
+    private IReadOnlyList<Kontrak> kontrak = [];
+    private IReadOnlyList<TuntutanRingkas> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    private static string BulanLalu => Label.HariIni().AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    private static string Peratus(decimal? p) => p is null ? "-" : string.Create(CultureInfo.InvariantCulture, $"{p:0.0}%");
+
+    protected override async Task OnInitializedAsync()
+    {
+        tahun = Tahun ?? Label.HariIni().Year;
+        kontrak = await Api.SenaraiKontrakAsync(Syarikat);
+        var semua = await Api.SenaraiTuntutanAsync(Syarikat, Status, Tahun is null && Status is null ? null : tahun);
+        senarai = Kontrak is { } k ? semua.Where(t => t.KontrakId == k).ToList() : semua;
+    }
+
+    private async Task JanaAsync()
+    {
+        var h = await Api.JanaTuntutanAsync(KontrakId ?? 0, Bulan ?? "");
+        if (h.Berjaya && h.Nilai.TryGetProperty("id", out var id))
+        {
+            Nav.NavigateTo($"/dana/tuntutan/{id.GetInt64()}?mesej={Uri.EscapeDataString("Tuntutan draf dijana. Semak pengiraan, kemudian hantar kepada APAD.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+}

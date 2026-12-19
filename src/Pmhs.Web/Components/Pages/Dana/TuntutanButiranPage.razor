@@ -1,0 +1,285 @@
+@page "/dana/tuntutan/{Id:long}"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Text.Json
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Tuntutan @(data?.Tuntutan.NoTuntutan) · PMHS 2.0</PageTitle>
+
+@if (data is null)
+{
+    <h1>Tuntutan tidak dijumpai</h1>
+    <p><a href="/dana/tuntutan">Kembali ke senarai tuntutan</a></p>
+}
+else
+{
+    var t = data.Tuntutan;
+    var bolehUbah = t.Status is "DRAF" or "DIKEMBALIKAN";
+    var bolehTikai = t.Status is "DRAF" or "DIHANTAR" or "DIKEMBALIKAN";
+    <div class="tajuk">
+        <h1>Tuntutan @t.NoTuntutan <span class="@Label.KelasTuntutan(t.Status)"><NamaKod Kategori="status_tuntutan_dana" Kod="@t.Status" Lalai="@Label.StatusTuntutan(t.Status)" /></span></h1>
+        <a class="butang" href="/dana/data/tuntutan/@(t.Id).csv">Muat turun CSV</a>
+    </div>
+    <p class="kecil">@(t.NamaSyarikat ?? t.SyarikatId) · Kontrak @t.NoKontrak (@t.Skim) · Bulan @t.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)
+        · Dikira @Label.Masa(t.DikiraPada)</p>
+    <Notis Mesej="@Mesej" />
+    <SenaraiRalat Ralat="ralat" />
+    @if (t.Status == "DIKEMBALIKAN" && t.Catatan is not null)
+    {
+        <div class="notis penting">Dikembalikan oleh APAD: @t.Catatan</div>
+    }
+
+    <section class="panel">
+        <h2>Tindakan</h2>
+        <div class="tindakan">
+            <AuthorizeView Roles="@Label.TuntutanDana" Context="op">
+                @if (bolehUbah)
+                {
+                    <form method="post" @formname="kira" @onsubmit='() => TindakanAsync("kira", null, "Tuntutan dikira semula daripada data perjalanan terkini.")' data-enhance="false">
+                        <AntiforgeryToken /><button type="submit">Kira semula</button>
+                    </form>
+                    <form method="post" @formname="hantar" @onsubmit='() => TindakanAsync("hantar", null, "Tuntutan dihantar kepada APAD untuk pengesahan.")' data-enhance="false">
+                        <AntiforgeryToken /><button type="submit" onclick="return confirm('Hantar tuntutan ini kepada APAD? Pengiraan akan dibekukan.')">Hantar kepada APAD</button>
+                    </form>
+                }
+            </AuthorizeView>
+            <AuthorizeView Roles="@Label.UrusDana" Context="apad">
+                @if (t.Status == "DIHANTAR")
+                {
+                    <form method="post" @formname="sahkan" @onsubmit='() => TindakanAsync("sahkan", new { catatan = Catatan }, "Tuntutan disahkan. Menunggu kelulusan pegawai kedua.")' data-enhance="false" class="tindakan">
+                        <AntiforgeryToken /><button type="submit">Sahkan</button>
+                    </form>
+                }
+                @if (t.Status == "DISAHKAN")
+                {
+                    <form method="post" @formname="luluskan" @onsubmit='() => TindakanAsync("luluskan", new { catatan = Catatan }, "Tuntutan diluluskan untuk bayaran.")' data-enhance="false">
+                        <AntiforgeryToken /><button type="submit">Luluskan</button>
+                    </form>
+                }
+                @if (t.Status is "DIHANTAR" or "DISAHKAN")
+                {
+                    <form method="post" @formname="kembalikan" @onsubmit='() => TindakanAsync("kembalikan", new { catatan = Catatan }, "Tuntutan dikembalikan kepada pengendali.")' data-enhance="false" class="tindakan">
+                        <AntiforgeryToken />
+                        <input name="catatan" placeholder="Sebab dikembalikan" required minlength="5" />
+                        <button type="submit">Kembalikan</button>
+                    </form>
+                }
+                @if (t.Status == "DILULUSKAN")
+                {
+                    <form method="post" @formname="bayar" @onsubmit='() => TindakanAsync("bayar", new { rujukan = Rujukan }, "Tuntutan ditanda dibayar.")' data-enhance="false" class="tindakan">
+                        <AntiforgeryToken />
+                        <input name="rujukan" placeholder="No. baucar / rujukan bayaran" required />
+                        <button type="submit">Tanda dibayar</button>
+                    </form>
+                }
+            </AuthorizeView>
+            @if (t.Status == "DIBAYAR")
+            {
+                <span>Dibayar @Label.Masa(t.DibayarPada), rujukan @t.RujukanBayaran.</span>
+            }
+        </div>
+        <p class="bantuan">Aliran: Draf → Dihantar (pengendali) → Disahkan (pegawai BPPP) → Diluluskan (pegawai lain) → Dibayar. GUESS: peranan pengesah dan pelulus
+            perlu disahkan oleh APAD.</p>
+    </section>
+
+    <div class="dua-lajur">
+        <section class="panel">
+            <h2>Pengiraan</h2>
+            <table data-testid="pengiraan">
+                <tbody>
+                    <tr><td>Perjalanan dirancang (BOP)</td><td>@t.PerjalananDirancang</td></tr>
+                    <tr><td>Dijalankan / tidak dijalankan / dibatalkan</td><td>@t.PerjalananDijalankan / @t.PerjalananTidakDijalankan / @t.PerjalananDibatalkan</td></tr>
+                    <tr><td>Perjalanan layak dibayar</td><td>@t.PerjalananLayak</td></tr>
+                    <tr><td>Ketepatan masa (sasaran @SasaranTepat%)</td><td>@Peratus(t.PeratusTepatMasa)</td></tr>
+                    <tr><td>Pematuhan perjalanan (sasaran @SasaranPatuh%)</td><td>@Peratus(t.PeratusPatuh)</td></tr>
+                    <tr><td>Km layak × kadar @Label.Ringgit((long)t.KadarSenPerKm)/km</td><td>@Label.Km(t.KmLayak) km</td></tr>
+                    <tr><th>Amaun asas</th><th>@Label.Ringgit(t.AmaunAsasSen)</th></tr>
+                    <tr><td>− Penalti ketepatan masa</td><td>@Label.Ringgit(t.PenaltiTepatMasaSen)</td></tr>
+                    <tr><td>− Penalti pematuhan perjalanan</td><td>@Label.Ringgit(t.PenaltiPatuhSen)</td></tr>
+                    <tr><td>− Penalti perjalanan tidak dijalankan</td><td>@Label.Ringgit(t.PenaltiTidakDijalankanSen)</td></tr>
+                    <tr><td>− Kutipan tambang @(t.PotonganTambangSen == 0 ? "(disimpan pengendali)" : "")</td><td>@Label.Ringgit(t.PotonganTambangSen)</td></tr>
+                    @if (t.PotonganHadSen > 0)
+                    {
+                        <tr><td>− Melebihi had bulanan kontrak</td><td>@Label.Ringgit(t.PotonganHadSen)</td></tr>
+                    }
+                    <tr><th>Amaun layak dituntut</th><th data-testid="amaun-layak">@Label.Ringgit(t.AmaunLayakSen)</th></tr>
+                </tbody>
+            </table>
+            <p class="kecil">Penumpang @t.Penumpang.ToString("N0", CultureInfo.InvariantCulture) · kutipan tambang @Label.Ringgit(t.KutipanTambangSen)
+                · km sebenar @Label.Km(t.KmSebenar)</p>
+        </section>
+
+        <section class="panel">
+            <h2>Mengikut laluan</h2>
+            <table>
+                <thead><tr><th>Laluan</th><th>Dirancang</th><th>Layak</th><th>Tidak dijalankan</th><th>Km layak</th><th>Tambang</th></tr></thead>
+                <tbody>
+                    @foreach (var l in data.Laluan)
+                    {
+                        <tr><td><a href="/bas/laluan/@l.LaluanId">@l.KodLaluan</a></td><td>@l.Dirancang</td><td>@l.Layak</td><td>@l.TidakDijalankan</td>
+                            <td>@Label.Km(l.KmLayak)</td><td>@Label.Ringgit(l.KutipanTambangSen)</td></tr>
+                    }
+                </tbody>
+            </table>
+            <h2 style="margin-top:1rem">Sejarah status</h2>
+            <ul class="kecil">
+                @foreach (var g in data.Log)
+                {
+                    <li>@Label.Masa(g.Masa) · @g.Oleh: @if (g.Daripada is not null) {<NamaKod Kategori="status_tuntutan_dana" Kod="@g.Daripada" Lalai="@Label.StatusTuntutan(g.Daripada)" /><text> → </text>}<NamaKod Kategori="status_tuntutan_dana" Kod="@g.Kepada" Lalai="@Label.StatusTuntutan(g.Kepada)" />@(g.Catatan is null ? "" : $" ({g.Catatan})")</li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>Pertikaian (@data.Pertikaian.Count)</h2>
+        @if (data.Pertikaian.Count > 0)
+        {
+            <table data-testid="senarai-pertikaian">
+                <thead><tr><th>Perkara</th><th>Sebab</th><th>Dibuka</th><th>Status</th><th>Keputusan</th></tr></thead>
+                <tbody>
+                    @foreach (var p in data.Pertikaian)
+                    {
+                        <tr>
+                            <td>@(p.PerjalananId is { } pj ? $"Perjalanan #{pj}" : "Keseluruhan tuntutan")</td>
+                            <td>@p.Sebab</td>
+                            <td>@p.DibukaOleh <span class="kecil">@Label.Masa(p.DibukaPada)</span></td>
+                            <td>@Label.StatusPertikaian(p.Status)</td>
+                            <td>
+                                @if (p.Status == "TERBUKA" && bolehTikai)
+                                {
+                                    <AuthorizeView Roles="@Label.UrusDana" Context="apad">
+                                        <form method="post" @formname="@($"putus-{p.Id}")" @onsubmit="() => PutusAsync(p.Id)" data-enhance="false" class="tindakan">
+                                            <AntiforgeryToken />
+                                            <input name="keputusan" placeholder="Keputusan dan alasan" required minlength="5" />
+                                            <button type="submit" name="terima" value="ya" class="kecil">Terima</button>
+                                            <button type="submit" name="terima" value="tidak" class="kecil">Tolak</button>
+                                        </form>
+                                    </AuthorizeView>
+                                }
+                                else
+                                {
+                                    @p.Keputusan <span class="kecil">@p.DiputuskanOleh @Label.Masa(p.DiputuskanPada)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        @if (bolehTikai)
+        {
+            <AuthorizeView Roles="@Label.TuntutanDana" Context="op">
+                <form method="post" @formname="tikai-umum" @onsubmit="() => TikaiAsync(null)" data-enhance="false" class="borang sebaris" style="margin-top:.75rem">
+                    <AntiforgeryToken />
+                    <label>Pertikaian keseluruhan tuntutan <input name="sebab" placeholder="Sebab (sekurang-kurangnya 10 aksara)" minlength="10" required /></label>
+                    <div class="tindakan"><button type="submit">Buka pertikaian</button></div>
+                </form>
+                <p class="bantuan">Untuk mempertikaikan satu perjalanan (cth. bas berjalan tetapi data telematik terputus), gunakan butang pada baris perjalanan di bawah.
+                    Pertikaian yang diterima menjadikan perjalanan itu layak dibayar dan tuntutan dikira semula.</p>
+            </AuthorizeView>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="tajuk">
+            <h2>Perjalanan (@BarisDipapar.Count daripada @data.Baris.Count)</h2>
+            <a href="@($"/dana/tuntutan/{t.Id}{(Semua ? "" : "?semua=true")}")">@(Semua ? "Tunjuk yang tidak layak sahaja" : "Tunjuk semua perjalanan")</a>
+        </div>
+        <div class="jadual-skrol">
+            <table data-testid="baris-tuntutan">
+                <thead><tr><th>Tarikh</th><th>Laluan</th><th>Bertolak</th><th>Status</th><th>Tepat masa</th><th>Patuh</th><th>Km rancang</th><th>Km sebenar</th>
+                    <th>Penumpang</th><th>Keputusan</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var b in BarisDipapar)
+                    {
+                        <tr class="@(b.Layak ? "" : "baris-ralat")">
+                            <td>@Label.Tarikh(b.Tarikh)</td>
+                            <td>@b.KodLaluan</td>
+                            <td><a href="/bas/perjalanan/@b.PerjalananId">@Label.Jam(b.RancangBertolak)</a></td>
+                            <td>@Label.StatusPerjalanan(b.Status)</td>
+                            <td>@Label.YaTidak(b.TepatMasa)</td>
+                            <td>@Label.YaTidak(b.Patuh)</td>
+                            <td>@Label.Km(b.KmRancang)</td>
+                            <td>@Label.Km(b.KmSebenar)</td>
+                            <td>@b.Penumpang</td>
+                            <td><NamaKod Kategori="sebab_baris_dana" Kod="@b.Sebab" Lalai="@Label.SebabBaris(b.Sebab)" /></td>
+                            <td>
+                                @if (!b.Layak && bolehTikai && !data.Pertikaian.Any(p => p.PerjalananId == b.PerjalananId && p.Status == "TERBUKA"))
+                                {
+                                    <AuthorizeView Roles="@Label.TuntutanDana" Context="op">
+                                        <form method="post" @formname="@($"tikai-{b.PerjalananId}")" @onsubmit="() => TikaiAsync(b.PerjalananId)" data-enhance="false" class="tindakan">
+                                            <AntiforgeryToken />
+                                            <input name="sebab" placeholder="Sebab pertikaian" minlength="10" required />
+                                            <button type="submit" class="kecil">Pertikai</button>
+                                        </form>
+                                    </AuthorizeView>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public bool Semua { get; set; }
+    [SupplyParameterFromForm(Name = "catatan")] public string? Catatan { get; set; }
+    [SupplyParameterFromForm(Name = "rujukan")] public string? Rujukan { get; set; }
+    [SupplyParameterFromForm(Name = "sebab")] public string? Sebab { get; set; }
+    [SupplyParameterFromForm(Name = "keputusan")] public string? Keputusan { get; set; }
+    [SupplyParameterFromForm(Name = "terima")] public string? Terima { get; set; }
+
+    private TuntutanButiran? data;
+    private IReadOnlyList<string>? ralat;
+    private int SasaranTepat, SasaranPatuh;
+
+    private List<BarisTuntutan> BarisDipapar => data is null ? [] : Semua ? data.Baris.ToList() : data.Baris.Where(b => !b.Layak || b.DiterimaPertikaian).ToList();
+
+    private static string Peratus(decimal? p) => p is null ? "-" : string.Create(CultureInfo.InvariantCulture, $"{p:0.0}%");
+
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Api.TuntutanAsync(Id);
+        if (data is null) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(data.Tuntutan.Parameter);
+            if (doc.RootElement.TryGetProperty("kontrak", out var k))
+            {
+                SasaranTepat = k.GetProperty("sasaranTepatMasaPeratus").GetInt32();
+                SasaranPatuh = k.GetProperty("sasaranPatuhPeratus").GetInt32();
+            }
+        }
+        catch (JsonException)
+        {
+            // older snapshot without terms
+        }
+    }
+
+    private void Selesai(string m) => Nav.NavigateTo($"/dana/tuntutan/{Id}?mesej={Uri.EscapeDataString(m)}");
+
+    private async Task TindakanAsync(string tindakan, object? badan, string berjaya)
+    {
+        var h = await Api.TindakanTuntutanAsync(Id, tindakan, badan);
+        if (h.Berjaya) Selesai(berjaya); else ralat = h.Ralat;
+    }
+
+    private async Task TikaiAsync(long? perjalananId)
+    {
+        var h = await Api.BukaPertikaianAsync(Id, perjalananId, Sebab ?? "");
+        if (h.Berjaya) Selesai("Pertikaian dibuka. APAD akan memutuskannya sebelum mengesahkan tuntutan."); else ralat = h.Ralat;
+    }
+
+    private async Task PutusAsync(long pertikaianId)
+    {
+        var terima = Terima == "ya";
+        var h = await Api.PutusPertikaianAsync(pertikaianId, terima, Keputusan ?? "");
+        if (h.Berjaya) Selesai(terima ? "Pertikaian diterima dan tuntutan dikira semula." : "Pertikaian ditolak."); else ralat = h.Ralat;
+    }
+}

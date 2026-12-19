@@ -256,6 +256,67 @@ radius 50 m (terminal 150 m); stops kept centrally by APAD; operators can't edit
 dangerous-goods delivery counts as on board from 1 h before to 12 h after its planned departure; cancelled trips with
 a reason are not "not run"; GTFS import uses the most common stop pattern per route and direction.
 
+## Phase 2 Q1: Pengiraan Dana ISBSF/SBST and Mod Pelancongan (PEL)
+
+Migration `V0006` adds schemas `dana` and `pelancongan`, the mode `KERETA_PELANCONGAN`, permit categories BP (bas
+persiaran) and TPP (teksi/kereta sewa pelancongan), and fund/TOBTAB parameters.
+
+| Screen | Path | Who edits |
+|---|---|---|
+| Monthly fund claims: generate, filter, totals | `/dana/tuntutan` | generate: admin, BPPP, operator (own company) |
+| Claim detail: calculation, per-route table, trip lines, disputes, status history, CSV | `/dana/tuntutan/{id}` | see workflow below |
+| Fund contracts (SBST / ISBSF, rate per km, targets, routes, monthly cap) | `/dana/kontrak` | admin, BPPP |
+| Fund report by month, scheme and company | `/dana/laporan` | read only |
+| Tourism vehicle repository: TOBTAB, driver + PSV, live GPS, permit, PUSPAKOM, today's alerts | `/pelancongan` | read only |
+| TOBTAB licences per company, MOTAC check | `/pelancongan/tobtab` | admin, BPPP |
+| Notices to operators / MOTAC, operator acknowledges | `/pelancongan/notifikasi` | send: admin, BPPP; acknowledge: operator |
+
+How the fund claim works (`PengiraDana`, pure logic, unit tested):
+
+- A claim is one contract for one finished month. It is only allowed when every trip on the contract's routes has
+  been evaluated. Lines are built from `bas.perjalanan`.
+- A trip is paid at its **planned km** x the contract rate when it ran and was compliant, or when a dispute on it was
+  accepted. Cancelled trips earn nothing and draw no penalty.
+- Punctuality and compliance are measured over run + not-run trips. Shortfall below the contract target costs
+  `dana.penalti_tepat_masa_bp` / `dana.penalti_patuh_bp` basis points of the base per point, capped together at
+  `dana.penalti_kpi_maks_peratus` of the base. Each not-run trip costs `dana.penalti_tidak_dijalankan_sen`.
+- SBST (gross cost) nets the farebox by default; ISBSF does not. Result floored at 0, then the monthly cap.
+- Workflow: DRAF -> DIHANTAR (operator or APAD; terms and parameters frozen) -> DISAHKAN (BPPP) -> DILULUSKAN (a
+  different officer: maker-checker) -> DIBAYAR (payment reference). APAD can send back (DIKEMBALIKAN) with a note.
+  Operators can dispute a trip line; an accepted dispute recalculates the claim.
+
+Mod Pelancongan:
+
+- A tourism vehicle has permit category BP/TPP (or mode BAS_PERSIARAN/KERETA_PELANCONGAN with no category).
+- TOBTAB licences are checked with MOTAC hourly and on save. MOTAC is a **STUB** (`StubMotac`, licence last digit:
+  0 no record, 1 expired, 2 suspended). A tourism vehicle moving without a valid licence raises `TOBTAB_TIDAK_SAH`.
+- Overspeed, fatigue and "out of permit zone" (`KELUAR_ZON_PERMIT`, geofence zones of type Permit) come from the
+  existing trigger engine.
+
+Demo: `python3 scripts/data_demo_dana_pel.py` after the PDP and Bas/Barangan demo scripts. It **writes last month's
+trips straight into the database** (env `PMHS_DB`) so there is something to claim: demo only, never on real data.
+Screenshots: `dana-*.png`, `pel-*.png`.
+
+Settings APAD can change without a release (migration `V0007`):
+
+- **Per contract** (`/dana/kontrak`): km basis (planned BOP km, measured km, or the lower of the two), on-time and
+  compliance targets, farebox netting, monthly cap, and its own penalty rates. Blank fields follow the system parameters.
+- **System parameters** (`/pentadbiran/parameter`): `dana.penalti_*` (default penalties), `dana.sasaran_*_lalai`
+  (default targets), `dana.tolak_tambang_sbst` / `_isbsf` (default farebox netting per scheme), `dana.pegawai_berbeza`
+  (maker-checker on/off), `pel.semak_tobtab_jam`. A submitted claim keeps the terms and penalties it was calculated with.
+- **Permit categories** (`/pentadbiran/kategori-permit`, administrators): code, name, group (Bas, Barangan, Pelancongan)
+  and mode. A vehicle counts as a tourism vehicle because its category is in the Pelancongan group, so new tourism
+  classes need no code change. Vehicle modes are edited in *Mod kenderaan* (shared settings).
+- Uses the shared settings mechanism: parameter groups `dana` and `pel`, Ya/Tidak choices, the not-run penalty shown in
+  RM, and editable labels in *Senarai kod* for claim statuses (`status_tuntutan_dana`), line reasons
+  (`sebab_baris_dana`), TOBTAB statuses (`status_tobtab`) and the `TOBTAB_TIDAK_SAH` alert.
+
+GUESSes to confirm with APAD (now only the starting values): paid on planned km, farebox netted for SBST, penalty 50 bp
+per point, 10% KPI cap, RM50 per not-run trip, targets 90% / 95%, maker-checker on, one claim per contract per month,
+claim number format, TOBTAB licence held per company (not per vehicle), MOTAC check every 24 h, the permit codes. Not
+done: a state (negeri) filter on the repository (no state boundaries stored yet), real MOTAC connector, payment link to
+iGFMAS.
+
 ## Security model
 
 - **Login**: authorization code + PKCE through Keycloak. The realm's browser flow (`pmhs-browser`) makes the OTP step
@@ -285,6 +346,6 @@ a reason are not "not run"; GTFS import uses the most common stop pattern per ro
   credentials and topic ACLs on the production broker; the map's own tile server.
 - SF-BAS/SF-BRG: real PUSPAKOM and iSPKP permit connectors; a routing engine (OSRM or Valhalla) for ETA and route
   shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
-  fatigue across vehicles; on-demand (BOD) bookings; ISBSF/SBST fund formula (Phase 2).
+  fatigue across vehicles; on-demand (BOD) bookings.
 - Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).
 - Push updates to the dashboard (WebSocket/SSE). Screens poll every `papan_pemuka.selang_muat_semula_saat` seconds (30).
