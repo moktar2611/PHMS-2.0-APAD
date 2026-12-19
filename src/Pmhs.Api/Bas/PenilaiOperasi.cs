@@ -422,14 +422,14 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
             WITH k AS (
                 SELECT k.no_pendaftaran, k.syarikat_id, k.puspakom_luput, k.puspakom_keputusan, k.permit_luput, k.no_permit,
                        -- Tourism vehicles (SF-PEL) whose operator's TOBTAB licence MOTAC reports as expired, suspended or unknown.
-                       CASE WHEN k.kategori_permit IN ('BP', 'TPP') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD')
+                       CASE WHEN k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD')
                                  OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))
                             THEN CASE WHEN t.status = 'SAH' THEN 'TAMAT' ELSE t.status END END AS tobtab_tidak_sah,
                        t.no_lesen AS no_tobtab
                 FROM teras.kenderaan k
                 LEFT JOIN pelancongan.lesen_tobtab t ON t.syarikat_id = k.syarikat_id
                 WHERE k.aktif AND ((k.puspakom_luput < @Tarikh OR k.puspakom_keputusan = 'GAGAL') OR k.permit_luput < @Tarikh
-                      OR (k.kategori_permit IN ('BP', 'TPP') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD') OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))))
+                      OR (k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN') AND (t.status IN ('TAMAT', 'DIGANTUNG', 'TIADA_REKOD') OR (t.status = 'SAH' AND t.tarikh_luput < @Tarikh))))
             ), gerak AS (
                 SELECT DISTINCT ON (d.no_pendaftaran) d.no_pendaftaran, d.masa, ST_Y(d.lokasi::geometry) AS lat, ST_X(d.lokasi::geometry) AS lon
                 FROM telematik.kedudukan d JOIN k ON k.no_pendaftaran = d.no_pendaftaran

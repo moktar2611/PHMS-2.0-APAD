@@ -93,6 +93,25 @@ public sealed class PengiraDanaTests
         var rugi = PengiraDana.Kira([Selesai(1, km: 1m, tambang: 99_999)], new TermaKontrak(250, 90, 95, true, null), Penalti);
         Assert.Equal(0, rugi.AmaunLayakSen);
     }
+
+    [Fact]
+    public void Asas_km_dan_penalti_kontrak_mengatasi_sistem()
+    {
+        // Planned 20 km, measured 20.5 km (see Selesai). Accepted dispute on a not-run trip: paid on plan.
+        List<BarisDana> baris = [Selesai(1), Selesai(2), new(3, "TIDAK_DIJALANKAN", false, false, 20m, 0m, 0, 0, DiterimaPertikaian: true),
+            new(4, "TIDAK_DIJALANKAN", false, false, 20m, 0m, 0, 0, false)];
+        var sebenar = PengiraDana.Kira(baris, new TermaKontrak(100, 0, 0, false, null, AsasKmDana.Sebenar), Penalti);
+        Assert.Equal(61.0m, sebenar.KmLayak);                      // 20.5 + 20.5 + 20 (dispute)
+        var terendah = PengiraDana.Kira(baris, new TermaKontrak(100, 0, 0, false, null, AsasKmDana.Terendah), Penalti);
+        Assert.Equal(60.0m, terendah.KmLayak);
+        Assert.Equal(5_000, terendah.PenaltiTidakDijalankanSen);   // system rate
+
+        var sendiri = PengiraDana.Kira(baris, new TermaKontrak(100, 100, 100, false, null, PenaltiTepatMasaBp: 0, PenaltiPatuhBp: 0,
+            PenaltiTidakDijalankanSen: 1_000), Penalti);
+        Assert.Equal(0, sendiri.PenaltiTepatMasaSen + sendiri.PenaltiPatuhSen);
+        Assert.Equal(1_000, sendiri.PenaltiTidakDijalankanSen);
+        Assert.Equal(6_000 - 1_000, sendiri.AmaunLayakSen);
+    }
 }
 
 /// <summary>SF-DANA and SF-PEL end to end against the real API and database.</summary>
@@ -297,6 +316,79 @@ public sealed class DanaPelanconganTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal("Sila lampirkan laporan ETM bulanan.", semula.Catatan);
         await Ok(await Operator(syarikat).PostAsync($"/api/dana/tuntutan/{id}/kira", null));
         await Ok(await Operator(syarikat).PostAsync($"/api/dana/tuntutan/{id}/hantar", null));
+    }
+
+    // ------------------------------------------------------------------ settings APAD can change (V0007)
+
+    [Fact]
+    public async Task Terma_kontrak_dan_parameter_dana_boleh_diubah()
+    {
+        var syarikat = await SyarikatAsync();
+        var (_, kod, bulan) = await LaluanDenganPerjalananAsync(syarikat, [("SELESAI", true, true, 900), ("TIDAK_DIJALANKAN", false, false, 0)]);
+        var kr = await Admin().PostAsJsonAsync("/api/dana/kontrak", new KontrakMasuk(Unik("APAD/SBST/"), syarikat, "SBST", 100, [kod], bulan,
+            TolakTambang: false, AsasKm: AsasKmDana.Sebenar, PenaltiTepatMasaBp: 0, PenaltiPatuhBp: 0, PenaltiTidakDijalankanSen: 1_000));
+        await Ok(kr, HttpStatusCode.Created);
+        var kontrakId = (await kr.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        var kontrak = (await Bppp().GetFromJsonAsync<List<Kontrak>>($"/api/dana/kontrak?syarikat={syarikat}"))!.Single();
+        Assert.Equal((90, 95), (kontrak.SasaranTepatMasaPeratus, kontrak.SasaranPatuhPeratus));   // defaults from parameters
+        Assert.Equal(AsasKmDana.Sebenar, kontrak.AsasKm);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PutAsJsonAsync($"/api/dana/kontrak/{kontrakId}",
+            new KontrakMasuk(kontrak.NoKontrak, syarikat, "SBST", 100, [kod], bulan, AsasKm: "PURATA"))).StatusCode);
+
+        var jr = await Operator(syarikat).PostAsJsonAsync("/api/dana/tuntutan", new JanaTuntutanMasuk(kontrakId, $"{bulan:yyyy-MM}"));
+        await Ok(jr, HttpStatusCode.Created);
+        var id = (await jr.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt64();
+        var t = (await Operator(syarikat).GetFromJsonAsync<TuntutanButiran>($"/api/dana/tuntutan/{id}"))!.Tuntutan;
+        Assert.Equal(2_040, t.AmaunAsasSen);                       // 20.4 measured km x 100 sen
+        Assert.Equal(0, t.PenaltiTepatMasaSen + t.PenaltiPatuhSen); // contract rate 0 overrides the system's 50 bp
+        Assert.Equal(1_000, t.PenaltiTidakDijalankanSen);
+        Assert.Equal(1_040, t.AmaunLayakSen);
+
+        // Maker-checker can be switched off by parameter; the same officer then verifies and approves.
+        await Ok(await Operator(syarikat).PostAsync($"/api/dana/tuntutan/{id}/hantar", null));
+        await Ok(await Bppp().PostAsJsonAsync($"/api/dana/tuntutan/{id}/sahkan", new CatatanMasuk(null)));
+        await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/parameter/{KunciParameterDana.PegawaiBerbeza}", new ParameterMasuk(0)), HttpStatusCode.OK);
+        try
+        {
+            await Ok(await Bppp().PostAsJsonAsync($"/api/dana/tuntutan/{id}/luluskan", new CatatanMasuk(null)));
+        }
+        finally
+        {
+            await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/parameter/{KunciParameterDana.PegawaiBerbeza}", new ParameterMasuk(1)), HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task Mod_dan_kategori_permit_pelancongan_baharu_tanpa_kod()
+    {
+        var syarikat = await SyarikatAsync();
+        var mod = "VAN_" + Unik("");
+        var kat = "PX" + Unik("");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Operator(syarikat).PostAsJsonAsync("/api/pentadbiran/kategori-permit",
+            new KategoriPermitMasuk(kat, "Van pelancongan", "PELANCONGAN", "BAS_PERSIARAN"))).StatusCode);
+        await Ok(await Admin().PostAsJsonAsync("/api/pentadbiran/mod-kenderaan", new ModKenderaan(mod, "Van pelancongan", 100)), HttpStatusCode.Created);
+        await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/mod-kenderaan/{mod}", new ModKenderaan(mod, "Van persiaran", 95)), HttpStatusCode.OK);
+        Assert.Contains((await Admin().GetFromJsonAsync<List<ModKenderaan>>("/api/pentadbiran/mod-kenderaan"))!, m => m.Kod == mod && m.HadLajuLalaiKmj == 95);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/pentadbiran/kategori-permit",
+            new KategoriPermitMasuk(kat, "Van pelancongan", "TEKSI", mod))).StatusCode);
+        await Ok(await Admin().PostAsJsonAsync("/api/pentadbiran/kategori-permit", new KategoriPermitMasuk(kat.ToLowerInvariant(), "Van pelancongan", "PELANCONGAN", mod)),
+            HttpStatusCode.Created);
+
+        var no = Unik("VP");
+        await Ok(await Admin().PostAsJsonAsync("/api/pentadbiran/kenderaan", new KenderaanMasuk(no, syarikat, mod, null, KategoriPermit: kat)), HttpStatusCode.Created);
+        var r = await Bppp().GetFromJsonAsync<JsonElement>($"/api/pelancongan/kenderaan?syarikat={syarikat}&kelas={kat}");
+        var k = Assert.Single(r.GetProperty("kenderaan").Deserialize<List<KenderaanPelancongan>>(JsonSerializerOptions.Web)!);
+        Assert.Equal((no, kat, "Van pelancongan"), (k.NoPendaftaran, k.Kelas, k.NamaKelas));
+        Assert.Contains(r.GetProperty("ringkasan").GetProperty("ikutKelas").EnumerateArray(),
+            x => x.GetProperty("kod").GetString() == kat && x.GetProperty("bilangan").GetInt32() == 1);
+
+        // In use: cannot delete. Moved to another group: no longer a tourism vehicle.
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().DeleteAsync($"/api/pentadbiran/kategori-permit/{kat}")).StatusCode);
+        await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/kategori-permit/{kat}", new KategoriPermitMasuk(kat, "Van barangan", "BARANGAN", mod)), HttpStatusCode.OK);
+        r = await Bppp().GetFromJsonAsync<JsonElement>($"/api/pelancongan/kenderaan?syarikat={syarikat}");
+        Assert.Equal(0, r.GetProperty("ringkasan").GetProperty("jumlah").GetInt32());
+        await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/kenderaan/{no}", new KenderaanMasuk(no, syarikat, mod, null)), HttpStatusCode.OK);
+        await Ok(await Admin().DeleteAsync($"/api/pentadbiran/kategori-permit/{kat}"));
     }
 
     // ------------------------------------------------------------------ Mod Pelancongan

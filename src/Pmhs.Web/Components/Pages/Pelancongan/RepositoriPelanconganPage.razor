@@ -21,7 +21,7 @@
 {
     var r = data.Ringkasan;
     <div class="kad-kpi">
-        <div class="kad"><span>Kenderaan berdaftar</span><span class="nilai">@r.Jumlah</span><span class="kecil">BP @r.Bp · TPP @r.Tpp</span></div>
+        <div class="kad"><span>Kenderaan berdaftar</span><span class="nilai">@r.Jumlah</span><span class="kecil">@string.Join(" · ", r.IkutKelas.Select(x => $"{x.Kod} {x.Bilangan}"))</span></div>
         <div class="kad bergerak"><span>Strim telematik aktif</span><span class="nilai">@Peratus(r.PeratusGpsAktif)</span><span class="kecil">@r.GpsAktif kenderaan</span></div>
         <div class="kad bergerak"><span>Lesen TOBTAB MOTAC sah</span><span class="nilai">@Peratus(r.PeratusTobtabSah)</span><span class="kecil">@r.TobtabSah kenderaan</span></div>
         <div class="kad amaran"><span>Amaran hari ini</span><span class="nilai">@r.AmaranHariIni</span><span class="kecil">@r.KenderaanBeramaran kenderaan</span></div>
@@ -35,8 +35,10 @@
             Kelas
             <select name="kelas">
                 <option value="">Semua</option>
-                <option value="BP" selected="@(Kelas == "BP")">BP · Bas persiaran</option>
-                <option value="TPP" selected="@(Kelas == "TPP")">TPP · Teksi/kereta sewa pelancongan</option>
+                @foreach (var x in data?.Ringkasan.IkutKelas ?? [])
+                {
+                    <option value="@x.Kod" selected="@(Kelas == x.Kod)">@x.Kod · @x.Nama</option>
+                }
             </select>
         </label>
         <label>
@@ -66,7 +68,7 @@
 
     @if (data is null || data.Kenderaan.Count == 0)
     {
-        <p>Tiada kenderaan pelancongan. Daftarkan kenderaan dengan kategori permit BP atau TPP di <a href="/pentadbiran/kenderaan">Kenderaan</a>.</p>
+        <p>Tiada kenderaan pelancongan. Daftarkan kenderaan dengan kategori permit kumpulan Pelancongan (kini: @string.Join(", ", data?.Ringkasan.IkutKelas.Select(x => x.Kod) ?? [])) di <a href="/pentadbiran/kenderaan">Kenderaan</a>.</p>
     }
     else
     {
@@ -78,7 +80,7 @@
                     @foreach (var k in data.Kenderaan)
                     {
                         <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
-                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kelas</span> <span class="kecil">@Label.KelasPel(k.Kelas)</span></td>
+                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kelas</span> <span class="kecil">@(k.NamaKelas ?? k.Kelas)</span></td>
                             <td>@(k.NamaSyarikat ?? k.SyarikatId)<br />
                                 <span class="@Label.KelasTobtab(k.StatusTobtab)">@Label.StatusTobtab(k.StatusTobtab)</span>
                                 <span class="kecil">@k.NoLesenTobtab @(k.TobtabLuput is null ? "" : "· " + Label.Tarikh(k.TobtabLuput))</span></td>

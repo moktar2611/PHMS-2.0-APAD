@@ -126,7 +126,8 @@ public sealed class PerkhidmatanTobtab(PenyemakTobtab penyemak, NpgsqlDataSource
 public sealed record KenderaanPelancongan
 {
     public string NoPendaftaran { get; init; } = "";
-    public string Kelas { get; init; } = "";               // BP or TPP
+    public string Kelas { get; init; } = "";               // permit category code in group PELANCONGAN (e.g. BP, TPP)
+    public string? NamaKelas { get; init; }
     public string SyarikatId { get; init; } = "";
     public string? NamaSyarikat { get; init; }
     public string? NoLesenTobtab { get; init; }
@@ -152,7 +153,10 @@ public sealed record KenderaanPelancongan
     public long? AmaranTerakhirId { get; init; }
 }
 
-public sealed record RingkasanPelancongan(int Jumlah, int Bp, int Tpp, int GpsAktif, double? PeratusGpsAktif, int TobtabSah, double? PeratusTobtabSah,
+public sealed record KelasBilangan(string Kod, string Nama, int Bilangan);
+
+/// <summary>IkutKelas: every PELANCONGAN permit category with its vehicle count (zero included, for the class filter).</summary>
+public sealed record RingkasanPelancongan(int Jumlah, IReadOnlyList<KelasBilangan> IkutKelas, int GpsAktif, double? PeratusGpsAktif, int TobtabSah, double? PeratusTobtabSah,
     int AmaranHariIni, int KenderaanBeramaran);
 
 public sealed record LesenTobtab
@@ -214,9 +218,18 @@ public static class PelanconganEndpoints
         return app;
     }
 
-    /// <summary>Tourism vehicles: permit class BP/TPP, or a tourism mode without a permit class yet.</summary>
-    private const string SyaratPelancongan = """
-        (k.kategori_permit IN ('BP', 'TPP') OR (k.kategori_permit IS NULL AND k.mod_kod IN ('BAS_PERSIARAN', 'KERETA_PELANCONGAN')))
+    /// <summary>
+    /// Tourism vehicles (alias k): a permit category in group PELANCONGAN, or no category yet and a mode that has a
+    /// PELANCONGAN category. Categories and groups are master data (Pentadbiran > Mod & kategori permit), not code.
+    /// </summary>
+    public const string SyaratPelancongan = """
+        (k.kategori_permit IN (SELECT kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN')
+         OR (k.kategori_permit IS NULL AND k.mod_kod IN (SELECT mod_kod FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN')))
+        """;
+
+    /// <summary>The vehicle's tourism class (alias k): its category, or the first PELANCONGAN category of its mode.</summary>
+    private const string KelasPelancongan = """
+        COALESCE(k.kategori_permit, (SELECT min(kp.kod) FROM teras.kategori_permit kp WHERE kp.kumpulan = 'PELANCONGAN' AND kp.mod_kod = k.mod_kod))
         """;
 
     private static async Task<IResult> SenaraiKenderaan(string? syarikat, string? kelas, string? tobtab, string? gps, bool? amaran, string? carian,
@@ -242,7 +255,7 @@ public static class PelanconganEndpoints
                 ORDER BY d.no_pendaftaran, d.masa DESC
             )
             SELECT k.no_pendaftaran AS NoPendaftaran,
-                   COALESCE(k.kategori_permit, CASE WHEN k.mod_kod = 'BAS_PERSIARAN' THEN 'BP' ELSE 'TPP' END) AS Kelas,
+                   {KelasPelancongan} AS Kelas, (SELECT kp.nama FROM teras.kategori_permit kp WHERE kp.kod = {KelasPelancongan}) AS NamaKelas,
                    k.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, t.no_lesen AS NoLesenTobtab,
                    CASE WHEN t.syarikat_id IS NULL THEN 'BELUM_DIDAFTAR'
                         WHEN t.status = 'SAH' AND t.tarikh_luput < @Hari THEN 'TAMAT' ELSE t.status END AS StatusTobtab,
@@ -275,7 +288,10 @@ public static class PelanconganEndpoints
 
         var gpsAktif = semua.Count(k => k.StatusGps == "AKTIF");
         var tobtabSah = semua.Count(k => k.StatusTobtab == "SAH");
-        var ringkasan = new RingkasanPelancongan(semua.Count, semua.Count(k => k.Kelas == "BP"), semua.Count(k => k.Kelas == "TPP"),
+        var kelasSemua = await conn.QueryAsync<(string Kod, string Nama)>(new CommandDefinition(
+            "SELECT kod, nama FROM teras.kategori_permit WHERE kumpulan = 'PELANCONGAN' ORDER BY kod", cancellationToken: ct));
+        var ikutKelas = kelasSemua.Select(x => new KelasBilangan(x.Kod, x.Nama, semua.Count(k => k.Kelas == x.Kod))).ToList();
+        var ringkasan = new RingkasanPelancongan(semua.Count, ikutKelas,
             gpsAktif, Peratus(gpsAktif, semua.Count), tobtabSah, Peratus(tobtabSah, semua.Count),
             semua.Sum(k => k.AmaranHariIni), semua.Count(k => k.AmaranHariIni > 0));
 

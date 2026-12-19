@@ -298,7 +298,14 @@ public static class Label
 
     public static string KelasGps(string kod) => kod switch { "AKTIF" => "status baik", "TIDAK_AKTIF" => "status amaran", _ => "status" };
 
-    public static string KelasPel(string kod) => kod switch { "BP" => "Bas persiaran", "TPP" => "Teksi/kereta sewa pelancongan", _ => kod };
+
+    public static string AsasKm(string kod) => kod switch
+    {
+        "RANCANG" => "Km rancang (BOP)",
+        "SEBENAR" => "Km sebenar",
+        "TERENDAH" => "Terendah (rancang/sebenar)",
+        _ => kod,
+    };
 
     public static string Km(decimal km) => km.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -356,6 +363,7 @@ public static class Label
         ("KENDERAAN_DICIPTA", "Kenderaan didaftarkan"),
         ("KENDERAAN_DIKEMAS_KINI", "Kenderaan dikemas kini"),
         ("PARAMETER_DIKEMAS_KINI", "Parameter dikemas kini"),
+        ("RUJUKAN_DIKEMAS_KINI", "Mod / kategori permit dikemas kini"),
         ("AMARAN_DIAKUI", "Amaran diakui"),
         ("ZON_DICIPTA", "Zon geofence dicipta"),
         ("ZON_DIKEMAS_KINI", "Zon geofence dikemas kini"),

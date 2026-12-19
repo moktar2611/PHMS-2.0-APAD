@@ -278,11 +278,22 @@ Demo: `python3 scripts/data_demo_dana_pel.py` after the PDP and Bas/Barangan dem
 trips straight into the database** (env `PMHS_DB`) so there is something to claim: demo only, never on real data.
 Screenshots: `dana-*.png`, `pel-*.png`.
 
-GUESSes to confirm with APAD: the whole fund formula (paid on planned km, farebox netting for SBST, penalty rates
-50 bp per point, 10% KPI cap, RM50 per not-run trip, targets 90% on time / 95% compliant); maker-checker roles (BPPP
-verifies and approves); one claim per contract per month; claim number format; TOBTAB licence held per company, not per
-vehicle; MOTAC check every 24 h; BP/TPP codes. Not done: a state (negeri) filter on the repository (no state
-boundaries stored yet), real MOTAC connector, payment link to iGFMAS.
+Settings APAD can change without a release (migration `V0007`):
+
+- **Per contract** (`/dana/kontrak`): km basis (planned BOP km, measured km, or the lower of the two), on-time and
+  compliance targets, farebox netting, monthly cap, and its own penalty rates. Blank fields follow the system parameters.
+- **System parameters** (`/pentadbiran/parameter`): `dana.penalti_*` (default penalties), `dana.sasaran_*_lalai`
+  (default targets), `dana.tolak_tambang_sbst` / `_isbsf` (default farebox netting per scheme), `dana.pegawai_berbeza`
+  (maker-checker on/off), `pel.semak_tobtab_jam`. A submitted claim keeps the terms and penalties it was calculated with.
+- **Master data** (`/pentadbiran/rujukan`, administrators): vehicle modes with default speed limits, and permit categories
+  with their group (Bas, Barangan, Pelancongan). A vehicle counts as a tourism vehicle because its category is in the
+  Pelancongan group, so new tourism classes need no code change.
+
+GUESSes to confirm with APAD (now only the starting values): paid on planned km, farebox netted for SBST, penalty 50 bp
+per point, 10% KPI cap, RM50 per not-run trip, targets 90% / 95%, maker-checker on, one claim per contract per month,
+claim number format, TOBTAB licence held per company (not per vehicle), MOTAC check every 24 h, the permit codes. Not
+done: a state (negeri) filter on the repository (no state boundaries stored yet), real MOTAC connector, payment link to
+iGFMAS.
 
 ## Security model
 

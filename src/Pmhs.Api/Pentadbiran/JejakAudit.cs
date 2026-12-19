@@ -67,4 +67,5 @@ public static class TindakanAudit
     public const string PenyediaDikemasKini = "PENYEDIA_DIKEMAS_KINI";
     public const string TarikManual = "TARIK_MANUAL";
     public const string RakamanDibuka = "RAKAMAN_DIBUKA";
+    public const string RujukanDikemasKini = "RUJUKAN_DIKEMAS_KINI";
 }

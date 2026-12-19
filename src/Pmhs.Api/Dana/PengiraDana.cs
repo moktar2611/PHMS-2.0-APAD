@@ -5,8 +5,27 @@ public sealed record BarisDana(
     long PerjalananId, string Status, bool? TepatMasa, bool? Patuh, decimal KmRancang, decimal KmSebenar,
     int Penumpang, long KutipanTambangSen, bool DiterimaPertikaian);
 
-/// <summary>Contract terms (dana.kontrak) used for one calculation.</summary>
-public sealed record TermaKontrak(int KadarSenPerKm, int SasaranTepatMasaPeratus, int SasaranPatuhPeratus, bool TolakTambang, long? HadBulananSen);
+/// <summary>
+/// Contract terms (dana.kontrak) used for one calculation. AsasKm: RANCANG (BOP km), SEBENAR (telematics km) or TERENDAH
+/// (lower of the two). Penalti*: contract-specific rates; null = the system parameter.
+/// </summary>
+public sealed record TermaKontrak(int KadarSenPerKm, int SasaranTepatMasaPeratus, int SasaranPatuhPeratus, bool TolakTambang, long? HadBulananSen,
+    string AsasKm = AsasKmDana.Rancang, int? PenaltiTepatMasaBp = null, int? PenaltiPatuhBp = null, int? PenaltiKpiMaksPeratus = null,
+    int? PenaltiTidakDijalankanSen = null)
+{
+    /// <summary>The penalty settings for this contract: its own rates where set, otherwise the system's.</summary>
+    public TetapanPenalti Penalti(TetapanPenalti sistem) => new(
+        PenaltiTepatMasaBp ?? sistem.TepatMasaBp, PenaltiPatuhBp ?? sistem.PatuhBp,
+        PenaltiKpiMaksPeratus ?? sistem.KpiMaksPeratus, PenaltiTidakDijalankanSen ?? sistem.TidakDijalankanSen);
+}
+
+public static class AsasKmDana
+{
+    public const string Rancang = "RANCANG";
+    public const string Sebenar = "SEBENAR";
+    public const string Terendah = "TERENDAH";
+    public static readonly string[] Semua = [Rancang, Sebenar, Terendah];
+}
 
 /// <summary>System-wide penalty settings (tadbir.parameter dana.*).</summary>
 public sealed record TetapanPenalti(int TepatMasaBp, int PatuhBp, int KpiMaksPeratus, int TidakDijalankanSen);
@@ -43,7 +62,8 @@ public sealed record KeputusanDana
 /// <para>GUESS, every rule below, for APAD/BPPP to confirm against the real agreements:</para>
 /// <list type="number">
 /// <item>A trip is paid when it finished and was compliant (enough stops served), or when APAD accepted a dispute on it.
-///   It is paid on its planned km (the BOP length), so detours do not earn more.</item>
+///   It is paid on the contract's km basis: planned km (the BOP length, default, so detours do not earn more), the km
+///   measured by telematics, or the lower of the two. A trip paid after an accepted dispute is paid on planned km.</item>
 /// <item>A trip that was not run earns nothing and draws a fixed penalty. A trip cancelled with a reason earns nothing and
 ///   draws no penalty.</item>
 /// <item>Punctuality and compliance are measured over trips that were due (finished + not run, cancelled excluded). For
@@ -62,8 +82,10 @@ public static class PengiraDana
     public const string SebabBelumDinilai = "BELUM_DINILAI";
     public const string SebabPertikaian = "PERTIKAIAN_DITERIMA";
 
+    /// <param name="penalti">System penalty settings; the contract's own rates win where it has them.</param>
     public static KeputusanDana Kira(IReadOnlyList<BarisDana> baris, TermaKontrak kontrak, TetapanPenalti penalti)
     {
+        penalti = kontrak.Penalti(penalti);
         var hasil = new List<KeputusanBaris>(baris.Count);
         int dijalankan = 0, tidak = 0, batal = 0, layak = 0, tepat = 0, patuh = 0, wajib = 0, tidakDikenakan = 0;
         decimal kmLayak = 0, kmSebenar = 0;
@@ -99,7 +121,7 @@ public static class PengiraDana
                 _ => (false, SebabBelumDinilai),
             };
             if (b.Status == "TIDAK_DIJALANKAN" && !b.DiterimaPertikaian) tidakDikenakan++;
-            var km = ok ? b.KmRancang : 0m;
+            var km = ok ? KmBayar(b, kontrak.AsasKm) : 0m;
             if (ok) layak++;
             kmLayak += km;
             hasil.Add(new KeputusanBaris(b.PerjalananId, ok, sebab, km));
@@ -155,4 +177,12 @@ public static class PengiraDana
     }
 
     private static long Sen(decimal nilai) => (long)Math.Round(nilai, 0, MidpointRounding.AwayFromZero);
+
+    /// <summary>Km paid for an eligible trip. An accepted dispute has no trustworthy measured km, so it is paid on plan.</summary>
+    public static decimal KmBayar(BarisDana b, string asasKm) => b.DiterimaPertikaian ? b.KmRancang : asasKm switch
+    {
+        AsasKmDana.Sebenar => b.KmSebenar,
+        AsasKmDana.Terendah => Math.Min(b.KmRancang, b.KmSebenar),
+        _ => b.KmRancang,
+    };
 }
