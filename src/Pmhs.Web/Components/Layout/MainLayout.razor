@@ -16,6 +16,25 @@
         <span class="ruang"></span>
         <AuthorizeView>
             <Authorized>
+                @if (AdaPeti(context.User))
+                {
+                    @* Notification bell (js/notifikasi.js). data-permanent keeps it, and its state, across enhanced navigation. *@
+                    <div id="loceng-notifikasi" class="loceng" data-permanent>
+                        <a class="loceng-butang" href="/notifikasi" aria-haspopup="true" aria-expanded="false" aria-label="Notifikasi">
+                            <Ikon Nama="loceng" />
+                            <span class="loceng-kiraan" hidden>0</span>
+                        </a>
+                        <div class="loceng-panel" role="dialog" aria-label="Notifikasi" hidden>
+                            <div class="loceng-kepala">
+                                <strong>Notifikasi</strong>
+                                <button type="button" data-tanda-semua>Tandai semua dibaca</button>
+                            </div>
+                            <ul class="loceng-senarai"><li class="kosong">Memuatkan…</li></ul>
+                            <a class="loceng-kaki" href="/notifikasi">Lihat semua notifikasi</a>
+                        </div>
+                        <div class="toast-tempat" aria-live="polite"></div>
+                    </div>
+                }
                 <span class="who">
                     <Ikon Nama="pengguna" />
                     @context.User.Identity?.Name
@@ -71,6 +90,7 @@
             <nav class="side tiada-cetak" aria-label="Navigasi utama">
                 <NavLink href="/" Match="NavLinkMatch.All" class="utama"><Ikon Nama="papan" />Papan Pemuka</NavLink>
                 <NavLink href="/amaran" class="utama"><Ikon Nama="amaran" />Amaran</NavLink>
+                <NavLink href="/notifikasi" class="utama"><Ikon Nama="loceng" />Notifikasi</NavLink>
                 <details open="@Buka("/telematik")">
                     <summary><span><Ikon Nama="telematik" />Telematik Berpusat</span></summary>
                     <NavLink href="/telematik/main-semula">Main semula jejak</NavLink>
@@ -157,6 +177,7 @@
                         <NavLink href="/pentadbiran/penyedia">Penyedia telematik</NavLink>
                         <NavLink href="/pentadbiran/bil">Bil carian pemandu</NavLink>
                         <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
+                        <NavLink href="/pentadbiran/notifikasi">Notifikasi</NavLink>
                         <NavLink href="/pentadbiran/maklumat-awam">Maklumat awam APAD</NavLink>
                         <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
                         <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
@@ -190,6 +211,9 @@
 </footer>
 
 @code {
+    /// <summary>Human roles with an inbox (same list as the API's /api/notifikasi policy).</summary>
+    private static bool AdaPeti(System.Security.Claims.ClaimsPrincipal u) => Label.PerananPeti.Any(u.IsInRole);
+
     /// <summary>Opens a sidebar group when the current page is inside it, so the menu stays short.</summary>
     private bool Buka(params string[] awalan)
     {

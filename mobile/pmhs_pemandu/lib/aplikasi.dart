@@ -6,6 +6,7 @@ import 'package:pmhs_teras/pmhs_teras.dart';
 import 'sesi.dart';
 import 'skrin/skrin_kemudahan.dart';
 import 'skrin/skrin_mesej.dart';
+import 'skrin/skrin_notifikasi.dart';
 import 'skrin/skrin_semakan.dart';
 import 'skrin/skrin_utama.dart';
 import 'sos.dart';
@@ -121,6 +122,11 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
   TetapanAplikasi _tetapan = TetapanAplikasi.lalai();
   Timer? _pemasa;
   int _dalamGilir = 0;
+  // Notification bell: unread count, polled at the admin interval (notifikasi.selang_tinjau_saat) while the app is open.
+  Timer? _pemasaNotifikasi;
+  int _belumDibaca = 0;
+  int? _terkiniNotifikasi;
+  int _selangNotifikasi = 15;
 
   @override
   void initState() {
@@ -135,18 +141,61 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
         .catchError((_) {});
     _hantarGilir();
     _pemasa = Timer.periodic(const Duration(minutes: 1), (_) => _hantarGilir());
+    _semakNotifikasi();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _hantarGilir();
+    if (state == AppLifecycleState.resumed) {
+      _hantarGilir();
+      _semakNotifikasi();
+    } else if (state == AppLifecycleState.paused) {
+      _pemasaNotifikasi?.cancel();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pemasa?.cancel();
+    _pemasaNotifikasi?.cancel();
     super.dispose();
+  }
+
+  Future<void> _semakNotifikasi() async {
+    _pemasaNotifikasi?.cancel();
+    try {
+      final peti = PetiNotifikasi.json(await widget.api.dapat('api/notifikasi', {'had': 5}) as Map<String, dynamic>);
+      if (!mounted) return;
+      final dahAda = _terkiniNotifikasi;
+      final baru = dahAda == null ? const <Notifikasi>[] : peti.item.where((n) => n.id > dahAda && !n.dibaca).toList();
+      setState(() {
+        _belumDibaca = peti.belumDibaca;
+        _terkiniNotifikasi = peti.terkiniId;
+        _selangNotifikasi = peti.selangSaat.clamp(5, 300);
+      });
+      if (baru.isNotEmpty) {
+        final t = context.t;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(baru.length == 1 ? baru.first.tajuk : '${baru.length} ${t('notifikasi baharu')}'),
+            action: SnackBarAction(label: t('Lihat'), onPressed: _bukaNotifikasi),
+          ),
+        );
+      }
+    } catch (_) {
+      // Offline or signed out: try again at the next tick.
+    }
+    if (mounted) _pemasaNotifikasi = Timer(Duration(seconds: _selangNotifikasi), _semakNotifikasi);
+  }
+
+  Future<void> _bukaNotifikasi() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SkrinNotifikasi(api: widget.api, bukaTab: (i) => setState(() => _dilawati.add(_tab = i))),
+      ),
+    );
+    _semakNotifikasi();
   }
 
   Future<void> _hantarGilir() async {
@@ -183,6 +232,17 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
       appBar: AppBar(
         title: Text(tajuk[_tab]),
         actions: [
+          IconButton(
+            tooltip: _belumDibaca == 0 ? t('Notifikasi') : '${t('Notifikasi')}: $_belumDibaca ${t('belum dibaca')}',
+            onPressed: _bukaNotifikasi,
+            icon: Badge(
+              isLabelVisible: _belumDibaca > 0,
+              label: Text(_belumDibaca > 99 ? '99+' : '$_belumDibaca'),
+              backgroundColor: emasApad,
+              textColor: biruTuaApad,
+              child: Icon(_belumDibaca > 0 ? Icons.notifications_active : Icons.notifications_none),
+            ),
+          ),
           const ButangPaparan(),
           IconButton(tooltip: t('Log keluar'), onPressed: widget.sesi.logKeluar, icon: const Icon(Icons.logout)),
         ],

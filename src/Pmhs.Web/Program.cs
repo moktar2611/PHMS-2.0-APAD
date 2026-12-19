@@ -47,6 +47,8 @@ builder.Services
         o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(30); // matches Keycloak ssoSessionIdleTimeout
         o.SlidingExpiration = true;
+        // Renews the 5-minute API token with the refresh token and signs out idle sessions (see PembaharuiSesi).
+        o.Events.OnValidatePrincipal = PembaharuiSesi.SemakAsync;
     })
     .AddOpenIdConnect(o =>
     {
@@ -73,6 +75,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<LabelKod>();
 builder.Services.AddScoped<MaklumatAwamCache>();
 builder.Services.AddTransient<AccessTokenHandler>();
+builder.Services.AddHttpClient(nameof(PembaharuiSesi), c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
         c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"] ?? throw new InvalidOperationException("PmhsApi:BaseUrl is not set.")))
     .AddHttpMessageHandler<AccessTokenHandler>();
@@ -220,6 +223,29 @@ app.MapGet("/aplikasi-pemandu/data/semakan/{id:long}/tandatangan.png", async (lo
 {
     var (status, body, _) = await api.BaitAsync($"api/aplikasi-pemandu/urus/semakan/{id}/tandatangan.png", ct);
     return status == System.Net.HttpStatusCode.OK ? Results.File(body, "image/png") : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
+// In-app notifications: the bell script polls this with the signed-in user's token (X-Pmhs-Tinjau marks it as a background
+// poll, so it does not count as activity for the idle timeout).
+app.MapGet("/notifikasi/data", async (int? had, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/notifikasi" + PmhsApiClient.Pertanyaan(("had", (had ?? 8).ToString(System.Globalization.CultureInfo.InvariantCulture))), ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
+
+// Mark read from the bell. The custom header cannot be sent cross-site without a CORS preflight, which the portal refuses.
+app.MapPost("/notifikasi/data/dibaca-semua", async (HttpRequest req, PmhsApiClient api, CancellationToken ct) =>
+{
+    if (!req.Headers.ContainsKey("X-Pmhs-Notifikasi")) return Results.BadRequest();
+    var h = await api.TandaSemuaNotifikasiDibacaAsync(ct);
+    return h.Berjaya ? Results.NoContent() : Results.StatusCode(502);
+}).RequireAuthorization();
+
+// Open a notification: mark it read, then go to its page (local paths only).
+app.MapGet("/notifikasi/buka/{id:long}", async (long id, string? ke, PmhsApiClient api, CancellationToken ct) =>
+{
+    await api.TandaNotifikasiDibacaAsync(id, ct);
+    return Results.LocalRedirect(string.IsNullOrEmpty(ke) ? "/notifikasi" : SafeLocal(ke));
 }).RequireAuthorization();
 
 app.MapPost("/log-keluar", () => TypedResults.SignOut(

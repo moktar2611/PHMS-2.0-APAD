@@ -30,14 +30,48 @@ final _profil = {
   'mesejBelumDibaca': 1,
 };
 
+Map<String, Object?> _peti({required bool dibaca}) => {
+  'belumDibaca': dibaca ? 0 : 2,
+  'terkiniId': 12,
+  'selangSaat': 15,
+  'item': [
+    {
+      'id': 12,
+      'jenis': 'LESEN_PSV_LUPUT',
+      'namaJenis': 'Lesen PSV hampir / telah tamat',
+      'modul': 'Pangkalan Data Pemandu',
+      'tahap': 'SEDERHANA',
+      'tajuk': 'Lesen PSV Ahmad Faizal bin Hassan akan tamat dalam 7 hari',
+      'isi': 'Lesen PSV tamat pada 26/12/2026. Sila perbaharui di JPJ.',
+      'pautan': null,
+      'diciptaPada': '2026-12-19T01:00:00Z',
+      'dibaca': dibaca,
+    },
+    {
+      'id': 11,
+      'jenis': 'MESEJ_KE_PEMANDU',
+      'namaJenis': 'Mesej kepada pemandu',
+      'modul': 'Aplikasi pemandu',
+      'tahap': 'MAKLUMAN',
+      'tajuk': 'Mesej baharu daripada syarikat anda',
+      'isi': 'Sila ke depoh selepas perjalanan terakhir.',
+      'pautan': null,
+      'diciptaPada': '2026-12-19T00:40:00Z',
+      'dibaca': dibaca,
+    },
+  ],
+};
+
 void main() {
   late SharedPreferences prefs;
   final diterima = <String, List<Map<String, dynamic>>>{};
+  final notifikasiDibaca = <String>[];
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     diterima.clear();
+    notifikasiDibaca.clear();
   });
 
   KlienApi api({bool dalamTalian = true}) => KlienApi(
@@ -46,6 +80,13 @@ void main() {
     klien: MockClient((r) async {
       if (!dalamTalian) throw http.ClientException('tiada rangkaian');
       final p = r.url.path.replaceFirst('/api/aplikasi-pemandu/v1/', '');
+      if (r.url.path.startsWith('/api/notifikasi')) {
+        if (r.method == 'POST') {
+          notifikasiDibaca.add(r.url.path);
+          return http.Response('', 204);
+        }
+        return http.Response(jsonEncode(_peti(dibaca: notifikasiDibaca.isNotEmpty)), 200, headers: {'content-type': 'application/json'});
+      }
       if (r.method == 'POST') {
         (diterima[p] ??= []).add(jsonDecode(r.body) as Map<String, dynamic>);
         return http.Response('{"id":1}', 201);
@@ -110,6 +151,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(diterima['sos'], hasLength(1));
     expect(diterima['sos']!.single['uuidKlien'], isNotEmpty);
+  });
+
+  testWidgets('bell shows unread notifications and marks them read', (tester) async {
+    final a = api();
+    await tester.pumpWidget(AplikasiPemandu(paparan: TetapanPaparan(null), sesi: SesiUjian('x'), api: a, gilir: BarisGilir(prefs, a)));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifikasi: 2 belum dibaca'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Notifikasi: 2 belum dibaca'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lesen PSV Ahmad Faizal bin Hassan akan tamat dalam 7 hari'), findsOneWidget);
+    await tester.tap(find.text('Tandai semua dibaca'));
+    await tester.pumpAndSettle();
+    expect(notifikasiDibaca, ['/api/notifikasi/dibaca-semua']);
+    expect(find.text('Tandai semua dibaca'), findsNothing);
+
+    // A message notification opens the Mesej tab.
+    await tester.tap(find.text('Mesej baharu daripada syarikat anda'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tiada mesej lagi.'), findsOneWidget);
+    expect(find.byTooltip('Notifikasi'), findsOneWidget);
   });
 
   testWidgets('signing out returns to the sign-in screen', (tester) async {

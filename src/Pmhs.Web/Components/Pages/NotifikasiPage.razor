@@ -1,0 +1,106 @@
+@page "/notifikasi"
+@attribute [Authorize(Roles = "pentadbir-sistem,pegawai-bppp,pegawai-bat,pegawai-uppl,pengendali-syarikat,pemandu")]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Notifikasi · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>Notifikasi</h1>
+    @if (data.BelumDibaca > 0)
+    {
+        <form method="post" @formname="tanda-semua" @onsubmit="TandaSemuaAsync" data-enhance="false">
+            <AntiforgeryToken />
+            <button type="submit">Tandai semua dibaca (@data.BelumDibaca)</button>
+        </form>
+    }
+</div>
+<Notis Mesej="@Mesej" />
+@if (ralat is not null)
+{
+    <div class="notis ralat" role="alert">@ralat</div>
+}
+
+<section class="panel" data-langsung-selang="@data.SelangSaat">
+    <nav class="tab-penapis" aria-label="Penapis">
+        <a href="/notifikasi" class="@(Tapis == "belum" ? "" : "aktif")">Semua</a>
+        <a href="/notifikasi?tapis=belum" class="@(Tapis == "belum" ? "aktif" : "")">Belum dibaca (@data.BelumDibaca)</a>
+    </nav>
+    <div data-langsung="senarai">
+        @if (data.Item.Count == 0)
+        {
+            <p class="kecil">@(Tapis == "belum" ? "Tiada notifikasi yang belum dibaca." : "Tiada notifikasi dalam tempoh simpanan.")</p>
+        }
+        else
+        {
+            <ul class="peti-notifikasi">
+                @foreach (var n in data.Item)
+                {
+                    <li>
+                        <div class="notif-baris tahap-@n.Tahap.ToLowerInvariant() @(n.Dibaca ? "" : "belum")">
+                            <span class="notif-atas"><span class="notif-titik"></span><strong>@n.Tajuk</strong></span>
+                            <span class="notif-masa" title="@Label.Masa(n.DiciptaPada)">@Label.Lalu(n.DiciptaPada, kini)</span>
+                            <span class="notif-isi">@n.Isi</span>
+                            <span class="notif-meta">@n.Modul · @n.NamaJenis · <span class="label-tahap">@Label.Tahap(n.Tahap)</span></span>
+                            <span class="notif-tindakan">
+                                @if (n.Pautan is not null)
+                                {
+                                    <a class="butang" href="@($"/notifikasi/buka/{n.Id}?ke={Uri.EscapeDataString(n.Pautan)}")">Buka</a>
+                                }
+                                @if (!n.Dibaca)
+                                {
+                                    <form method="post" @formname="@($"baca-{n.Id}")" @onsubmit="() => TandaAsync(n.Id)" data-enhance="false">
+                                        <AntiforgeryToken />
+                                        <button type="submit">Tandai dibaca</button>
+                                    </form>
+                                }
+                            </span>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (data.Item.Count == Had)
+            {
+                <p><a href="@($"/notifikasi?sebelum={data.Item[^1].Id}{(Tapis == "belum" ? "&tapis=belum" : "")}")">Lebih lama →</a></p>
+            }
+        }
+    </div>
+    <p class="kecil">Notifikasi disimpan selama tempoh yang ditetapkan oleh pentadbir. Halaman ini dikemas kini secara automatik.</p>
+</section>
+<script src="@Assets["js/langsung.js"]"></script>
+
+@code {
+    private const int Had = 30;
+
+    [SupplyParameterFromQuery] public string? Tapis { get; set; }
+    [SupplyParameterFromQuery] public long? Sebelum { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+
+    private SenaraiNotifikasi data = SenaraiNotifikasi.Kosong;
+    private DateTimeOffset kini = DateTimeOffset.UtcNow;
+    private string? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            data = await Api.NotifikasiAsync(Had, Sebelum, Tapis == "belum");
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            ralat = "Sesi anda telah tamat. Sila log keluar dan log masuk semula.";
+        }
+    }
+
+    private async Task TandaAsync(long id)
+    {
+        await Api.TandaNotifikasiDibacaAsync(id);
+        Nav.NavigateTo(Nav.Uri);
+    }
+
+    private async Task TandaSemuaAsync()
+    {
+        var h = await Api.TandaSemuaNotifikasiDibacaAsync();
+        Nav.NavigateTo(h.Berjaya ? "/notifikasi?mesej=" + Uri.EscapeDataString("Semua notifikasi ditanda dibaca.") : "/notifikasi");
+    }
+}

@@ -1,0 +1,251 @@
+@page "/pentadbiran/notifikasi"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Notifikasi · Pentadbiran · PMHS 2.0</PageTitle>
+
+<h1>Peraturan notifikasi</h1>
+<p>Tentukan peristiwa yang menghantar notifikasi dalam aplikasi, siapa yang menerimanya dan kata-katanya. Pengendali hanya menerima
+    notifikasi syarikat sendiri dan pemandu hanya yang berkaitan dengan dirinya. Kekerapan semakan, tempoh simpanan dan tempoh peringatan
+    tamat tempoh ditetapkan dalam <a href="/pentadbiran/parameter">Parameter sistem</a> (kumpulan Notifikasi dalam aplikasi).</p>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+@if (dipilih is not null)
+{
+    <section class="panel" id="borang">
+        <h2>Kemas kini: @dipilih.Nama</h2>
+        <p class="kecil">@dipilih.Keterangan</p>
+        <EditForm Model="Borang" FormName="jenis" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+            <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif (hantar notifikasi bagi peristiwa ini)</label>
+            <fieldset>
+                <legend>Penerima</legend>
+                <div class="grid-peranan">
+                    @if (Boleh("pentadbir-sistem")) { <label><InputCheckbox @bind-Value="Borang.Pentadbir" /> Pentadbir Sistem</label> }
+                    @if (Boleh("pegawai-bppp")) { <label><InputCheckbox @bind-Value="Borang.Bppp" /> Pegawai BPPP</label> }
+                    @if (Boleh("pegawai-bat")) { <label><InputCheckbox @bind-Value="Borang.Bat" /> Pegawai BAT</label> }
+                    @if (Boleh("pegawai-uppl")) { <label><InputCheckbox @bind-Value="Borang.Uppl" /> Pegawai UPPL</label> }
+                    @if (Boleh("pengendali-syarikat")) { <label><InputCheckbox @bind-Value="Borang.Pengendali" /> Pengendali Syarikat (syarikat berkenaan sahaja)</label> }
+                    @if (Boleh("pemandu")) { <label><InputCheckbox @bind-Value="Borang.Pemandu" /> Pemandu (aplikasi; dirinya sahaja)</label> }
+                </div>
+            </fieldset>
+            <label>
+                Tahap
+                <InputSelect @bind-Value="Borang.Tahap">
+                    @foreach (var t in Tahap) { <option value="@t">@Label.Tahap(t)</option> }
+                </InputSelect>
+                @if (dipilih.TahapMinimum is not null || dipilih.Kod.EndsWith("_LUPUT", StringComparison.Ordinal))
+                {
+                    <span class="bantuan">Untuk peristiwa ini tahap diambil daripada peristiwa itu sendiri; nilai ini digunakan jika tiada.</span>
+                }
+            </label>
+            @if (dipilih.TahapMinimum is not null)
+            {
+                <label>
+                    Tahap minimum
+                    <InputSelect @bind-Value="Borang.TahapMinimum">
+                        @foreach (var t in Tahap.Skip(1)) { <option value="@t">@Label.Tahap(t) dan ke atas</option> }
+                    </InputSelect>
+                    <span class="bantuan">Amaran di bawah tahap ini tidak menghantar notifikasi (masih dipaparkan di skrin Amaran).</span>
+                </label>
+            }
+            <label>Tajuk <InputText @bind-Value="Borang.TajukTemplat" required maxlength="200" /></label>
+            <label>Isi <InputTextArea class="teks" @bind-Value="Borang.IsiTemplat" required maxlength="1000" rows="3" /></label>
+            @if (!string.IsNullOrWhiteSpace(dipilih.PembolehUbah))
+            {
+                <p class="pemboleh-ubah kecil">Boleh digunakan dalam tajuk dan isi:
+                    @foreach (var p in dipilih.PembolehUbah.Split(' ', StringSplitOptions.RemoveEmptyEntries)) { <code>@p</code> }
+                </p>
+            }
+            <div class="tindakan"><button type="submit">Simpan</button> <a href="/pentadbiran/notifikasi">Batal</a></div>
+        </EditForm>
+    </section>
+}
+
+<section class="panel">
+    <h2>Peristiwa</h2>
+    <div class="jadual-skrol">
+        <table class="jenis-notif">
+            <thead><tr><th>Peristiwa</th><th>Penerima</th><th>Tahap</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var j in jenis)
+                {
+                    <tr class="@(j.Aktif ? "" : "mati")">
+                        <td><span class="modul">@j.Modul</span><br /><strong>@j.Nama</strong><br /><span class="kecil">@j.Keterangan</span></td>
+                        <td>@(j.Kod == "PENGUMUMAN_DALAMAN" ? "Dipilih setiap kali dihantar" : j.Peranan.Length == 0 ? "Tiada" : string.Join(", ", j.Peranan.Select(Label.PerananRingkas)))</td>
+                        <td>@Label.Tahap(j.Tahap)@(j.TahapMinimum is null ? "" : $" (min. {Label.Tahap(j.TahapMinimum)})")</td>
+                        <td>@(j.Aktif ? "Aktif" : "Dimatikan")</td>
+                        <td class="kecil">@Label.Masa(j.DikemasKiniPada)<br />@j.DikemasKiniOleh</td>
+                        <td><a href="/pentadbiran/notifikasi?edit=@j.Kod#borang">Kemas kini</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="bantuan">GUESS: penerima, tahap dan kata-kata awal belum disahkan oleh APAD. Peranan itu sendiri ditetapkan dalam kod atas sebab keselamatan; hanya penghalaan boleh diubah di sini.</p>
+</section>
+
+<section class="panel" id="pengumuman">
+    <h2>Hantar pengumuman dalaman</h2>
+    <EditForm Model="Umum" FormName="pengumuman" OnSubmit="HantarAsync" Enhance="false" class="borang">
+        <label>Tajuk <InputText @bind-Value="Umum.Tajuk" required maxlength="150" /></label>
+        <label>Isi <InputTextArea class="teks" @bind-Value="Umum.Isi" required maxlength="1000" rows="3" /></label>
+        <fieldset>
+            <legend>Kepada</legend>
+            <div class="grid-peranan">
+                <label><InputCheckbox @bind-Value="Umum.Pentadbir" /> Pentadbir Sistem</label>
+                <label><InputCheckbox @bind-Value="Umum.Bppp" /> Pegawai BPPP</label>
+                <label><InputCheckbox @bind-Value="Umum.Bat" /> Pegawai BAT</label>
+                <label><InputCheckbox @bind-Value="Umum.Uppl" /> Pegawai UPPL</label>
+                <label><InputCheckbox @bind-Value="Umum.Pengendali" /> Pengendali Syarikat</label>
+                <label><InputCheckbox @bind-Value="Umum.Pemandu" /> Pemandu</label>
+            </div>
+        </fieldset>
+        <label>
+            Syarikat (pilihan)
+            <InputSelect @bind-Value="Umum.SyarikatId">
+                <option value="">Semua syarikat</option>
+                @foreach (var s in syarikat) { <option value="@s.Id">@s.Id · @s.Nama</option> }
+            </InputSelect>
+            <span class="bantuan">Jika dipilih, pengendali dan pemandu syarikat itu sahaja yang menerimanya. Pegawai APAD tetap menerimanya.</span>
+        </label>
+        <label>
+            Tahap
+            <InputSelect @bind-Value="Umum.Tahap">
+                @foreach (var t in Tahap) { <option value="@t">@Label.Tahap(t)</option> }
+            </InputSelect>
+        </label>
+        <div class="tindakan"><button type="submit">Hantar</button></div>
+    </EditForm>
+</section>
+
+<section class="panel">
+    <h2>Notifikasi terkini</h2>
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>Masa</th><th>Peristiwa</th><th>Tajuk</th><th>Penerima</th><th>Syarikat</th><th>Dibaca</th></tr></thead>
+            <tbody>
+                @if (terkini.Count == 0)
+                {
+                    <tr><td colspan="6">Belum ada notifikasi.</td></tr>
+                }
+                @foreach (var n in terkini)
+                {
+                    <tr class="tahap-@n.Tahap.ToLowerInvariant()">
+                        <td class="kecil">@Label.Masa(n.DiciptaPada)</td>
+                        <td>@n.NamaJenis</td>
+                        <td>@n.Tajuk</td>
+                        <td>@string.Join(", ", n.Peranan.Select(Label.PerananRingkas))</td>
+                        <td>@(n.SyarikatId ?? "-")</td>
+                        <td>@n.Dibaca</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Tahap = ["MAKLUMAN", "RENDAH", "SEDERHANA", "TINGGI", "KRITIKAL"];
+
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "jenis", Name = "Borang")] public BorangJenis? BorangMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "pengumuman", Name = "Umum")] public BorangUmum? UmumMasuk { get; set; }
+
+    private BorangJenis Borang = new();
+    private BorangUmum Umum = new() { Tahap = "MAKLUMAN" };
+    private IReadOnlyList<JenisNotifikasi> jenis = [];
+    private IReadOnlyList<Syarikat> syarikat = [];
+    private IReadOnlyList<NotifikasiDihantar> terkini = [];
+    private JenisNotifikasi? dipilih;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        if (UmumMasuk is not null) Umum = UmumMasuk;
+        jenis = await Api.SenaraiJenisNotifikasiAsync();
+        syarikat = await Api.SenaraiSyarikatAsync();
+        terkini = await Api.NotifikasiTerkiniAsync(null);
+        var kod = BorangMasuk?.Kod ?? Edit;
+        dipilih = jenis.FirstOrDefault(j => j.Kod == kod);
+        if (BorangMasuk is null && dipilih is { } d)
+        {
+            Borang = new BorangJenis
+            {
+                Kod = d.Kod, Aktif = d.Aktif, Tahap = d.Tahap, TahapMinimum = d.TahapMinimum, TajukTemplat = d.TajukTemplat, IsiTemplat = d.IsiTemplat,
+                Pentadbir = d.Peranan.Contains("pentadbir-sistem"), Bppp = d.Peranan.Contains("pegawai-bppp"), Bat = d.Peranan.Contains("pegawai-bat"),
+                Uppl = d.Peranan.Contains("pegawai-uppl"), Pengendali = d.Peranan.Contains("pengendali-syarikat"), Pemandu = d.Peranan.Contains("pemandu"),
+            };
+        }
+    }
+
+    private bool Boleh(string peranan) => dipilih?.PerananDibenarkan.Contains(peranan) == true;
+
+    private async Task SimpanAsync()
+    {
+        if (dipilih is null) return;
+        var h = await Api.SimpanJenisNotifikasiAsync(dipilih.Kod, new JenisNotifikasiMasuk(Borang.Aktif, Borang.Peranan().Where(Boleh).ToArray(),
+            Borang.Tahap ?? dipilih.Tahap, dipilih.TahapMinimum is null ? null : Borang.TahapMinimum, Borang.TajukTemplat ?? "", Borang.IsiTemplat ?? ""));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString($"Peraturan \"{dipilih.Nama}\" disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task HantarAsync()
+    {
+        var h = await Api.HantarPengumumanDalamanAsync(new PengumumanDalamanMasuk(Umum.Tajuk ?? "", Umum.Isi ?? "", Umum.Peranan().ToArray(),
+            string.IsNullOrEmpty(Umum.SyarikatId) ? null : Umum.SyarikatId, Umum.Tahap ?? "MAKLUMAN"));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString("Pengumuman dihantar.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    /// <summary>Role checkboxes. Unchecked boxes are not posted, so every bool defaults to false.</summary>
+    public class PilihanPeranan
+    {
+        public bool Pentadbir { get; set; }
+        public bool Bppp { get; set; }
+        public bool Bat { get; set; }
+        public bool Uppl { get; set; }
+        public bool Pengendali { get; set; }
+        public bool Pemandu { get; set; }
+
+        public IEnumerable<string> Peranan()
+        {
+            if (Pentadbir) yield return "pentadbir-sistem";
+            if (Bppp) yield return "pegawai-bppp";
+            if (Bat) yield return "pegawai-bat";
+            if (Uppl) yield return "pegawai-uppl";
+            if (Pengendali) yield return "pengendali-syarikat";
+            if (Pemandu) yield return "pemandu";
+        }
+    }
+
+    public sealed class BorangJenis : PilihanPeranan
+    {
+        public string? Kod { get; set; }
+        public bool Aktif { get; set; }
+        public string? Tahap { get; set; }
+        public string? TahapMinimum { get; set; }
+        public string? TajukTemplat { get; set; }
+        public string? IsiTemplat { get; set; }
+    }
+
+    public sealed class BorangUmum : PilihanPeranan
+    {
+        public string? Tajuk { get; set; }
+        public string? Isi { get; set; }
+        public string? SyarikatId { get; set; }
+        public string? Tahap { get; set; }
+    }
+}

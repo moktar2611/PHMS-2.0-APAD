@@ -79,4 +79,8 @@ public static class TindakanAudit
     public const string NotisJpDicipta = "NOTIS_JP_DICIPTA";
     public const string NotisJpDikemasKini = "NOTIS_JP_DIKEMAS_KINI";
     public const string SosDitangani = "SOS_DITANGANI";
+
+    // In-app notifications.
+    public const string JenisNotifikasiDikemasKini = "JENIS_NOTIFIKASI_DIKEMAS_KINI";
+    public const string PengumumanDalamanDihantar = "PENGUMUMAN_DALAMAN_DIHANTAR";
 }
