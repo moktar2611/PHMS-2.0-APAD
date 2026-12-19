@@ -1,0 +1,7 @@
+# PRODUCTION ACL example. The MQTT username of each telematics provider must equal its provider code (kod penyedia) in PMHS.
+# Providers may only publish under their own code; only the PMHS API account may subscribe.
+pattern write pmhs/telematik/%u/#
+
+user pmhs-api
+topic read pmhs/telematik/#
+topic read $share/pmhs-api/pmhs/telematik/#
