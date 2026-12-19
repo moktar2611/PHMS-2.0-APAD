@@ -51,6 +51,30 @@ else
                 </InputSelect>
             </label>
             <label>Had laju khusus (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="20" max="200" placeholder="ikut mod" /></label>
+            <label>
+                Kategori permit
+                <InputSelect @bind-Value="Borang.KategoriPermit">
+                    <option value="">— Tiada —</option>
+                    @foreach (var k in kategori)
+                    {
+                        <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>No. permit <InputText @bind-Value="Borang.NoPermit" /></label>
+            <label>Permit luput <InputDate @bind-Value="Borang.PermitLuput" /></label>
+            <label>Kapasiti penumpang <InputNumber @bind-Value="Borang.KapasitiPenumpang" min="1" max="200" class="pendek" /></label>
+            <label>BTM (kg) <InputNumber @bind-Value="Borang.BtmKg" min="0" class="pendek" /></label>
+            <label>BDM (kg) <InputNumber @bind-Value="Borang.BdmKg" min="0" class="pendek" /></label>
+            <label>PUSPAKOM luput <InputDate @bind-Value="Borang.PuspakomLuput" /></label>
+            <label>
+                Keputusan PUSPAKOM
+                <InputSelect @bind-Value="Borang.PuspakomKeputusan">
+                    <option value="">— Tiada rekod —</option>
+                    <option value="LULUS">Lulus</option>
+                    <option value="GAGAL">Gagal</option>
+                </InputSelect>
+            </label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
             <div class="tindakan">
                 <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
@@ -60,7 +84,8 @@ else
                 }
             </div>
         </EditForm>
-        <p class="bantuan">Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD.</p>
+        <p class="bantuan">Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD.
+            Permit, kapasiti, BTM/BDM dan PUSPAKOM diperlukan untuk Mod Bas dan Mod Barangan (lebih muatan, zon larangan mengikut berat, amaran dokumen tamat).</p>
     </section>
 }
 
@@ -88,7 +113,7 @@ else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Permit</th><th>BDM (kg)</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
@@ -97,6 +122,8 @@ else
                             <td>@k.SyarikatId</td>
                             <td>@(mod.FirstOrDefault(m => m.Kod == k.ModKod)?.Nama ?? k.ModKod)</td>
                             <td>@k.HadLajuBerkesanKmj @(k.HadLajuKmj is null ? "(ikut mod)" : "")</td>
+                            <td>@(k.KategoriPermit ?? "-")</td>
+                            <td>@(k.BdmKg?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
                             <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
                             <td><a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran">Kemas kini</a></td>
                         </tr>
@@ -118,6 +145,7 @@ else
     private IReadOnlyList<Syarikat> syarikat = [];
     private IReadOnlyList<ModKenderaan> mod = [];
     private IReadOnlyList<Kenderaan> senarai = [];
+    private IReadOnlyList<KategoriPermit> kategori = [];
     private IReadOnlyList<string>? ralat;
 
     protected override async Task OnInitializedAsync()
@@ -125,10 +153,13 @@ else
         if (BorangMasuk is not null) Borang = BorangMasuk; // before any await: rendering can start while loading
         syarikat = await Api.SenaraiSyarikatAsync();
         mod = await Api.SenaraiModAsync();
+        kategori = await Api.KategoriPermitAsync();
         senarai = await Api.SenaraiKenderaanAsync(Syarikat, Carian);
         if (BorangMasuk is null && !string.IsNullOrEmpty(Edit) && (await Api.SenaraiKenderaanAsync(null, Edit)).FirstOrDefault(k => k.NoPendaftaran == Edit) is { } k)
         {
-            Borang = new BorangKenderaan { Mode = "kemaskini", NoPendaftaran = k.NoPendaftaran, SyarikatId = k.SyarikatId, ModKod = k.ModKod, HadLajuKmj = k.HadLajuKmj, Aktif = k.Aktif };
+            Borang = new BorangKenderaan { Mode = "kemaskini", NoPendaftaran = k.NoPendaftaran, SyarikatId = k.SyarikatId, ModKod = k.ModKod, HadLajuKmj = k.HadLajuKmj, Aktif = k.Aktif,
+                KategoriPermit = k.KategoriPermit, NoPermit = k.NoPermit, PermitLuput = k.PermitLuput, KapasitiPenumpang = k.KapasitiPenumpang,
+                BtmKg = k.BtmKg, BdmKg = k.BdmKg, PuspakomLuput = k.PuspakomLuput, PuspakomKeputusan = k.PuspakomKeputusan };
         }
         else if (BorangMasuk is null && !string.IsNullOrEmpty(Syarikat))
         {
@@ -139,7 +170,9 @@ else
     private async Task SimpanAsync()
     {
         var h = await Api.SimpanKenderaanAsync(Borang.Baru,
-            new KenderaanMasuk(Borang.NoPendaftaran ?? "", Borang.SyarikatId ?? "", Borang.ModKod ?? "", Borang.HadLajuKmj, Borang.Aktif));
+            new KenderaanMasuk(Borang.NoPendaftaran ?? "", Borang.SyarikatId ?? "", Borang.ModKod ?? "", Borang.HadLajuKmj, Borang.Aktif,
+                Kosong(Borang.KategoriPermit), Kosong(Borang.NoPermit), Borang.PermitLuput, Borang.KapasitiPenumpang, Borang.BtmKg, Borang.BdmKg,
+                Borang.PuspakomLuput, Kosong(Borang.PuspakomKeputusan)));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/pentadbiran/kenderaan?mesej={Uri.EscapeDataString("Kenderaan disimpan.")}");
@@ -147,6 +180,8 @@ else
         }
         ralat = h.Ralat;
     }
+
+    private static string? Kosong(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     public sealed class BorangKenderaan
     {
@@ -158,5 +193,13 @@ else
         public string? ModKod { get; set; }
         public int? HadLajuKmj { get; set; }
         public bool Aktif { get; set; }
+        public string? KategoriPermit { get; set; }
+        public string? NoPermit { get; set; }
+        public DateOnly? PermitLuput { get; set; }
+        public int? KapasitiPenumpang { get; set; }
+        public int? BtmKg { get; set; }
+        public int? BdmKg { get; set; }
+        public DateOnly? PuspakomLuput { get; set; }
+        public string? PuspakomKeputusan { get; set; }
     }
 }

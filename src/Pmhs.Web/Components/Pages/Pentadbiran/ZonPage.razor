@@ -46,6 +46,25 @@
         <label>Had laju dalam zon (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="10" max="200" class="pendek" />
             <span class="bantuan">Pilihan. Jika lebih rendah daripada had kenderaan, had zon digunakan semasa di dalam zon.</span>
         </label>
+        <fieldset>
+            <legend>Syarat tambahan (zon larangan barangan, pilihan)</legend>
+            <label>BDM minimum (kg) <InputNumber @bind-Value="Borang.BdmMinimumKg" min="0" class="pendek" placeholder="cth. 7500" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.MuatanBerbahayaSahaja" /> Hanya kenderaan membawa muatan berbahaya</label>
+            <label>Waktu mula <InputText type="time" @bind-Value="Borang.WaktuMula" /></label>
+            <label>Waktu tamat <InputText type="time" @bind-Value="Borang.WaktuTamat" /></label>
+            <span class="pilihan-hari">
+                Hari:
+                @for (var i = 1; i <= 7; i++)
+                {
+                    var h = i;
+                    <label class="pilihan"><input type="checkbox" name="Borang.Hari[@h]" value="true" checked="@(Borang.Hari.GetValueOrDefault(h))" /> @Label.NamaHari[h - 1][..3]</label>
+                }
+            </span>
+            <label>Tarikh mula <InputDate @bind-Value="Borang.TarikhMula" /></label>
+            <label>Tarikh tamat <InputDate @bind-Value="Borang.TarikhTamat" /></label>
+            <span class="bantuan">Contoh: lori BDM 7,500 kg ke atas dilarang masuk pusat bandar 7:00-10:00 dan 16:00-20:00 Isnin-Jumaat (dua zon).
+                Waktu boleh merentas tengah malam (cth. 22:00-06:00). Waktu Malaysia. Kosongkan untuk sepanjang masa.</span>
+        </fieldset>
         <label>Sempadan (GeoJSON Polygon / MultiPolygon, susunan [longitud, latitud])
             <InputTextArea id="zon-geojson" @bind-Value="Borang.GeoJson" rows="4" required />
         </label>
@@ -74,7 +93,7 @@
     else
     {
         <table>
-            <thead><tr><th>Nama</th><th>Jenis</th><th>Mod</th><th>Had laju</th><th>Luas (km²)</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>Nama</th><th>Jenis</th><th>Mod</th><th>Had laju</th><th>Syarat</th><th>Luas (km²)</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
             <tbody>
                 @foreach (var z in senarai)
                 {
@@ -83,6 +102,7 @@
                         <td>@Label.JenisZon(z.Jenis)</td>
                         <td>@(z.ModKod is { Length: > 0 } ? string.Join(", ", z.ModKod) : "Semua")</td>
                         <td>@(z.HadLajuKmj?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                        <td class="kecil">@Syarat(z)</td>
                         <td>@z.LuasKm2.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)</td>
                         <td>@(z.Aktif ? "Aktif" : "Tidak aktif")</td>
                         <td>@Label.Masa(z.DikemasKiniPada)</td>
@@ -119,6 +139,8 @@
             {
                 Id = z.Id, Nama = z.Nama, Jenis = z.Jenis, HadLajuKmj = z.HadLajuKmj, GeoJson = z.GeoJson, Aktif = z.Aktif,
                 Mod = (z.ModKod ?? []).ToDictionary(m => m, _ => true),
+                BdmMinimumKg = z.BdmMinimumKg, MuatanBerbahayaSahaja = z.MuatanBerbahayaSahaja, WaktuMula = z.WaktuMula, WaktuTamat = z.WaktuTamat,
+                Hari = (z.Hari ?? []).ToDictionary(h => (int)h, _ => true), TarikhMula = z.TarikhMula, TarikhTamat = z.TarikhTamat,
             };
         }
     }
@@ -126,14 +148,28 @@
     private async Task SimpanAsync()
     {
         var modDipilih = Borang.Mod.Where(m => m.Value).Select(m => m.Key).ToArray();
+        var hari = Borang.Hari.Where(h => h.Value && h.Key is >= 1 and <= 7).Select(h => (short)h.Key).Order().ToArray();
         var h = await Api.SimpanZonAsync(Borang.Id, new ZonMasuk(Borang.Nama ?? "", Borang.Jenis ?? "", modDipilih.Length == 0 ? null : modDipilih,
-            Borang.HadLajuKmj, Borang.GeoJson ?? "", Borang.Aktif));
+            Borang.HadLajuKmj, Borang.GeoJson ?? "", Borang.Aktif, Borang.BdmMinimumKg, Borang.MuatanBerbahayaSahaja,
+            string.IsNullOrWhiteSpace(Borang.WaktuMula) ? null : Borang.WaktuMula, string.IsNullOrWhiteSpace(Borang.WaktuTamat) ? null : Borang.WaktuTamat,
+            hari.Length is 0 or 7 ? null : hari, Borang.TarikhMula, Borang.TarikhTamat));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/pentadbiran/zon?mesej={Uri.EscapeDataString($"Zon {Borang.Nama?.Trim()} disimpan.")}");
             return;
         }
         ralat = h.Ralat;
+    }
+
+    private static string Syarat(Zon z)
+    {
+        var s = new List<string>();
+        if (z.BdmMinimumKg is { } b) s.Add($"BDM ≥ {b:N0} kg");
+        if (z.MuatanBerbahayaSahaja) s.Add("muatan berbahaya");
+        if (z.WaktuMula is not null || z.WaktuTamat is not null) s.Add($"{z.WaktuMula ?? "00:00"}-{z.WaktuTamat ?? "24:00"}");
+        if (z.Hari is { Length: > 0 }) s.Add(Label.Hari(z.Hari));
+        if (z.TarikhMula is not null || z.TarikhTamat is not null) s.Add($"{Label.Tarikh(z.TarikhMula)} hingga {Label.Tarikh(z.TarikhTamat)}");
+        return s.Count == 0 ? "-" : string.Join(" · ", s);
     }
 
     public sealed class BorangZon
@@ -145,5 +181,12 @@
         public string? GeoJson { get; set; }
         public bool Aktif { get; set; }
         public Dictionary<string, bool> Mod { get; set; } = new(StringComparer.Ordinal);
+        public int? BdmMinimumKg { get; set; }
+        public bool MuatanBerbahayaSahaja { get; set; }
+        public string? WaktuMula { get; set; }
+        public string? WaktuTamat { get; set; }
+        public Dictionary<int, bool> Hari { get; set; } = [];
+        public DateOnly? TarikhMula { get; set; }
+        public DateOnly? TarikhTamat { get; set; }
     }
 }

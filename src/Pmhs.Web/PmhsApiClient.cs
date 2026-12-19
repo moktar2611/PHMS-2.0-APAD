@@ -48,9 +48,13 @@ public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj, 
 public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif, int Susunan);
 
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
-    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada,
+    string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
 
-public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif);
+public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif,
+    string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
 
 public sealed record Parameter(string Kunci, int Nilai, int Minimum, int Maksimum, string Unit, string Keterangan,
     DateTimeOffset DikemasKiniPada, string DikemasKiniOleh, int Skala = 0, IReadOnlyDictionary<string, string>? Pilihan = null,
@@ -78,9 +82,12 @@ public sealed record StatusSistem(DateTimeOffset Masa, bool PangkalanData, bool 
 
 // ---- Telematik Berpusat ----
 public sealed record Zon(int Id, string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, bool Aktif, string GeoJson, double LuasKm2,
-    DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+    DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada, int? BdmMinimumKg = null, bool MuatanBerbahayaSahaja = false,
+    string? WaktuMula = null, string? WaktuTamat = null, short[]? Hari = null, DateOnly? TarikhMula = null, DateOnly? TarikhTamat = null);
 
-public sealed record ZonMasuk(string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, string GeoJson, bool Aktif);
+public sealed record ZonMasuk(string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, string GeoJson, bool Aktif,
+    int? BdmMinimumKg = null, bool MuatanBerbahayaSahaja = false, string? WaktuMula = null, string? WaktuTamat = null,
+    short[]? Hari = null, DateOnly? TarikhMula = null, DateOnly? TarikhTamat = null);
 
 public sealed record Penyedia(string Kod, string Nama, string? KlienId, string? UrlTarik, string? UrlToken, string? KlienTarik, int SelangTarikSaat,
     bool Aktif, DateTimeOffset? TerakhirTarik, DateTimeOffset? TerakhirTarikOk, string? RalatTarik, DateTimeOffset? TerakhirDiterima, long RekodSejamLepas);

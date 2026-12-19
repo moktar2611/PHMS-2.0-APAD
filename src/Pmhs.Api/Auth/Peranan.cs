@@ -56,6 +56,15 @@ public static class Polisi
     /// <summary>Handle public complaints. GUESS: administrators, BPPP (service quality) and UPPL (enforcement).</summary>
     public const string UrusAduan = nameof(UrusAduan);
 
+    /// <summary>Bus stops and PUSPAKOM refresh (shared master data): administrators and BPPP. GUESS.</summary>
+    public const string UrusHentian = nameof(UrusHentian);
+
+    /// <summary>
+    /// Bus routes, BOP, trips, deliveries (Mod Bas / Mod Barangan): administrators and BPPP for any company, operators for
+    /// their own company (checked per record). GUESS: APAD to confirm whether operators may edit their own BOP.
+    /// </summary>
+    public const string UrusOperasi = nameof(UrusOperasi);
+
     /// <summary>External API v1 for agency systems.</summary>
     public const string SistemAgensi = nameof(SistemAgensi);
 }

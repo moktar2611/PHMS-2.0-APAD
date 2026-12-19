@@ -1,0 +1,243 @@
+@page "/barangan/penghantaran"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+@inject IConfiguration Config
+
+<PageTitle>Penghantaran barangan · PMHS 2.0</PageTitle>
+
+<h1>Penghantaran barangan</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<div class="kad-kpi">
+    <div class="kad bergerak"><span>Dalam perjalanan</span><span class="nilai">@senarai.Count(p => p.Status == "DALAM_PERJALANAN")</span></div>
+    <div class="kad"><span>Dirancang</span><span class="nilai">@senarai.Count(p => p.Status == "DIRANCANG")</span></div>
+    <div class="kad amaran"><span>Lebih muatan</span><span class="nilai">@senarai.Count(p => p.LebihMuatan)</span></div>
+    <div class="kad berhenti"><span>Muatan berbahaya</span><span class="nilai">@senarai.Count(p => p.JenisMuatan == "BERBAHAYA" && p.Status == "DALAM_PERJALANAN")</span></div>
+</div>
+
+<div id="peta-penghantaran" class="peta" role="region" aria-label="Peta penghantaran: klik untuk memilih destinasi" data-geojson="@geo"
+     data-klik="dest-lat,dest-lon" data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+
+<AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
+    <section class="panel">
+        <h2>Penghantaran baharu</h2>
+        <EditForm Model="Borang" FormName="penghantaran" OnSubmit="CiptaAsync" Enhance="false" class="borang sebaris">
+            <label>No. pendaftaran <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. BKT1234" /></label>
+            <label>
+                Jenis muatan
+                <InputSelect @bind-Value="Borang.JenisMuatan">
+                    @foreach (var m in Label.JenisMuatan)
+                    {
+                        <option value="@m.Kod">@m.Nama</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>No. UN <InputText @bind-Value="Borang.NoUn" placeholder="cth. UN1203" class="pendek" /></label>
+            <label>Berat muatan (kg) <InputNumber @bind-Value="Borang.BeratMuatanKg" min="0" max="100000" required /></label>
+            <label>Keterangan <InputText @bind-Value="Borang.KeteranganMuatan" placeholder="cth. petrol RON95" /></label>
+            <label>Asal <InputText @bind-Value="Borang.AsalNama" required placeholder="cth. Depot Port Klang" /></label>
+            <label>Lat. asal <InputNumber @bind-Value="Borang.AsalLatitud" step="any" class="pendek" /></label>
+            <label>Lon. asal <InputNumber @bind-Value="Borang.AsalLongitud" step="any" class="pendek" /></label>
+            <label>Destinasi <InputText @bind-Value="Borang.DestinasiNama" required placeholder="cth. Stesen minyak Bentong" /></label>
+            <label>Lat. destinasi <InputNumber id="dest-lat" @bind-Value="Borang.DestinasiLatitud" step="any" required class="pendek" /></label>
+            <label>Lon. destinasi <InputNumber id="dest-lon" @bind-Value="Borang.DestinasiLongitud" step="any" required class="pendek" /></label>
+            <label>Rancang bertolak <InputText type="datetime-local" @bind-Value="Borang.RancangBertolak" /></label>
+            <label>ETA dirancang <InputText type="datetime-local" @bind-Value="Borang.EtaRancang" /></label>
+            <div class="tindakan"><button type="submit">Cipta</button></div>
+        </EditForm>
+        <p class="bantuan">Klik peta untuk destinasi. Muatan berbahaya mesti ada no. UN; semasa dalam perjalanan, kenderaan ini tertakluk kepada zon larangan
+            "muatan berbahaya sahaja". Lebih muatan dikira jika BTM + muatan melebihi BDM kenderaan (daftar BTM/BDM pada
+            <a href="/barangan/pematuhan">pematuhan kenderaan</a>). Penghantaran bermula dan tamat secara automatik apabila kenderaan meninggalkan asal
+            dan memasuki radius destinasi. GUESS: ETA = jarak lurus x 1.3 / purata laju 30 minit terakhir, sehingga enjin laluan (OSRM) dipasang.</p>
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai penghantaran</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <label>
+            Status
+            <select name="status">
+                <option value="">Aktif</option>
+                @foreach (var s in new[] { "DIRANCANG", "DALAM_PERJALANAN", "TIBA", "DIBATALKAN" })
+                {
+                    <option value="@s" selected="@(s == Status)">@Label.StatusPenghantaran(s)</option>
+                }
+            </select>
+        </label>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada penghantaran.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead><tr><th>Rujukan</th><th>Kenderaan</th><th>Muatan</th><th>Berat</th><th>Asal → destinasi</th><th>Status</th><th>ETA</th><th>Baki</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in senarai)
+                    {
+                        <tr>
+                            <td>@p.NoRujukan<br /><span class="kecil">@p.SyarikatId</span></td>
+                            <td>@p.NoPendaftaran<br /><span class="kecil">@(p.NamaPemandu ?? "")</span></td>
+                            <td>@Label.Muatan(p.JenisMuatan)@(p.NoUn is null ? "" : $" ({p.NoUn})")</td>
+                            <td>
+                                @p.BeratMuatanKg.ToString("N0", CultureInfo.InvariantCulture) kg
+                                @if (p.LebihMuatan)
+                                {
+                                    <span class="status buruk">Lebih muatan</span>
+                                }
+                            </td>
+                            <td>@p.AsalNama → @p.DestinasiNama</td>
+                            <td><span class="@KelasStatus(p.Status)">@Label.StatusPenghantaran(p.Status)</span></td>
+                            <td>
+                                @if (p.Status == "TIBA")
+                                {
+                                    <span>Tiba @Label.Masa(p.SebenarTiba)</span>
+                                }
+                                else
+                                {
+                                    <span>@Label.Masa(p.EtaSemasa ?? p.EtaRancang)</span>
+                                    @if (p.EtaRancang is { } r && p.EtaSemasa is { } s && s > r.AddMinutes(30))
+                                    {
+                                        <span class="status buruk">Lewat</span>
+                                    }
+                                }
+                            </td>
+                            <td>@(p.JarakBakiKm is { } km ? $"{km:0} km" : "-")</td>
+                            <td>
+                                <AuthorizeView Roles="@Label.UrusOperasi" Context="u2">
+                                    @if (p.Status is "DIRANCANG" or "DALAM_PERJALANAN")
+                                    {
+                                        <form method="post" @formname="@($"tindakan-{p.Id}")" @onsubmit="() => TindakanAsync(p.Id)" data-enhance="false" class="tindakan-baris">
+                                            <AntiforgeryToken />
+                                            <input type="hidden" name="Tindakan" value="@(p.Status == "DIRANCANG" ? "mula" : "tiba")" />
+                                            <button type="submit" class="kecil">@(p.Status == "DIRANCANG" ? "Mula" : "Tiba")</button>
+                                        </form>
+                                    }
+                                    @if (p.Status == "DIRANCANG")
+                                    {
+                                        <form method="post" @formname="@($"batal-{p.Id}")" @onsubmit="() => BatalAsync(p.Id)" data-enhance="false" class="tindakan-baris">
+                                            <AntiforgeryToken />
+                                            <input name="Sebab" required placeholder="sebab batal" class="pendek" />
+                                            <button type="submit" class="kecil bahaya">Batal</button>
+                                        </form>
+                                    }
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/peta-bas.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+    [SupplyParameterFromForm(FormName = "penghantaran", Name = "Borang")] public BorangPenghantaran? BorangMasuk { get; set; }
+    [SupplyParameterFromForm] public string? Tindakan { get; set; }
+    [SupplyParameterFromForm] public string? Sebab { get; set; }
+
+    private BorangPenghantaran Borang = new() { JenisMuatan = "AM" };
+    private IReadOnlyList<Penghantaran> senarai = [];
+    private IReadOnlyList<string>? ralat;
+    private string geo = "{}";
+
+    private static string KelasStatus(string s) => s switch
+    {
+        "DALAM_PERJALANAN" => "status status-bergerak",
+        "TIBA" => "status baik",
+        "DIBATALKAN" => "status amaran",
+        _ => "status",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = await Api.SenaraiPenghantaranAsync(Syarikat, Status, semua: Status is "TIBA" or "DIBATALKAN");
+        var g = new PetaGeo();
+        foreach (var p in senarai.Where(p => p.Status is "DIRANCANG" or "DALAM_PERJALANAN"))
+        {
+            if (p.AsalLatitud is { } la && p.AsalLongitud is { } lo)
+            {
+                g.Garis([(la, lo), (p.DestinasiLatitud, p.DestinasiLongitud)], "jejak");
+                g.Titik(la, lo, p.AsalNama, "asal", p.NoRujukan);
+            }
+            g.Titik(p.DestinasiLatitud, p.DestinasiLongitud, $"{p.NoPendaftaran} → {p.DestinasiNama}", "destinasi",
+                $"{p.NoRujukan} · {Label.Muatan(p.JenisMuatan)} · ETA {Label.Masa(p.EtaSemasa ?? p.EtaRancang)}");
+        }
+        geo = g.ToString();
+    }
+
+    private async Task CiptaAsync()
+    {
+        var h = await Api.CiptaPenghantaranAsync(new PenghantaranMasuk(Borang.NoPendaftaran ?? "", Borang.JenisMuatan ?? "AM", Borang.BeratMuatanKg ?? 0,
+            Borang.AsalNama ?? "", Borang.AsalLatitud, Borang.AsalLongitud, Borang.DestinasiNama ?? "", Borang.DestinasiLatitud ?? 0, Borang.DestinasiLongitud ?? 0,
+            Label.BacaMasaMyt(Borang.RancangBertolak), Label.BacaMasaMyt(Borang.EtaRancang),
+            string.IsNullOrWhiteSpace(Borang.KeteranganMuatan) ? null : Borang.KeteranganMuatan, string.IsNullOrWhiteSpace(Borang.NoUn) ? null : Borang.NoUn, null));
+        if (h.Berjaya)
+        {
+            var rujukan = h.Nilai.TryGetProperty("noRujukan", out var r) ? r.GetString() : "";
+            var lebih = h.Nilai.TryGetProperty("lebihMuatan", out var l) && l.GetBoolean();
+            var mesej = $"Penghantaran {rujukan} dicipta." + (lebih ? " AMARAN: muatan melebihi BDM kenderaan." : "");
+            Nav.NavigateTo($"/barangan/penghantaran?mesej={Uri.EscapeDataString(mesej)}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task TindakanAsync(long id)
+    {
+        var t = Tindakan == "tiba" ? "tiba" : "mula";
+        var h = await Api.TindakanPenghantaranAsync(id, t);
+        Selesai(h, t == "tiba" ? "Penghantaran ditanda tiba." : "Penghantaran dimulakan.");
+    }
+
+    private async Task BatalAsync(long id)
+    {
+        var h = await Api.TindakanPenghantaranAsync(id, "batal", Sebab);
+        Selesai(h, "Penghantaran dibatalkan.");
+    }
+
+    private void Selesai(Hasil<bool> h, string mesej)
+    {
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/barangan/penghantaran?mesej={Uri.EscapeDataString(mesej)}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangPenghantaran
+    {
+        public string? NoPendaftaran { get; set; }
+        public string? JenisMuatan { get; set; }
+        public string? NoUn { get; set; }
+        public int? BeratMuatanKg { get; set; }
+        public string? KeteranganMuatan { get; set; }
+        public string? AsalNama { get; set; }
+        public double? AsalLatitud { get; set; }
+        public double? AsalLongitud { get; set; }
+        public string? DestinasiNama { get; set; }
+        public double? DestinasiLatitud { get; set; }
+        public double? DestinasiLongitud { get; set; }
+        public string? RancangBertolak { get; set; }
+        public string? EtaRancang { get; set; }
+    }
+}

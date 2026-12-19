@@ -15,9 +15,16 @@ public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj, 
 public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif = true, int Susunan = 100);
 
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
-    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada,
+    string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
 
-public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif = true);
+/// <summary>Since Mod Bas/Barangan (V0005) a vehicle also carries its permit, passenger capacity, BTM/BDM and PUSPAKOM status.</summary>
+public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif = true,
+    string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
+
+public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod);
 
 /// <summary>Value in display units: for a decimal setting send 1.25, not the stored 125.</summary>
 public sealed record ParameterMasuk(decimal Nilai);
@@ -32,6 +39,7 @@ public static partial class RujukanEndpoints
         admin.MapPut("/syarikat/{id}", KemasKiniSyarikat);
 
         admin.MapGet("/mod-kenderaan", SenaraiMod);
+        admin.MapGet("/kategori-permit", SenaraiKategoriPermit);
         admin.MapPost("/mod-kenderaan", CiptaMod);
         admin.MapPut("/mod-kenderaan/{kod}", KemasKiniMod);
         admin.MapGet("/kenderaan", SenaraiKenderaan);
@@ -191,13 +199,24 @@ public static partial class RujukanEndpoints
         return sedia is null ? TypedResults.Created($"/api/pentadbiran/mod-kenderaan/{m.Kod}", m) : TypedResults.Ok(m);
     }
 
+    private static async Task<IResult> SenaraiKategoriPermit(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await conn.QueryAsync<KategoriPermit>(new CommandDefinition(
+            "SELECT kod AS Kod, nama AS Nama, kumpulan AS Kumpulan, mod_kod AS ModKod FROM teras.kategori_permit ORDER BY kumpulan, kod",
+            cancellationToken: ct)));
+    }
+
     private static async Task<IResult> SenaraiKenderaan(string? syarikat, string? carian, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = await conn.QueryAsync<Kenderaan>(new CommandDefinition("""
             SELECT k.no_pendaftaran AS NoPendaftaran, k.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, k.mod_kod AS ModKod,
                    k.had_laju_kmj::int AS HadLajuKmj, COALESCE(k.had_laju_kmj, m.had_laju_lalai_kmj)::int AS HadLajuBerkesanKmj,
-                   k.aktif AS Aktif, k.dicipta_pada AS DiciptaPada, k.dikemas_kini_pada AS DikemasKiniPada
+                   k.aktif AS Aktif, k.dicipta_pada AS DiciptaPada, k.dikemas_kini_pada AS DikemasKiniPada,
+                   k.kategori_permit AS KategoriPermit, k.no_permit AS NoPermit, k.permit_luput AS PermitLuput,
+                   k.kapasiti_penumpang::int AS KapasitiPenumpang, k.btm_kg AS BtmKg, k.bdm_kg AS BdmKg,
+                   k.puspakom_luput AS PuspakomLuput, k.puspakom_keputusan AS PuspakomKeputusan
             FROM teras.kenderaan k
             JOIN teras.syarikat s ON s.id = k.syarikat_id
             JOIN teras.mod_kenderaan m ON m.kod = k.mod_kod
@@ -219,6 +238,12 @@ public static partial class RujukanEndpoints
         if (string.IsNullOrWhiteSpace(k.SyarikatId)) ralat["syarikatId"] = ["Pilih syarikat."];
         if (string.IsNullOrWhiteSpace(k.ModKod)) ralat["modKod"] = ["Pilih mod kenderaan."];
         if (k.HadLajuKmj is < 20 or > 200) ralat["hadLajuKmj"] = ["Had laju mesti antara 20 dan 200 km/j, atau dikosongkan."];
+        if (k.NoPermit?.Trim().Length > 64) ralat["noPermit"] = ["No. permit tidak boleh melebihi 64 aksara."];
+        if (k.KapasitiPenumpang is < 1 or > 200) ralat["kapasitiPenumpang"] = ["Kapasiti penumpang mesti antara 1 dan 200."];
+        if (k.BtmKg is < 300 or > 60000) ralat["btmKg"] = ["BTM mesti antara 300 dan 60,000 kg."];
+        if (k.BdmKg is < 500 or > 80000) ralat["bdmKg"] = ["BDM mesti antara 500 dan 80,000 kg."];
+        if (k.BtmKg is { } btm && k.BdmKg is { } bdm && bdm <= btm) ralat["bdmKg"] = ["BDM (berat dengan muatan) mesti melebihi BTM (berat tanpa muatan)."];
+        if (k.PuspakomKeputusan is not (null or "" or "LULUS" or "GAGAL")) ralat["puspakomKeputusan"] = ["Keputusan PUSPAKOM mesti LULUS atau GAGAL."];
         return ralat;
     }
 
@@ -237,6 +262,9 @@ public static partial class RujukanEndpoints
             NoPendaftaran = NormalkanNoPendaftaran(masuk.NoPendaftaran),
             SyarikatId = NormalkanIdSyarikat(masuk.SyarikatId),
             ModKod = masuk.ModKod.Trim(),
+            KategoriPermit = Kosong(masuk.KategoriPermit)?.ToUpperInvariant(),
+            NoPermit = Kosong(masuk.NoPermit)?.ToUpperInvariant(),
+            PuspakomKeputusan = Kosong(masuk.PuspakomKeputusan),
         };
 
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -252,21 +280,32 @@ public static partial class RujukanEndpoints
             if (sedia is null)
             {
                 await conn.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, had_laju_kmj, aktif)
-                    VALUES (@NoPendaftaran, @SyarikatId, @ModKod, @HadLajuKmj, @Aktif)
+                    INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, had_laju_kmj, aktif,
+                        kategori_permit, no_permit, permit_luput, kapasiti_penumpang, btm_kg, bdm_kg, puspakom_luput, puspakom_keputusan)
+                    VALUES (@NoPendaftaran, @SyarikatId, @ModKod, @HadLajuKmj, @Aktif,
+                        @KategoriPermit, @NoPermit, @PermitLuput, @KapasitiPenumpang, @BtmKg, @BdmKg, @PuspakomLuput, @PuspakomKeputusan)
                     """, k, tx, cancellationToken: ct));
             }
             else
             {
                 sebelum = await conn.QuerySingleOrDefaultAsync<KenderaanMasuk>(new CommandDefinition("""
                     SELECT no_pendaftaran AS NoPendaftaran, syarikat_id AS SyarikatId, mod_kod AS ModKod,
-                           had_laju_kmj::int AS HadLajuKmj, aktif AS Aktif
+                           had_laju_kmj::int AS HadLajuKmj, aktif AS Aktif, kategori_permit AS KategoriPermit, no_permit AS NoPermit,
+                           permit_luput AS PermitLuput, kapasiti_penumpang::int AS KapasitiPenumpang, btm_kg AS BtmKg, bdm_kg AS BdmKg,
+                           puspakom_luput AS PuspakomLuput, puspakom_keputusan AS PuspakomKeputusan
                     FROM teras.kenderaan WHERE no_pendaftaran = @sedia FOR UPDATE
                     """, new { sedia }, tx, cancellationToken: ct));
                 if (sebelum is null) return TypedResults.NotFound();
                 await conn.ExecuteAsync(new CommandDefinition("""
                     UPDATE teras.kenderaan
-                    SET syarikat_id = @SyarikatId, mod_kod = @ModKod, had_laju_kmj = @HadLajuKmj, aktif = @Aktif, dikemas_kini_pada = now()
+                    SET syarikat_id = @SyarikatId, mod_kod = @ModKod, had_laju_kmj = @HadLajuKmj, aktif = @Aktif,
+                        kategori_permit = @KategoriPermit, no_permit = @NoPermit, permit_luput = @PermitLuput,
+                        kapasiti_penumpang = @KapasitiPenumpang, btm_kg = @BtmKg, bdm_kg = @BdmKg,
+                        puspakom_luput = @PuspakomLuput, puspakom_keputusan = @PuspakomKeputusan,
+                        puspakom_disemak_pada = CASE WHEN puspakom_luput IS DISTINCT FROM @PuspakomLuput
+                                                       OR puspakom_keputusan IS DISTINCT FROM @PuspakomKeputusan
+                                                     THEN now() ELSE puspakom_disemak_pada END,
+                        dikemas_kini_pada = now()
                     WHERE no_pendaftaran = @NoPendaftaran
                     """, k, tx, cancellationToken: ct));
             }
@@ -277,10 +316,20 @@ public static partial class RujukanEndpoints
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
         {
-            var medan = e.ConstraintName?.Contains("mod", StringComparison.Ordinal) == true ? "modKod" : "syarikatId";
+            var medan = e.ConstraintName switch
+            {
+                { } c when c.Contains("mod", StringComparison.Ordinal) => "modKod",
+                { } c when c.Contains("permit", StringComparison.Ordinal) => "kategoriPermit",
+                _ => "syarikatId",
+            };
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                [medan] = [medan == "modKod" ? "Mod kenderaan tidak wujud." : $"Syarikat {k.SyarikatId} tidak wujud."],
+                [medan] = [medan switch
+                {
+                    "modKod" => "Mod kenderaan tidak wujud.",
+                    "kategoriPermit" => $"Kategori permit {k.KategoriPermit} tidak wujud.",
+                    _ => $"Syarikat {k.SyarikatId} tidak wujud.",
+                }],
             });
         }
 

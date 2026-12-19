@@ -1,0 +1,137 @@
+@page "/bas/hentian"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+@inject IConfiguration Config
+
+<PageTitle>Hentian &amp; terminal · PMHS 2.0</PageTitle>
+
+<h1>Hentian &amp; terminal bas</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<AuthorizeView Roles="@Label.UrusHentian">
+    <Authorized Context="pengguna">
+        <section class="panel">
+            <h2>@(Borang.Id is null ? "Hentian baharu" : $"Kemas kini {Borang.Kod}")</h2>
+            <div id="peta-hentian" class="peta" role="region" aria-label="Peta hentian: klik untuk meletakkan hentian"
+                 data-geojson="@geo" data-klik="hentian-lat,hentian-lon"
+                 data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+            <EditForm Model="Borang" FormName="hentian" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
+                <input type="hidden" name="Borang.Id" value="@Borang.Id" />
+                <label>Kod <InputText @bind-Value="Borang.Kod" required placeholder="cth. TBS-01" /></label>
+                <label>Nama <InputText @bind-Value="Borang.Nama" required placeholder="cth. Terminal Bersepadu Selatan" /></label>
+                <label>
+                    Jenis
+                    <InputSelect @bind-Value="Borang.Jenis">
+                        <option value="HENTIAN">Hentian</option>
+                        <option value="TERMINAL">Terminal</option>
+                    </InputSelect>
+                </label>
+                <label>Latitud <InputNumber id="hentian-lat" @bind-Value="Borang.Latitud" step="any" required /></label>
+                <label>Longitud <InputNumber id="hentian-lon" @bind-Value="Borang.Longitud" step="any" required /></label>
+                <label>Radius (m) <InputNumber @bind-Value="Borang.RadiusM" min="10" max="1000" class="pendek" /></label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+                <div class="tindakan">
+                    <button type="submit">@(Borang.Id is null ? "Cipta" : "Simpan")</button>
+                    @if (Borang.Id is not null)
+                    {
+                        <a href="/bas/hentian">Batal</a>
+                    }
+                </div>
+            </EditForm>
+            <p class="bantuan">Klik pada peta untuk mengisi koordinat. Bas dalam radius ini dikira telah berhenti di hentian (pematuhan perjalanan).
+                GUESS: radius lalai 50 m bagi hentian; terminal biasanya lebih besar. Hentian dikongsi oleh semua pengendali dan diselenggara oleh APAD.</p>
+        </section>
+    </Authorized>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai hentian (@senarai.Count)</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Cari <input type="search" name="carian" value="@Carian" placeholder="kod atau nama" /></label>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada hentian.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead><tr><th>Kod</th><th>Nama</th><th>Jenis</th><th>Koordinat</th><th>Radius</th><th>Laluan</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var h in senarai)
+                    {
+                        <tr>
+                            <td>@h.Kod</td>
+                            <td>@h.Nama</td>
+                            <td>@(h.Jenis == "TERMINAL" ? "Terminal" : "Hentian")</td>
+                            <td class="kecil">@h.Latitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture), @h.Longitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td>@h.RadiusM m</td>
+                            <td>@h.BilanganLaluan</td>
+                            <td>@(h.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td>
+                                <AuthorizeView Roles="@Label.UrusHentian" Context="u"><a href="/bas/hentian?edit=@h.Id">Kemas kini</a></AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/peta-bas.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+    [SupplyParameterFromQuery] public int? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "hentian", Name = "Borang")] public BorangHentian? BorangMasuk { get; set; }
+
+    private BorangHentian Borang = new() { Aktif = true, Jenis = "HENTIAN", RadiusM = 50 };
+    private IReadOnlyList<Hentian> senarai = [];
+    private IReadOnlyList<string>? ralat;
+    private string geo = "{}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = await Api.SenaraiHentianAsync(Carian);
+        if (BorangMasuk is null && senarai.FirstOrDefault(h => h.Id == Edit) is { } e)
+        {
+            Borang = new BorangHentian { Id = e.Id, Kod = e.Kod, Nama = e.Nama, Jenis = e.Jenis, Latitud = e.Latitud, Longitud = e.Longitud, RadiusM = e.RadiusM, Aktif = e.Aktif };
+        }
+        var g = new PetaGeo();
+        foreach (var h in senarai) g.Titik(h.Latitud, h.Longitud, h.Kod, h.Jenis == "TERMINAL" ? "terminal" : "hentian", h.Nama);
+        geo = g.ToString();
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanHentianAsync(Borang.Id, new HentianMasuk(Borang.Kod ?? "", Borang.Nama ?? "", Borang.Jenis ?? "HENTIAN",
+            Borang.Latitud ?? 0, Borang.Longitud ?? 0, Borang.RadiusM ?? 50, Borang.Aktif));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString($"Hentian {Borang.Kod?.Trim().ToUpperInvariant()} disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangHentian
+    {
+        public int? Id { get; set; }
+        public string? Kod { get; set; }
+        public string? Nama { get; set; }
+        public string? Jenis { get; set; }
+        public double? Latitud { get; set; }
+        public double? Longitud { get; set; }
+        public int? RadiusM { get; set; }
+        public bool Aktif { get; set; }
+    }
+}
