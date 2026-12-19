@@ -19,8 +19,11 @@ KEMBALI = "http://localhost:5300/"
 
 
 class TanpaUbahHala(urllib.request.HTTPRedirectHandler):
+    def __init__(self, kembali):
+        self.kembali = kembali
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if newurl.startswith(KEMBALI):
+        if newurl.startswith(self.kembali):
             raise Ditangkap(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -30,15 +33,15 @@ class Ditangkap(Exception):
         self.url = url
 
 
-def token(username="880512145523", password="Pmhs#Dev2026!"):
+def _token(klien, kembali, username, password, rahsia_klien=None):
     fail = f"/tmp/pmhs-totp-{username}"
     pengesah = secrets.token_urlsafe(48)
     cabaran = base64.urlsafe_b64encode(hashlib.sha256(pengesah.encode()).digest()).rstrip(b"=").decode()
-    url = f"{KC}/auth?" + urllib.parse.urlencode({"client_id": KLIEN, "response_type": "code", "scope": "openid profile",
-                                                   "redirect_uri": KEMBALI, "code_challenge": cabaran, "code_challenge_method": "S256"})
+    url = f"{KC}/auth?" + urllib.parse.urlencode({"client_id": klien, "response_type": "code", "scope": "openid profile",
+                                                   "redirect_uri": kembali, "code_challenge": cabaran, "code_challenge_method": "S256"})
     b = Browser()
     jar = http.cookiejar.CookieJar(LocalhostSecurePolicy())
-    b.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), TanpaUbahHala())
+    b.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), TanpaUbahHala(kembali))
     try:
         _, page = b.get(url)
         action, _ = form(page, "kc-form-login")
@@ -49,15 +52,28 @@ def token(username="880512145523", password="Pmhs#Dev2026!"):
                 f.write(hidden["totpSecret"])
             b.post(action, {**hidden, "totp": totp(hidden["totpSecret"]), "userLabel": "dev"})
         else:
-            action, _ = form(page, "kc-otp-login-form")
-            b.post(action, {"otp": totp(open(fail).read().strip())})
+            rahsia = open(fail).read().strip()
+            for langkah in (0, 1, 2):  # Keycloak refuses a code already used in this window: try the next ones
+                action, _ = form(page, "kc-otp-login-form")
+                _, page = b.post(action, {"otp": totp(rahsia, langkah)})
         raise SystemExit("login did not redirect back to the app")
     except Ditangkap as d:
         kod = urllib.parse.parse_qs(urllib.parse.urlsplit(d.url).query)["code"][0]
-    body = urllib.parse.urlencode({"grant_type": "authorization_code", "client_id": KLIEN, "code": kod, "redirect_uri": KEMBALI,
-                                   "code_verifier": pengesah}).encode()
-    with urllib.request.urlopen(f"{KC}/token", body) as r:
+    borang = {"grant_type": "authorization_code", "client_id": klien, "code": kod, "redirect_uri": kembali, "code_verifier": pengesah}
+    if rahsia_klien:
+        borang["client_secret"] = rahsia_klien
+    with urllib.request.urlopen(f"{KC}/token", urllib.parse.urlencode(borang).encode()) as r:
         return json.load(r)
+
+
+def token(username="880512145523", password="Pmhs#Dev2026!"):
+    """Token from the driver-app public client, as the Flutter app gets it."""
+    return _token(KLIEN, KEMBALI, username, password)
+
+
+def token_web(username, password="Pmhs#Dev2026!"):
+    """Access token from the portal's confidential client (pmhs-web), for API tests that need a human user's token."""
+    return _token("pmhs-web", "http://localhost:5200/signin-oidc", username, password, "pmhs-web-dev-secret")["access_token"]
 
 
 if __name__ == "__main__":

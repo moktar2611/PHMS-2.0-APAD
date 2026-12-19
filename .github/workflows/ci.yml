@@ -81,6 +81,13 @@ jobs:
           python3 scripts/ujian_log_masuk.py operator1 'Pmhs#Dev2026!' WXY1234 BKK9 SYK002
           python3 scripts/ujian_log_masuk.py bppp1 'Pmhs#Dev2026!' BKK9
           python3 scripts/ujian_log_masuk.py pentadbir 'Pmhs#Dev2026!' pentadbir-sistem
+      - name: Demo data for every module
+        run: |
+          for s in data_demo_pdp data_demo_bas_brg data_demo_dana_pel data_demo_teksi_eh data_demo_jp_apl; do
+            python3 scripts/$s.py
+          done
+      - name: Full end-to-end (every portal page per role, company isolation, driver-app token scope)
+        run: python3 scripts/ujian_e2e_penuh.py
       - name: Logs
         if: failure()
         run: |

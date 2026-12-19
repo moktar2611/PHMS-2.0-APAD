@@ -305,12 +305,17 @@ public static class GtfsEndpoints
             await using var s = fail.OpenReadStream();
             using var zip = new ZipArchive(s, ZipArchiveMode.Read);
             jadual = new(StringComparer.OrdinalIgnoreCase);
+            long bakiNyahmampat = MaksNyahmampatMb * 1024L * 1024L;
             foreach (var nama in new[] { "stops.txt", "routes.txt", "trips.txt", "stop_times.txt", "calendar.txt", "shapes.txt" })
             {
                 var e = zip.Entries.FirstOrDefault(x => string.Equals(Path.GetFileName(x.FullName), nama, StringComparison.OrdinalIgnoreCase));
                 if (e is null) continue;
-                using var r = new StreamReader(e.Open(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-                jadual[nama] = BacaCsv(await r.ReadToEndAsync(ct));
+                // Zip bomb guard: a small upload must not expand into gigabytes in memory. Read at most what is left of the budget.
+                if (e.Length > bakiNyahmampat) return BasEndpoints.Ralat("fail", $"Kandungan GTFS melebihi {MaksNyahmampatMb} MB selepas dinyahmampat.");
+                var teks = await BacaTerhadAsync(e.Open(), bakiNyahmampat, ct);
+                if (teks is null) return BasEndpoints.Ralat("fail", $"Kandungan GTFS melebihi {MaksNyahmampatMb} MB selepas dinyahmampat.");
+                bakiNyahmampat -= Encoding.UTF8.GetByteCount(teks);
+                jadual[nama] = BacaCsv(teks);
             }
         }
         catch (InvalidDataException)
@@ -478,6 +483,28 @@ public static class GtfsEndpoints
         DateOnly.TryParseExact(s?.Trim(), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 
     /// <summary>Makes a GTFS id fit PMHS code rules: allowed characters only, trimmed to a length.</summary>
+    /// <summary>Uncompressed size allowed for all GTFS files in one import (the upload itself is capped at 50 MB).</summary>
+    public const int MaksNyahmampatMb = 300;
+
+    /// <summary>Reads a UTF-8 text stream, or returns null once it passes <paramref name="maksBait"/> bytes.</summary>
+    internal static async Task<string?> BacaTerhadAsync(Stream aliran, long maksBait, CancellationToken ct)
+    {
+        await using (aliran)
+        {
+            using var ms = new MemoryStream();
+            var penimbal = new byte[81920];
+            int n;
+            while ((n = await aliran.ReadAsync(penimbal, ct)) > 0)
+            {
+                if (ms.Length + n > maksBait) return null;
+                ms.Write(penimbal, 0, n);
+            }
+            ms.Position = 0;
+            using var r = new StreamReader(ms, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return await r.ReadToEndAsync(ct);
+        }
+    }
+
     public static string KodSelamat(string id, int maks, bool kekalHurufKecil = false, bool titikDua = false)
     {
         var sb = new StringBuilder();

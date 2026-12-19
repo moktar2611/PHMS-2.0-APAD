@@ -1,10 +1,33 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.HttpOverrides;
 using Pmhs.Web;
 using Pmhs.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Outside Development, refuse the repository's dev-only values (see Pmhs.Api KonfigurasiSelamat for the same rule).
+if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetValue("Keselamatan:BenarkanNilaiDev", false))
+{
+    var masalah = builder.Configuration.AsEnumerable()
+        .Where(kv => kv.Value is { } v && (v.Contains("dev-secret", StringComparison.OrdinalIgnoreCase) || v.Contains("dev-only", StringComparison.OrdinalIgnoreCase)))
+        .Select(kv => $"{kv.Key} masih nilai pembangunan.").ToList();
+    if (!builder.Configuration.GetValue("Keycloak:RequireHttpsMetadata", true)) masalah.Add("Keycloak:RequireHttpsMetadata mesti true.");
+    if (masalah.Count > 0) throw new InvalidOperationException("Konfigurasi tidak selamat:\n - " + string.Join("\n - ", masalah));
+}
+
+// Behind the MyGovCloud load balancer / Kong, TLS ends before the portal: trust X-Forwarded-Proto/For from the configured proxies
+// so OIDC redirect URIs are https and audit sees the visitor's IP. Off unless ProksiTerbalik:Aktif.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    foreach (var ip in builder.Configuration.GetSection("ProksiTerbalik:AlamatDipercayai").Get<string[]>() ?? [])
+    {
+        o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+    }
+});
 
 builder.Services.AddRazorComponents();
 builder.Services.AddCascadingAuthenticationState();
@@ -20,7 +43,8 @@ builder.Services
     {
         o.Cookie.Name = "pmhs.auth";
         o.Cookie.SameSite = SameSiteMode.Lax;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(30); // matches Keycloak ssoSessionIdleTimeout
         o.SlidingExpiration = true;
         // Renews the 5-minute API token with the refresh token and signs out idle sessions (see PembaharuiSesi).
@@ -57,6 +81,23 @@ builder.Services.AddHttpClient<PmhsApiClient>(c =>
     .AddHttpMessageHandler<AccessTokenHandler>();
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false))
+{
+    app.UseForwardedHeaders();
+}
+
+// Baseline browser hardening. No script-src yet: Blazor and MapLibre need a reviewed CSP (blob: workers, tile host) first.
+app.Use((ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["Permissions-Policy"] = "camera=(), microphone=(), payment=(), usb=()";
+    h.ContentSecurityPolicy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+    return next(ctx);
+});
 
 if (!app.Environment.IsDevelopment())
 {
