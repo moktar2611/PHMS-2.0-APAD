@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-/// APAD blue, same as the web portal (--biru).
-const biruApad = Color(0xFF0B3D6B);
+/// APAD palette, same as the web portal (taken from www.apad.gov.my): strip blue, footer blue, navy, gold accent.
+const biruApad = Color(0xFF1545B3);
+const biruGelapApad = Color(0xFF00428A);
+const biruTuaApad = Color(0xFF131949);
+const biruMudaApad = Color(0xFFECF5FF);
+const emasApad = Color(0xFFF5B800);
 const hijauPmhs = Color(0xFF2E7D32);
 const kuningPmhs = Color(0xFFF9A825);
 const merahPmhs = Color(0xFFC62828);
@@ -12,11 +16,15 @@ ThemeData temaPmhs({bool kontrasTinggi = false}) {
     const skema = ColorScheme.highContrastDark(primary: Color(0xFFFFEB3B), secondary: Color(0xFFFFEB3B), surface: Colors.black);
     return ThemeData(colorScheme: skema, useMaterial3: true, scaffoldBackgroundColor: Colors.black);
   }
-  final skema = ColorScheme.fromSeed(seedColor: biruApad, primary: biruApad);
+  final skema = ColorScheme.fromSeed(seedColor: biruApad, primary: biruApad, secondary: emasApad, tertiary: biruGelapApad);
   return ThemeData(
     colorScheme: skema,
     useMaterial3: true,
+    scaffoldBackgroundColor: biruMudaApad,
     appBarTheme: const AppBarTheme(backgroundColor: biruApad, foregroundColor: Colors.white),
+    cardTheme: const CardThemeData(color: Colors.white, surfaceTintColor: Colors.white),
+    navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: Color(0xFFE4EDFF)),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: biruApad, foregroundColor: Colors.white)),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
   );
 }

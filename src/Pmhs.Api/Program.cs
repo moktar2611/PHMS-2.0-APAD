@@ -180,6 +180,7 @@ pentadbiran.MapPentadbiranTelematik();
 pentadbiran.MapPentadbiranPdp();
 pentadbiran.MapPentadbiranKawasan();
 app.MapKodRujukan(pentadbiran);
+app.MapMaklumatAwam(pentadbiran);
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).
 app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>

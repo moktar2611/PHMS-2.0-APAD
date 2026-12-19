@@ -1,0 +1,13 @@
+@* Footer helplines: talian marked "Papar di kaki halaman" in Pentadbiran > Maklumat awam. *@
+@inject MaklumatAwamCache Maklumat
+
+@foreach (var t in talian)
+{
+    <span class="kaki-talian">@t.Label: @if (t.Pautan is { } p) { <a href="@p">@t.Nilai</a> } else { @t.Nilai }</span>
+}
+
+@code {
+    private IEnumerable<TalianAwam> talian = [];
+
+    protected override async Task OnInitializedAsync() => talian = (await Maklumat.BacaAsync()).Talian.Where(t => t.DiKaki);
+}

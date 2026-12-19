@@ -1,0 +1,58 @@
+@page "/awam/kategori-lesen"
+@inject PmhsApiClient Api
+@inject ILogger<KategoriLesen> Log
+
+<PageTitle>Kategori Lesen · PMHS 2.0</PageTitle>
+
+<div class="awam-utama">
+    <h1>Kategori Lesen Pengangkutan Awam Darat</h1>
+    <p>Kelas lesen kenderaan perdagangan yang dikawal selia oleh APAD dan dipantau dalam PMHS. Permohonan lesen dibuat melalui sistem iSPKP
+        atau di pejabat APAD, bukan melalui portal ini.</p>
+
+    <nav aria-label="Kumpulan lesen">
+        <ul class="jubin-grid jubin-mod">
+            @foreach (var g in Kumpulan.Where(g => senarai.Any(k => k.Kumpulan == g.Kod)))
+            {
+                <li><a class="jubin" href="/awam/kategori-lesen#@g.Kod.ToLowerInvariant()"><img src="img/ikon/@(g.Ikon).svg" alt="" /><span>@g.Nama</span></a></li>
+            }
+        </ul>
+    </nav>
+
+    @if (ralat)
+    {
+        <p class="notis ralat">Senarai kategori lesen tidak dapat dimuatkan sekarang. Sila cuba sebentar lagi.</p>
+    }
+    @foreach (var g in Kumpulan)
+    {
+        var ahli = senarai.Where(k => k.Kumpulan == g.Kod).ToList();
+        if (ahli.Count == 0) continue;
+        <section class="panel kumpulan-lesen" id="@g.Kod.ToLowerInvariant()">
+            <h2><img src="img/ikon/@(g.Ikon).svg" alt="" /> @g.Nama</h2>
+            <dl class="senarai-lesen">
+                @foreach (var k in ahli)
+                {
+                    <dt>@k.Nama</dt>
+                    <dd>@(k.Keterangan ?? "-")</dd>
+                }
+            </dl>
+        </section>
+    }
+    <p class="bantuan">Sumber keterangan: portal rasmi APAD, halaman Perkhidmatan. Senarai ini diselenggara oleh pentadbir PMHS.</p>
+</div>
+
+@code {
+    private static readonly (string Kod, string Nama, string Ikon)[] Kumpulan =
+    [
+        ("BAS", "Bas", "bas"), ("BARANGAN", "Kenderaan barangan", "barangan"), ("TEKSI", "Teksi & kereta sewa", "teksi"),
+        ("EHAILING", "E-hailing", "ehailing"), ("PELANCONGAN", "Kenderaan pelancongan", "pelancongan"),
+    ];
+
+    private IReadOnlyList<KategoriPermit> senarai = [];
+    private bool ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { senarai = await Api.KategoriLesenAwamAsync(); }
+        catch (HttpRequestException e) { Log.LogWarning(e, "Kategori lesen tidak dapat dimuatkan"); ralat = true; }
+    }
+}

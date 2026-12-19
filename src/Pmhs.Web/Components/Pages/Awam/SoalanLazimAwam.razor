@@ -1,0 +1,32 @@
+@page "/awam/soalan-lazim"
+@inject MaklumatAwamCache Maklumat
+
+<PageTitle>Soalan Lazim · PMHS 2.0</PageTitle>
+
+<div class="awam-utama">
+    <h1>Soalan Lazim</h1>
+    @if (m.SoalanLazim.Count == 0)
+    {
+        <p class="notis">Tiada soalan lazim untuk dipaparkan sekarang.</p>
+    }
+    @foreach (var k in m.SoalanLazim.GroupBy(s => s.Kategori))
+    {
+        <section class="panel soalan-lazim">
+            <h2>@k.Key</h2>
+            @foreach (var s in k)
+            {
+                <details>
+                    <summary>@s.Soalan</summary>
+                    <p>@s.Jawapan</p>
+                </details>
+            }
+        </section>
+    }
+    <p class="bantuan">Ada soalan lain? <a href="/awam/hubungi">Hubungi APAD</a>.</p>
+</div>
+
+@code {
+    private MaklumatAwam m = MaklumatAwam.Kosong;
+
+    protected override async Task OnInitializedAsync() => m = await Maklumat.BacaAsync();
+}

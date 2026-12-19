@@ -1,0 +1,85 @@
+@page "/pentadbiran/maklumat-awam"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Maklumat awam · PMHS 2.0</PageTitle>
+
+<h1>Maklumat awam APAD</h1>
+<TabMaklumat Aktif="pejabat" />
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Id is null ? "Pejabat baharu" : "Kemas kini pejabat")</h2>
+    <EditForm Model="Borang" FormName="pejabat" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+        <input type="hidden" name="Borang.Id" value="@Borang.Id" />
+        <label>Nama pejabat <InputText @bind-Value="Borang.Nama" required maxlength="200" /></label>
+        <label>Wilayah <InputText @bind-Value="Borang.Wilayah" required maxlength="60" placeholder="Tengah, Utara, Timur, Selatan" /></label>
+        <label>Alamat <InputTextArea class="teks" @bind-Value="Borang.Alamat" required maxlength="500" /></label>
+        <label>Telefon <InputText @bind-Value="Borang.Telefon" maxlength="100" /></label>
+        <label>Faks <InputText @bind-Value="Borang.Faks" maxlength="100" /></label>
+        <label>Waktu operasi pejabat dan kaunter <InputTextArea class="teks" @bind-Value="Borang.WaktuOperasi" maxlength="1000" />
+            <span class="bantuan">Satu baris bagi setiap hari atau kumpulan hari.</span></label>
+        <label>Susunan <InputNumber @bind-Value="Borang.Susunan" class="pendek" /></label>
+        <label>URL sumber <InputText @bind-Value="Borang.SumberUrl" maxlength="500" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Papar kepada orang awam</label>
+        <div class="tindakan"><button type="submit">Simpan</button> @if (Borang.Id is not null) { <a href="/pentadbiran/maklumat-awam">Batal</a> }</div>
+    </EditForm>
+</section>
+
+<section class="panel">
+    <h2>Pejabat (@senarai.Count)</h2>
+    <div class="jadual-skrol">
+        <table data-testid="senarai-pejabat">
+            <thead><tr><th>Susunan</th><th>Pejabat</th><th>Wilayah</th><th>Telefon</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in senarai)
+                {
+                    <tr><td>@p.Susunan</td><td>@p.Nama</td><td>@p.Wilayah</td><td>@p.Telefon</td><td>@(p.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@Label.Masa(p.DikemasKiniPada)</td><td><a href="/pentadbiran/maklumat-awam?edit=@p.Id">Kemas kini</a></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public int? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "pejabat", Name = "Borang")] public BorangPejabat? BorangMasuk { get; set; }
+
+    private BorangPejabat Borang = new() { Aktif = true, Susunan = 100 };
+    private IReadOnlyList<Pejabat> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = (await Api.MaklumatAwamPentadbirAsync()).Pejabat;
+        if (BorangMasuk is null && senarai.FirstOrDefault(p => p.Id == Edit) is { } e)
+            Borang = new BorangPejabat { Id = e.Id, Nama = e.Nama, Wilayah = e.Wilayah, Alamat = e.Alamat, Telefon = e.Telefon, Faks = e.Faks,
+                WaktuOperasi = e.WaktuOperasi, Susunan = e.Susunan, Aktif = e.Aktif, SumberUrl = e.SumberUrl };
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanPejabatAsync(Borang.Id, new PejabatMasuk(Borang.Nama ?? "", Borang.Wilayah ?? "", Borang.Alamat ?? "", Borang.Telefon,
+            Borang.Faks, Borang.WaktuOperasi, Borang.Susunan, Borang.Aktif, Borang.SumberUrl));
+        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/maklumat-awam?mesej={Uri.EscapeDataString("Pejabat disimpan.")}"); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangPejabat
+    {
+        public int? Id { get; set; }
+        public string? Nama { get; set; }
+        public string? Wilayah { get; set; }
+        public string? Alamat { get; set; }
+        public string? Telefon { get; set; }
+        public string? Faks { get; set; }
+        public string? WaktuOperasi { get; set; }
+        public short Susunan { get; set; }
+        public bool Aktif { get; set; }
+        public string? SumberUrl { get; set; }
+    }
+}

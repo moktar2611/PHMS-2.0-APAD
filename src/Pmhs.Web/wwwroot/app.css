@@ -336,7 +336,7 @@ html.kontras-tinggi th, html.kontras-tinggi tbody tr td { background: #000 !impo
 .tajuk-tengah { text-align: center; }
 h2.tajuk-tengah { font-size: 1.35rem; letter-spacing: .02em; margin-top: .5rem; }
 .tajuk-tengah::after { content: ""; display: block; width: 3.5rem; height: 4px; margin: .45rem auto 0; background: var(--emas); border-radius: 2px; }
-.jubin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 45%), 1fr)); gap: 1.1rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.jubin-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
 .jubin { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; min-height: 10rem; padding: 1.25rem 1rem; background: #f3f3f3; border: 1px solid #7f9be0; border-radius: 8px; color: var(--biru-tua); text-decoration: none; text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; font-size: .92rem; transition: transform .12s, box-shadow .12s, border-color .12s; }
 .jubin svg { width: 4.25rem; height: 4.25rem; fill: var(--biru); }
 .jubin small { display: block; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--teks-lembut); font-size: .8rem; margin-top: .2rem; }
@@ -349,3 +349,46 @@ h2.tajuk-tengah { font-size: 1.35rem; letter-spacing: .02em; margin-top: .5rem; 
 html.kontras-tinggi .jubin, html.kontras-tinggi .sepanduk { background: #000; color: #fff; border-color: #ffeb3b; }
 html.kontras-tinggi .jubin svg { fill: #ffeb3b; }
 .awam-utama { max-width: 72rem; margin: 0 auto; }
+
+/* ---- Hubungi kami / Soalan lazim ---- */
+.talian-grid { list-style: none; padding: 0; margin: 0 0 1.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .9rem; }
+.talian-grid li { background: #fff; border: 1px solid var(--garis); border-left: 4px solid var(--biru); border-radius: 6px; padding: .8rem 1rem; display: flex; flex-direction: column; box-shadow: var(--bayang); }
+.talian-grid li span { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--teks-lembut); }
+.talian-grid li a, .talian-grid li strong { font-size: 1.15rem; font-weight: 700; color: var(--biru-tua); text-decoration: none; }
+.talian-grid li a:hover { color: var(--biru); text-decoration: underline; }
+.kumpulan-pejabat h3 { text-transform: uppercase; letter-spacing: .03em; margin: 1.25rem 0 .6rem; }
+.pejabat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1rem; }
+.kad-pejabat { margin: 0; border-top: 4px solid var(--biru); }
+.kad-pejabat h4 { margin: 0 0 .5rem; color: var(--biru-tua); font-size: 1rem; }
+.kad-pejabat p { margin: .3rem 0; }
+.kad-pejabat .kecil { display: inline-block; min-width: 4.2rem; font-weight: 600; }
+.kad-pejabat .alamat, .kad-pejabat .waktu { white-space: pre-line; }
+.kad-pejabat .waktu { font-size: .86rem; background: var(--biru-muda); border-radius: 4px; padding: .5rem .65rem; margin-top: .6rem; }
+.soalan-lazim details { border-top: 1px solid var(--garis); }
+.soalan-lazim summary { cursor: pointer; padding: .7rem 0; font-weight: 600; color: var(--biru-tua); list-style-position: outside; }
+.soalan-lazim summary:hover { color: var(--biru); }
+.soalan-lazim details p { margin: 0 0 .9rem; }
+.kaki-talian { display: inline-block; margin-right: 1.25rem; font-size: .85rem; }
+.kaki a { color: #fff; }
+
+/* ---- Vehicle-mode tiles (3D pictures) and licence classes ---- */
+.jubin-mod .jubin { min-height: 12rem; gap: .5rem; }
+.jubin-mod .jubin img { width: 12rem; height: 9rem; object-fit: contain; }
+.jubin-grid .jubin .ikon { width: 4.25rem; height: 4.25rem; fill: var(--biru); }
+.kumpulan-lesen h2 { display: flex; align-items: center; gap: .75rem; text-transform: uppercase; }
+.kumpulan-lesen h2 img { width: 4rem; height: 3.2rem; object-fit: contain; }
+.senarai-lesen { grid-template-columns: minmax(10rem, 16rem) 1fr; gap: 0; margin: 0; }
+.senarai-lesen dt, .senarai-lesen dd { margin: 0; padding: .6rem .5rem; border-top: 1px solid var(--garis); }
+.senarai-lesen dt { color: var(--biru-tua); }
+@media (max-width: 60rem) { .jubin-mod .jubin img { width: 6.5rem; height: 5.5rem; } .jubin-mod .jubin { min-height: 9rem; } .jubin-grid .jubin .ikon { width: 3rem; height: 3rem; } .senarai-lesen { grid-template-columns: 1fr; } .senarai-lesen dd { border-top: none; padding-top: 0; } }
+.side summary > span { display: flex; align-items: center; gap: .55rem; }
+.side summary .ikon, .side a.utama .ikon { width: 1.15rem; height: 1.15rem; fill: var(--biru); flex: none; }
+.side a.utama { display: flex; align-items: center; gap: .55rem; }
+.side details > a { padding-left: 3rem; }
+.kaki .kaki-pautan { margin-top: .35rem; font-size: .85rem; }
+.pintasan a .ikon { width: 1.9rem; height: 1.9rem; fill: #3c4152; }
+.pintasan a:hover .ikon { fill: var(--biru); }
+.jalur-atas .ikon { margin-right: .25rem; }
+html.kontras-tinggi .side summary .ikon, html.kontras-tinggi .side a.utama .ikon, html.kontras-tinggi .pintasan a .ikon, html.kontras-tinggi .jubin .ikon { fill: #ffeb3b; }
+.teks-keterangan { font: inherit; font-size: .85rem; width: 100%; min-width: 16rem; box-sizing: border-box; }
+@media (max-width: 60rem) { .jubin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
