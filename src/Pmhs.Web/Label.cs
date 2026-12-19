@@ -454,6 +454,16 @@ public static class Label
 
     private static readonly TimeSpan Myt = TimeSpan.FromHours(8);
 
+    private static readonly string[] NamaBulan =
+        ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+
+    /// <summary>Today's date in Malay for the header strip, e.g. "Sabtu, 19 Disember 2026" (the app runs with invariant globalization).</summary>
+    public static string TarikhPenuhHariIni()
+    {
+        var t = DateTimeOffset.UtcNow.ToOffset(Myt);
+        return string.Create(CultureInfo.InvariantCulture, $"{NamaHari[((int)t.DayOfWeek + 6) % 7]}, {t.Day} {NamaBulan[t.Month - 1]} {t.Year}");
+    }
+
     /// <summary>Reads a datetime-local value typed in Malaysia time (or a full ISO 8601 value).</summary>
     public static DateTimeOffset? BacaMasaMyt(string? s)
     {

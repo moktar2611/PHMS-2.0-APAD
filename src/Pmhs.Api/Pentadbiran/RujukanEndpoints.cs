@@ -24,10 +24,10 @@ public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, str
     string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
     int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
 
-public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod);
+public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod, string? Keterangan, string? SumberUrl);
 
 /// <summary>Kumpulan decides which module treats the category: BAS (Mod Bas), BARANGAN (Mod Barangan), PELANCONGAN (Mod Pelancongan), TEKSI (Mod Teksi & Kereta Sewa), EHAILING (Mod E-Hailing).</summary>
-public sealed record KategoriPermitMasuk(string Kod, string Nama, string Kumpulan, string ModKod);
+public sealed record KategoriPermitMasuk(string Kod, string Nama, string Kumpulan, string ModKod, string? Keterangan = null, string? SumberUrl = null);
 
 /// <summary>Value in display units: for a decimal setting send 1.25, not the stored 125.</summary>
 public sealed record ParameterMasuk(decimal Nilai);
@@ -209,7 +209,7 @@ public static partial class RujukanEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         return TypedResults.Ok(await conn.QueryAsync<KategoriPermit>(new CommandDefinition(
-            "SELECT kod AS Kod, nama AS Nama, kumpulan AS Kumpulan, mod_kod AS ModKod FROM teras.kategori_permit ORDER BY kumpulan, kod",
+            "SELECT kod AS Kod, nama AS Nama, kumpulan AS Kumpulan, mod_kod AS ModKod, keterangan AS Keterangan, sumber_url AS SumberUrl FROM teras.kategori_permit ORDER BY kumpulan, kod",
             cancellationToken: ct)));
     }
 
@@ -226,6 +226,9 @@ public static partial class RujukanEndpoints
         if ((k.Nama?.Trim().Length ?? 0) is < 2 or > 100) r["nama"] = ["Nama mesti 2 hingga 100 aksara."];
         if (!KumpulanPermit.Contains(k.Kumpulan)) r["kumpulan"] = ["Kumpulan mesti BAS, BARANGAN, PELANCONGAN, TEKSI atau EHAILING."];
         if (string.IsNullOrWhiteSpace(k.ModKod)) r["modKod"] = ["Pilih mod kenderaan."];
+        if ((k.Keterangan?.Trim().Length ?? 0) > 1000) r["keterangan"] = ["Keterangan tidak boleh melebihi 1000 aksara."];
+        if (!string.IsNullOrWhiteSpace(k.SumberUrl) && !k.SumberUrl.Trim().StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            r["sumberUrl"] = ["URL sumber mesti bermula dengan http:// atau https://."];
         return r;
     }
 
@@ -239,7 +242,14 @@ public static partial class RujukanEndpoints
     {
         var ralat = SahkanKategori(masuk);
         if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
-        var k = masuk with { Kod = NormalkanKod(masuk.Kod), Nama = masuk.Nama.Trim(), ModKod = masuk.ModKod.Trim() };
+        var k = masuk with
+        {
+            Kod = NormalkanKod(masuk.Kod),
+            Nama = masuk.Nama.Trim(),
+            ModKod = masuk.ModKod.Trim(),
+            Keterangan = string.IsNullOrWhiteSpace(masuk.Keterangan) ? null : masuk.Keterangan.Trim(),
+            SumberUrl = string.IsNullOrWhiteSpace(masuk.SumberUrl) ? null : masuk.SumberUrl.Trim()
+        };
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         KategoriPermit? sebelum = null;
@@ -247,15 +257,15 @@ public static partial class RujukanEndpoints
         {
             if (sedia is null)
                 await conn.ExecuteAsync(new CommandDefinition(
-                    "INSERT INTO teras.kategori_permit (kod, nama, kumpulan, mod_kod) VALUES (@Kod, @Nama, @Kumpulan, @ModKod)", k, tx, cancellationToken: ct));
+                    "INSERT INTO teras.kategori_permit (kod, nama, kumpulan, mod_kod, keterangan, sumber_url) VALUES (@Kod, @Nama, @Kumpulan, @ModKod, @Keterangan, @SumberUrl)", k, tx, cancellationToken: ct));
             else
             {
                 sebelum = await conn.QuerySingleOrDefaultAsync<KategoriPermit>(new CommandDefinition(
-                    "SELECT kod AS Kod, nama AS Nama, kumpulan AS Kumpulan, mod_kod AS ModKod FROM teras.kategori_permit WHERE kod = @Kod FOR UPDATE",
+                    "SELECT kod AS Kod, nama AS Nama, kumpulan AS Kumpulan, mod_kod AS ModKod, keterangan AS Keterangan, sumber_url AS SumberUrl FROM teras.kategori_permit WHERE kod = @Kod FOR UPDATE",
                     k, tx, cancellationToken: ct));
                 if (sebelum is null) return TypedResults.NotFound();
                 await conn.ExecuteAsync(new CommandDefinition(
-                    "UPDATE teras.kategori_permit SET nama = @Nama, kumpulan = @Kumpulan, mod_kod = @ModKod WHERE kod = @Kod", k, tx, cancellationToken: ct));
+                    "UPDATE teras.kategori_permit SET nama = @Nama, kumpulan = @Kumpulan, mod_kod = @ModKod, keterangan = @Keterangan, sumber_url = @SumberUrl WHERE kod = @Kod", k, tx, cancellationToken: ct));
             }
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)

@@ -1,105 +1,199 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Nav
 
-<header class="bar">
-    <a class="brand" href="/">PMHS 2.0</a>
-    <AuthorizeView>
-        <Authorized>
-            <span class="who">@context.User.Identity?.Name</span>
-            <form method="post" action="log-keluar">
-                <AntiforgeryToken />
-                <button type="submit">Log keluar</button>
-            </form>
-        </Authorized>
-        <NotAuthorized>
-            <a href="/perancang">Perancang perjalanan</a>
-            <a href="/awam">Portal awam</a>
-            <a href="log-masuk">Log masuk</a>
-        </NotAuthorized>
-    </AuthorizeView>
+@* Look and feel follows the official APAD portal (www.apad.gov.my): blue utility strip, white masthead with the agency name,
+   icon shortcuts, announcement strip, light-blue page background and a dark-blue footer. *@
+
+<a class="langkau" href="#kandungan">Langkau ke kandungan</a>
+
+<div class="jalur-atas">
+    <div class="lebar">
+        <span class="tarikh">
+            <Ikon Nama="kalendar" />
+            @Label.TarikhPenuhHariIni()
+        </span>
+        <span class="bahasa">Bahasa: Melayu</span>
+        <span class="ruang"></span>
+        <AuthorizeView>
+            <Authorized>
+                <span class="who">
+                    <Ikon Nama="pengguna" />
+                    @context.User.Identity?.Name
+                </span>
+                <form method="post" action="log-keluar">
+                    <AntiforgeryToken />
+                    <button type="submit" class="butang-gelap">Log keluar</button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <a class="butang-gelap" href="log-masuk">Log masuk</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</div>
+
+<header class="kepala">
+    <div class="lebar">
+        <a class="jenama" href="/">
+            <img src="img/logo.svg" alt="" width="64" height="64" />
+            <span>
+                <small>Portal Rasmi</small>
+                <strong>Sistem Pemantauan PMHS 2.0</strong>
+                <span>Agensi Pengangkutan Awam Darat (APAD) · Kementerian Pengangkutan Malaysia</span>
+            </span>
+        </a>
+        <nav class="pintasan" aria-label="Pintasan">
+            <AuthorizeView>
+                <Authorized>
+                    <a href="/"><Ikon Nama="papan" />Papan<br />Pemuka</a>
+                    <a href="/amaran"><Ikon Nama="amaran" />Amaran</a>
+                    <a href="/telematik/main-semula"><Ikon Nama="jejak" />Jejak<br />Kenderaan</a>
+                    <a href="/perancang"><Ikon Nama="laluan" />Perancang<br />Perjalanan</a>
+                    <a href="/awam/hubungi"><Ikon Nama="telefon" />Hubungi<br />Kami</a>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/perancang"><Ikon Nama="laluan" />Perancang<br />Perjalanan</a>
+                    <a href="/awam/aduan"><Ikon Nama="aduan" />Aduan &amp;<br />Status</a>
+                    <a href="/awam/kategori-lesen"><Ikon Nama="lesen" />Kategori<br />Lesen</a>
+                    <a href="/awam/soalan-lazim"><Ikon Nama="soalan" />Soalan<br />Lazim</a>
+                    <a href="/awam/hubungi"><Ikon Nama="telefon" />Hubungi<br />Kami</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    </div>
 </header>
+
+<JaluranPengumuman />
 
 <div class="shell">
     <AuthorizeView>
         <Authorized>
-            <nav class="side" aria-label="Navigasi utama">
-                <NavLink href="/" Match="NavLinkMatch.All">Papan Pemuka</NavLink>
-                <NavLink href="/amaran">Amaran</NavLink>
-                <span class="side-head">Telematik Berpusat</span>
-                <NavLink href="/telematik/main-semula">Main semula jejak</NavLink>
-                <NavLink href="/telematik/rakaman">Rakaman hentaman</NavLink>
-                <span class="side-head">Mod Bas</span>
-                <NavLink href="/bas/perjalanan">Perjalanan harian</NavLink>
-                <NavLink href="/bas/laluan">Laluan &amp; BOP</NavLink>
-                <NavLink href="/bas/hentian">Hentian &amp; terminal</NavLink>
-                <NavLink href="/bas/pematuhan">Pematuhan perkhidmatan</NavLink>
-                <NavLink href="/bas/gtfs">Data GTFS</NavLink>
-                <span class="side-head">Mod Barangan</span>
-                <NavLink href="/barangan/penghantaran">Penghantaran</NavLink>
-                <NavLink href="/barangan/pematuhan">Permit &amp; PUSPAKOM</NavLink>
-                <span class="side-head">Mod Pelancongan</span>
-                <NavLink href="/pelancongan" Match="NavLinkMatch.All">Kenderaan BP / TPP</NavLink>
-                <NavLink href="/pelancongan/tobtab">Lesen TOBTAB</NavLink>
-                <NavLink href="/pelancongan/notifikasi">Notifikasi</NavLink>
-                <span class="side-head">Mod Teksi &amp; Kereta Sewa</span>
-                <NavLink href="/teksi" Match="NavLinkMatch.All">Teksi &amp; kereta sewa</NavLink>
-                <NavLink href="/teksi/perjalanan">Perjalanan &amp; tambang</NavLink>
-                <NavLink href="/teksi/tarif">Tarif</NavLink>
-                <NavLink href="/teksi/kawasan">Negeri &amp; daerah</NavLink>
-                <NavLink href="/teksi/notifikasi">Notifikasi</NavLink>
-                <span class="side-head">Mod E-Hailing</span>
-                <NavLink href="/ehailing" Match="NavLinkMatch.All">Pemandu &amp; eVP</NavLink>
-                <NavLink href="/ehailing/perjalanan">Perjalanan e-hailing</NavLink>
-                <AuthorizeView Roles="@Label.UrusTeksi" Context="eh">
-                    <NavLink href="/ehailing/platform">Integrasi platform</NavLink>
-                </AuthorizeView>
-                <span class="side-head">Journey Planner</span>
-                <NavLink href="/perancang" Match="NavLinkMatch.All">Perancang perjalanan</NavLink>
-                <NavLink href="/perancang/hentian">Papan ketibaan</NavLink>
-                <AuthorizeView Roles="@Label.UrusHentian" Context="jp">
-                    <NavLink href="/perancang/urus">Lokasi &amp; notis</NavLink>
-                </AuthorizeView>
-                <span class="side-head">Aplikasi mudah alih</span>
-                <NavLink href="/aplikasi-pemandu">Aplikasi pemandu</NavLink>
-                <span class="side-head">Dana ISBSF/SBST</span>
-                <NavLink href="/dana/tuntutan">Tuntutan</NavLink>
-                <NavLink href="/dana/kontrak">Kontrak</NavLink>
-                <NavLink href="/dana/laporan">Laporan dana</NavLink>
-                <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-                    <span class="side-head">Pangkalan Data Pemandu</span>
-                    <NavLink href="/pemandu">Pemandu</NavLink>
-                    <AuthorizeView Roles="@Label.UrusAduan" Context="aduan">
-                        <NavLink href="/aduan">Aduan awam</NavLink>
+            <nav class="side tiada-cetak" aria-label="Navigasi utama">
+                <NavLink href="/" Match="NavLinkMatch.All" class="utama"><Ikon Nama="papan" />Papan Pemuka</NavLink>
+                <NavLink href="/amaran" class="utama"><Ikon Nama="amaran" />Amaran</NavLink>
+                <details open="@Buka("/telematik")">
+                    <summary><span><Ikon Nama="telematik" />Telematik Berpusat</span></summary>
+                    <NavLink href="/telematik/main-semula">Main semula jejak</NavLink>
+                    <NavLink href="/telematik/rakaman">Rakaman hentaman</NavLink>
+                </details>
+                <details open="@Buka("/bas")">
+                    <summary><span><Ikon Nama="bas" />Mod Bas</span></summary>
+                    <NavLink href="/bas/perjalanan">Perjalanan harian</NavLink>
+                    <NavLink href="/bas/laluan">Laluan &amp; BOP</NavLink>
+                    <NavLink href="/bas/hentian">Hentian &amp; terminal</NavLink>
+                    <NavLink href="/bas/pematuhan">Pematuhan perkhidmatan</NavLink>
+                    <NavLink href="/bas/gtfs">Data GTFS</NavLink>
+                </details>
+                <details open="@Buka("/barangan")">
+                    <summary><span><Ikon Nama="lori" />Mod Barangan</span></summary>
+                    <NavLink href="/barangan/penghantaran">Penghantaran</NavLink>
+                    <NavLink href="/barangan/pematuhan">Permit &amp; PUSPAKOM</NavLink>
+                </details>
+                <details open="@Buka("/pelancongan")">
+                    <summary><span><Ikon Nama="pelancongan" />Mod Pelancongan</span></summary>
+                    <NavLink href="/pelancongan" Match="NavLinkMatch.All">Kenderaan BP / TPP</NavLink>
+                    <NavLink href="/pelancongan/tobtab">Lesen TOBTAB</NavLink>
+                    <NavLink href="/pelancongan/notifikasi">Notifikasi</NavLink>
+                </details>
+                <details open="@Buka("/teksi")">
+                    <summary><span><Ikon Nama="teksi" />Mod Teksi &amp; Kereta Sewa</span></summary>
+                    <NavLink href="/teksi" Match="NavLinkMatch.All">Teksi &amp; kereta sewa</NavLink>
+                    <NavLink href="/teksi/perjalanan">Perjalanan &amp; tambang</NavLink>
+                    <NavLink href="/teksi/tarif">Tarif</NavLink>
+                    <NavLink href="/teksi/kawasan">Negeri &amp; daerah</NavLink>
+                    <NavLink href="/teksi/notifikasi">Notifikasi</NavLink>
+                </details>
+                <details open="@Buka("/ehailing")">
+                    <summary><span><Ikon Nama="ehailing" />Mod E-Hailing</span></summary>
+                    <NavLink href="/ehailing" Match="NavLinkMatch.All">Pemandu &amp; eVP</NavLink>
+                    <NavLink href="/ehailing/perjalanan">Perjalanan e-hailing</NavLink>
+                    <AuthorizeView Roles="@Label.UrusTeksi" Context="eh">
+                        <NavLink href="/ehailing/platform">Integrasi platform</NavLink>
                     </AuthorizeView>
+                </details>
+                <details open="@Buka("/perancang")">
+                    <summary><span><Ikon Nama="laluan" />Journey Planner</span></summary>
+                    <NavLink href="/perancang" Match="NavLinkMatch.All">Perancang perjalanan</NavLink>
+                    <NavLink href="/perancang/hentian">Papan ketibaan</NavLink>
+                    <AuthorizeView Roles="@Label.UrusHentian" Context="jp">
+                        <NavLink href="/perancang/urus">Lokasi &amp; notis</NavLink>
+                    </AuthorizeView>
+                </details>
+                <details open="@Buka("/aplikasi-pemandu")">
+                    <summary><span><Ikon Nama="mudah-alih" />Aplikasi Mudah Alih</span></summary>
+                    <NavLink href="/aplikasi-pemandu">Aplikasi pemandu</NavLink>
+                </details>
+                <details open="@Buka("/dana")">
+                    <summary><span><Ikon Nama="dana" />Dana ISBSF/SBST</span></summary>
+                    <NavLink href="/dana/tuntutan">Tuntutan</NavLink>
+                    <NavLink href="/dana/kontrak">Kontrak</NavLink>
+                    <NavLink href="/dana/laporan">Laporan dana</NavLink>
+                </details>
+                <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+                    <details open="@Buka("/pemandu", "/aduan")">
+                        <summary><span><Ikon Nama="pemandu" />Pangkalan Data Pemandu</span></summary>
+                        <NavLink href="/pemandu">Pemandu</NavLink>
+                        <AuthorizeView Roles="@Label.UrusAduan" Context="aduan">
+                            <NavLink href="/aduan">Aduan awam</NavLink>
+                        </AuthorizeView>
+                    </details>
                 </AuthorizeView>
                 <AuthorizeView Roles="@Label.PengendaliSyarikat" Context="op">
-                    <span class="side-head">Modul Pengendali</span>
-                    <NavLink href="/pengendali/pemandu">Pemandu syarikat</NavLink>
-                    <NavLink href="/pengendali/carian">Carian pemandu</NavLink>
-                    <NavLink href="/pengendali/bil">Bil carian</NavLink>
-                    <NavLink href="/pengendali/aduan">Aduan awam</NavLink>
+                    <details open="@Buka("/pengendali")">
+                        <summary><span><Ikon Nama="pengendali" />Modul Pengendali</span></summary>
+                        <NavLink href="/pengendali/pemandu">Pemandu syarikat</NavLink>
+                        <NavLink href="/pengendali/carian">Carian pemandu</NavLink>
+                        <NavLink href="/pengendali/bil">Bil carian</NavLink>
+                        <NavLink href="/pengendali/aduan">Aduan awam</NavLink>
+                    </details>
                 </AuthorizeView>
                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
-                    <span class="side-head">Pentadbiran</span>
-                    <NavLink href="/pentadbiran/pengguna">Pengguna &amp; akses</NavLink>
-                    <NavLink href="/pentadbiran/syarikat">Syarikat pengendali</NavLink>
-                    <NavLink href="/pentadbiran/kenderaan">Kenderaan</NavLink>
-                    <NavLink href="/pentadbiran/zon">Zon geofence</NavLink>
-                    <NavLink href="/pentadbiran/penyedia">Penyedia telematik</NavLink>
-                    <NavLink href="/pentadbiran/bil">Bil carian pemandu</NavLink>
-                    <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
-                    <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
-                    <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
-                    <NavLink href="/pentadbiran/kategori-permit">Kategori permit</NavLink>
-                    <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
-                    <NavLink href="/pentadbiran/senarai-kod">Senarai kod</NavLink>
-                    <NavLink href="/pentadbiran/audit">Jejak audit</NavLink>
-                    <NavLink href="/pentadbiran/log-masuk">Log masuk</NavLink>
-                    <NavLink href="/pentadbiran/status">Status sistem</NavLink>
+                    <details open="@Buka("/pentadbiran")">
+                        <summary><span><Ikon Nama="tetapan" />Pentadbiran</span></summary>
+                        <NavLink href="/pentadbiran/pengguna">Pengguna &amp; akses</NavLink>
+                        <NavLink href="/pentadbiran/syarikat">Syarikat pengendali</NavLink>
+                        <NavLink href="/pentadbiran/kenderaan">Kenderaan</NavLink>
+                        <NavLink href="/pentadbiran/zon">Zon geofence</NavLink>
+                        <NavLink href="/pentadbiran/penyedia">Penyedia telematik</NavLink>
+                        <NavLink href="/pentadbiran/bil">Bil carian pemandu</NavLink>
+                        <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
+                        <NavLink href="/pentadbiran/maklumat-awam">Maklumat awam APAD</NavLink>
+                        <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
+                        <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
+                        <NavLink href="/pentadbiran/kategori-permit">Kategori permit</NavLink>
+                        <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
+                        <NavLink href="/pentadbiran/senarai-kod">Senarai kod</NavLink>
+                        <NavLink href="/pentadbiran/audit">Jejak audit</NavLink>
+                        <NavLink href="/pentadbiran/log-masuk">Log masuk</NavLink>
+                        <NavLink href="/pentadbiran/status">Status sistem</NavLink>
+                    </details>
                 </AuthorizeView>
             </nav>
         </Authorized>
     </AuthorizeView>
-    <main>
+    <main id="kandungan" tabindex="-1">
         @Body
     </main>
 </div>
+
+<footer class="kaki tiada-cetak">
+    <div class="lebar">
+        <div>
+            <strong>Agensi Pengangkutan Awam Darat (APAD)</strong>
+            <span>Sistem Pemantauan PMHS 2.0 · Kementerian Pengangkutan Malaysia</span>
+            <div class="kaki-pautan"><KakiTalian /></div>
+            <div class="kaki-pautan"><a href="/awam/hubungi">Hubungi kami</a> · <a href="/awam/soalan-lazim">Soalan lazim</a> · <a href="/awam/kategori-lesen">Kategori lesen</a></div>
+        </div>
+        <div class="slogan">Mudah · Selamat · Efisien</div>
+    </div>
+    <div class="hak-cipta">Hak Cipta © @DateTime.UtcNow.Year Agensi Pengangkutan Awam Darat. Paparan terbaik pada pelayar Chrome, Edge atau Firefox terkini.</div>
+</footer>
+
+@code {
+    /// <summary>Opens a sidebar group when the current page is inside it, so the menu stays short.</summary>
+    private bool Buka(params string[] awalan)
+    {
+        var laluan = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        return awalan.Any(a => laluan == a || laluan.StartsWith(a + "/", StringComparison.OrdinalIgnoreCase));
+    }
+}

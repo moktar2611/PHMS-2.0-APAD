@@ -19,7 +19,7 @@
         <AntiforgeryToken />
         <div class="jadual-skrol">
             <table data-testid="senarai-kategori">
-                <thead><tr><th>Kod</th><th>Nama</th><th>Kumpulan</th><th>Mod kenderaan</th><th></th></tr></thead>
+                <thead><tr><th>Kod</th><th>Nama</th><th>Kumpulan</th><th>Mod kenderaan</th><th>Keterangan (dipapar kepada awam)</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in kategori)
                     {
@@ -28,6 +28,9 @@
                             <td><input name="nama-@k.Kod" value="@k.Nama" /></td>
                             <td>@PilihKumpulan($"kumpulan-{k.Kod}", k.Kumpulan)</td>
                             <td>@PilihMod($"mod-{k.Kod}", k.ModKod)</td>
+                            <td><textarea name="keterangan-@k.Kod" rows="2" maxlength="1000" class="teks-keterangan">@k.Keterangan</textarea>
+                                <input type="hidden" name="sumber-@k.Kod" value="@k.SumberUrl" />
+                                @if (k.SumberUrl is not null) { <a class="bantuan" href="@k.SumberUrl" rel="noopener external">Sumber</a> }</td>
                             <td>
                                 <button type="submit" name="tindakan" value="simpan:@k.Kod">Simpan</button>
                                 <button type="submit" name="tindakan" value="padam:@k.Kod">Padam</button>
@@ -39,14 +42,16 @@
                         <td><input name="nama-baru" placeholder="Nama kategori" /></td>
                         <td>@PilihKumpulan("kumpulan-baru", "PELANCONGAN")</td>
                         <td>@PilihMod("mod-baru", null)</td>
+                        <td><textarea name="keterangan-baru" rows="2" maxlength="1000" class="teks-keterangan"></textarea></td>
                         <td><button type="submit" name="tindakan" value="baru">Tambah</button></td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </form>
-    <p class="bantuan">Kategori hanya boleh dipadam jika tiada kenderaan atau laluan yang menggunakannya. GUESS: kod dan makna kategori (BE, BJ, BS, BB, BF, BOD,
-        LA, LC, BP, TPP) perlu disahkan dengan senarai permit APAD.</p>
+    <p class="bantuan">Kategori hanya boleh dipadam jika tiada kenderaan atau laluan yang menggunakannya. Nama dan keterangan diselaraskan dengan kelas lesen dalam portal rasmi APAD
+        (19 Disember 2026) dan dipaparkan di halaman awam <a href="/awam/kategori-lesen">Kategori lesen</a>. Kod (BE, BJ, BS, BB, BF, BC, BOD, LA, LC, BP, TPP, TB, TE, TM, TLT, KS, KSPS, EH)
+        ialah kod PMHS dan perlu disahkan dengan kod iSPKP.</p>
 </section>
 
 @code {
@@ -80,7 +85,8 @@
         string mesej;
         if (tindakan == "baru")
         {
-            var k = new KategoriPermit(f["kod-baru"].ToString(), f["nama-baru"].ToString(), f["kumpulan-baru"].ToString(), f["mod-baru"].ToString());
+            var k = new KategoriPermit(f["kod-baru"].ToString(), f["nama-baru"].ToString(), f["kumpulan-baru"].ToString(), f["mod-baru"].ToString(),
+                f["keterangan-baru"].ToString());
             h = await Api.SimpanKategoriPermitAsync(true, k);
             mesej = $"Kategori {k.Kod.Trim().ToUpperInvariant()} ditambah.";
         }
@@ -93,7 +99,8 @@
         else
         {
             var kod = tindakan.StartsWith("simpan:", StringComparison.Ordinal) ? tindakan[7..] : "";
-            var k = new KategoriPermit(kod, f[$"nama-{kod}"].ToString(), f[$"kumpulan-{kod}"].ToString(), f[$"mod-{kod}"].ToString());
+            var k = new KategoriPermit(kod, f[$"nama-{kod}"].ToString(), f[$"kumpulan-{kod}"].ToString(), f[$"mod-{kod}"].ToString(),
+                f[$"keterangan-{kod}"].ToString(), f[$"sumber-{kod}"].ToString());
             h = await Api.SimpanKategoriPermitAsync(false, k);
             mesej = $"Kategori {kod} disimpan.";
         }

@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Pmhs.Web;
 
 // ---- Mod Bas (SF-BAS) and Mod Barangan (SF-BRG), mirrors Pmhs.Api/Bas and Pmhs.Api/Barangan ----
-public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod);
+public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod, string? Keterangan = null, string? SumberUrl = null);
 
 public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan,
     bool MesraOku = false);

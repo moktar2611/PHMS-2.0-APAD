@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PMHS 2.0">
+  <!-- Placeholder mark. Replace this file with the official APAD logo supplied by APAD (keep the name logo.svg). -->
+  <circle cx="32" cy="32" r="31" fill="#1545b3"/>
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#f5b800" stroke-width="2"/>
+  <rect x="16" y="18" width="32" height="24" rx="4" fill="#fff"/>
+  <rect x="19" y="21" width="26" height="9" rx="1.5" fill="#1545b3"/>
+  <rect x="19" y="33" width="6" height="3" rx="1" fill="#f5b800"/>
+  <rect x="39" y="33" width="6" height="3" rx="1" fill="#f5b800"/>
+  <rect x="16" y="40" width="32" height="4" rx="1" fill="#fff"/>
+  <circle cx="23" cy="45" r="3.5" fill="#131949" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="41" cy="45" r="3.5" fill="#131949" stroke="#fff" stroke-width="1.5"/>
+</svg>

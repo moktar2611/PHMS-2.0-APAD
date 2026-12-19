@@ -157,6 +157,21 @@ else
     </section>
 }
 
+@if (data is not null)
+{
+    <h2 class="tajuk-tengah">MODUL PEMANTAUAN</h2>
+    <nav aria-label="Modul pemantauan">
+        <ul class="jubin-grid jubin-mod">
+            <li><a class="jubin" href="/barangan/penghantaran"><img src="img/ikon/barangan.svg" alt="" /><span>Kenderaan barangan</span></a></li>
+            <li><a class="jubin" href="/bas/perjalanan"><img src="img/ikon/bas.svg" alt="" /><span>Bas</span></a></li>
+            <li><a class="jubin" href="/teksi"><img src="img/ikon/teksi.svg" alt="" /><span>Teksi &amp; kereta sewa</span></a></li>
+            <li><a class="jubin" href="/pelancongan"><img src="img/ikon/pelancongan.svg" alt="" /><span>Kenderaan pelancongan</span></a></li>
+            <li><a class="jubin" href="/ehailing"><img src="img/ikon/ehailing.svg" alt="" /><span>E-hailing</span></a></li>
+            <li><a class="jubin" href="/bas/hentian"><img src="img/ikon/terminal.svg" alt="" /><span>Hentian &amp; terminal</span></a></li>
+        </ul>
+    </nav>
+}
+
 @if (profil is not null)
 {
     <section class="panel akaun">

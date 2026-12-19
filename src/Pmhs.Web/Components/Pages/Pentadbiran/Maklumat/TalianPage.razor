@@ -1,0 +1,77 @@
+@page "/pentadbiran/maklumat-awam/talian"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Talian &amp; pautan · PMHS 2.0</PageTitle>
+
+<h1>Maklumat awam APAD</h1>
+<TabMaklumat Aktif="talian" />
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Id is null ? "Talian baharu" : "Kemas kini talian")</h2>
+    <EditForm Model="Borang" FormName="talian" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+        <input type="hidden" name="Borang.Id" value="@Borang.Id" />
+        <label>Label <InputText @bind-Value="Borang.Label" required maxlength="100" placeholder="cth. Telefon utama APAD" /></label>
+        <label>Nilai dipaparkan <InputText @bind-Value="Borang.Nilai" required maxlength="200" placeholder="cth. 03-2602 5060" /></label>
+        <label>Pautan (pilihan) <InputText @bind-Value="Borang.Pautan" maxlength="500" placeholder="https://…, tel:+603…, mailto:…" /></label>
+        <label>Susunan <InputNumber @bind-Value="Borang.Susunan" class="pendek" /></label>
+        <label>URL sumber <InputText @bind-Value="Borang.SumberUrl" maxlength="500" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.DiKaki" /> Papar di kaki halaman portal</label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Papar kepada orang awam</label>
+        <div class="tindakan"><button type="submit">Simpan</button> @if (Borang.Id is not null) { <a href="/pentadbiran/maklumat-awam/talian">Batal</a> }</div>
+    </EditForm>
+</section>
+
+<section class="panel">
+    <h2>Talian &amp; pautan (@senarai.Count)</h2>
+    <table data-testid="senarai-talian">
+        <thead><tr><th>Susunan</th><th>Label</th><th>Nilai</th><th>Kaki halaman</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var t in senarai)
+            {
+                <tr><td>@t.Susunan</td><td>@t.Label</td><td>@t.Nilai</td><td>@(t.DiKaki ? "Ya" : "-")</td><td>@(t.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td><a href="/pentadbiran/maklumat-awam/talian?edit=@t.Id">Kemas kini</a></td></tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public int? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "talian", Name = "Borang")] public BorangTalian? BorangMasuk { get; set; }
+
+    private BorangTalian Borang = new() { Aktif = true, Susunan = 100 };
+    private IReadOnlyList<TalianAwam> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = (await Api.MaklumatAwamPentadbirAsync()).Talian;
+        if (BorangMasuk is null && senarai.FirstOrDefault(t => t.Id == Edit) is { } e)
+            Borang = new BorangTalian { Id = e.Id, Label = e.Label, Nilai = e.Nilai, Pautan = e.Pautan, DiKaki = e.DiKaki, Susunan = e.Susunan, Aktif = e.Aktif, SumberUrl = e.SumberUrl };
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanTalianAwamAsync(Borang.Id, new TalianAwamMasuk(Borang.Label ?? "", Borang.Nilai ?? "", Borang.Pautan, Borang.DiKaki,
+            Borang.Susunan, Borang.Aktif, Borang.SumberUrl));
+        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/maklumat-awam/talian?mesej={Uri.EscapeDataString("Talian disimpan.")}"); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangTalian
+    {
+        public int? Id { get; set; }
+        public string? Label { get; set; }
+        public string? Nilai { get; set; }
+        public string? Pautan { get; set; }
+        public bool DiKaki { get; set; }
+        public short Susunan { get; set; }
+        public bool Aktif { get; set; }
+        public string? SumberUrl { get; set; }
+    }
+}
