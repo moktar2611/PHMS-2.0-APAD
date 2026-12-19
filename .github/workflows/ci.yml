@@ -77,9 +77,14 @@ jobs:
     runs-on: ubuntu-24.04
     needs: build-test
     strategy:
+      fail-fast: false
       matrix:
-        app: [Api, Web]
+        include:
+          - app: Api
+            image: pmhs-api
+          - app: Web
+            image: pmhs-web
     steps:
       - uses: actions/checkout@v4
       - name: Build Pmhs.${{ matrix.app }} image
-        run: docker build -f src/Pmhs.${{ matrix.app }}/Dockerfile -t pmhs-${{ matrix.app }}:${{ github.sha }} .
+        run: docker build -f src/Pmhs.${{ matrix.app }}/Dockerfile -t ${{ matrix.image }}:${{ github.sha }} .
