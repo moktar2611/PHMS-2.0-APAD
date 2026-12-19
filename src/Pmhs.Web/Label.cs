@@ -95,6 +95,10 @@ public static class Label
         ("PENYEDIA_DIKEMAS_KINI", "Penyedia telematik dikemas kini"),
         ("TARIK_MANUAL", "Tarikan data manual"),
         ("RAKAMAN_DIBUKA", "Rakaman hentaman dibuka (manual)"),
+        ("MOD_KENDERAAN_DICIPTA", "Mod kenderaan ditambah"),
+        ("MOD_KENDERAAN_DIKEMAS_KINI", "Mod kenderaan dikemas kini"),
+        ("KOD_DICIPTA", "Kod ditambah"),
+        ("KOD_DIKEMAS_KINI", "Kod dikemas kini"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;

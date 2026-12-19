@@ -88,6 +88,15 @@ pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
 pentadbiran.MapPentadbiranTelematik();
+app.MapKodRujukan(pentadbiran);
+
+// Display settings every signed-in screen may need (e.g. how often to refresh itself).
+app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>
+{
+    await using var conn = await db.OpenConnectionAsync(ct);
+    var p = await ParameterSistem.BacaAsync(conn, ct);
+    return new { selangMuatSemulaSaat = p.GetValueOrDefault(KunciParameter.SelangMuatSemulaSaat, 30) };
+}).WithTags("Rujukan");
 
 app.MapTelematik();
 app.MapPapanPemuka();

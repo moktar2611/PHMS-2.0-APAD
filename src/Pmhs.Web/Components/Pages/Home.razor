@@ -6,11 +6,11 @@
 
 <PageTitle>Papan Pemuka · PMHS 2.0</PageTitle>
 
-<div class="tajuk">
+<div class="tajuk" data-langsung-selang="@(data?.SelangSaat ?? 30)">
     <h1>Papan Pemuka</h1>
     @if (data is not null)
     {
-        <span class="kecil">Dikemas kini @Label.Masa(data.Masa) MYT</span>
+        <span class="kecil" data-langsung="masa">Dikemas kini @Label.Masa(data.Masa) MYT · automatik setiap @data.SelangSaat saat</span>
     }
 </div>
 
@@ -57,7 +57,7 @@ else
         </form>
     }
 
-    <section class="kad-kpi" aria-label="Ringkasan">
+    <section class="kad-kpi" aria-label="Ringkasan" data-langsung="kpi">
         <div class="kad"><span class="nilai" data-testid="kpi-jumlah">@data.Ringkasan.JumlahKenderaan</span><span>Kenderaan dipantau</span></div>
         <div class="kad bergerak"><span class="nilai">@data.Ringkasan.Bergerak</span><span>Bergerak</span></div>
         <div class="kad berhenti"><span class="nilai">@data.Ringkasan.Berhenti</span><span>Berhenti</span></div>
@@ -77,7 +77,7 @@ else
                  data-zon="telematik/data/zon"
                  data-jubin="@Config["Peta:UrlJubin"]"
                  data-atribusi="@Config["Peta:Atribusi"]"
-                 data-selang="@Config["Peta:SelangMuatSemulaSaat"]"></div>
+                 data-selang="@data.SelangSaat"></div>
             <p class="petunjuk">
                 <span class="titik bergerak"></span> Bergerak
                 <span class="titik berhenti"></span> Berhenti
@@ -88,7 +88,7 @@ else
             </p>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-langsung="amaran">
             <h2>Amaran terkini</h2>
             @if (data.Amaran.Count == 0)
             {
@@ -101,8 +101,8 @@ else
                     {
                         <li class="tahap-@a.Tahap.ToLowerInvariant()">
                             <div>
-                                <strong>@a.NoPendaftaran</strong> · @Label.JenisAmaran(a.Jenis)
-                                <span class="label-tahap">@Label.Tahap(a.Tahap)</span>
+                                <strong>@a.NoPendaftaran</strong> · <NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" />
+                                <span class="label-tahap"><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></span>
                             </div>
                             <div class="kecil">@a.Mesej · @Label.Masa(a.Masa) · <a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak" : "Playback")</a></div>
                             <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
@@ -117,7 +117,7 @@ else
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-langsung="kenderaan">
         <h2>Status kenderaan</h2>
         @if (kenderaan.Count == 0)
         {
@@ -174,6 +174,7 @@ else
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
     <script src="@Assets["js/peta.js"]"></script>
+    <script src="@Assets["js/langsung.js"]"></script>
 }
 
 @code {
