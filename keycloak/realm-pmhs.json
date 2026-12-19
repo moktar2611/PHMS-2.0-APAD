@@ -65,6 +65,10 @@
       {
         "name": "sistem-agensi",
         "description": "Mesin: sistem agensi (JPJ/PDRM/AADK/UPPL) membaca API luaran PMHS v1. GUESS: nama peranan."
+      },
+      {
+        "name": "sistem-ehailing",
+        "description": "Mesin: platform pengendali e-hailing (EHO) menghantar profil pemandu, eVP, perjalanan dan kedudukan. GUESS: nama peranan."
       }
     ]
   },
@@ -200,6 +204,62 @@
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
       "secret": "pmhs-agensi-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "syarikat_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "syarikat_id",
+            "claim.name": "syarikat_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-pmhs-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "pmhs-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pmhs-ehailing-ujian",
+      "description": "DEV/CI SAHAJA: platform e-hailing palsu (scripts/simulasi_ehailing.py)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "pmhs-ehailing-dev-secret",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
@@ -471,6 +531,15 @@
       "realmRoles": [
         "default-roles-pmhs",
         "sistem-agensi"
+      ]
+    },
+    {
+      "username": "service-account-pmhs-ehailing-ujian",
+      "enabled": true,
+      "serviceAccountClientId": "pmhs-ehailing-ujian",
+      "realmRoles": [
+        "default-roles-pmhs",
+        "sistem-ehailing"
       ]
     },
     {

@@ -1,0 +1,104 @@
+@page "/teksi/notifikasi"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Notifikasi teksi &amp; e-hailing · PMHS 2.0</PageTitle>
+
+<h1>Notifikasi teksi, kereta sewa &amp; e-hailing</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<AuthorizeView Roles="@Label.UrusTeksi">
+    <section class="panel">
+        <h2>Hantar notifikasi kepada pengendali</h2>
+        <form method="post" @formname="hantar" @onsubmit="HantarAsync" data-enhance="false" class="borang">
+            <AntiforgeryToken />
+            <input type="hidden" name="amaranId" value="@AmaranBorang" />
+            <input type="hidden" name="perjalananId" value="@PerjalananBorang" />
+            <label>No. pendaftaran <input name="no" value="@NoBorang" required /></label>
+            <label>Mesej <textarea name="mesej" rows="3" required minlength="5" maxlength="1000">@MesejBorang</textarea></label>
+            <div class="tindakan"><button type="submit">Hantar</button></div>
+        </form>
+        <p class="bantuan">Notifikasi tentang perjalanan e-hailing dihantar kepada platform yang menghantar perjalanan itu; selainnya kepada syarikat pemilik kenderaan.
+            @if (PerjalananBorang is { } pid) { <span>Dikaitkan dengan perjalanan #@pid.</span> }</p>
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <div class="tajuk">
+        <h2>Notifikasi (@senarai.Count)</h2>
+        <a href="/teksi/notifikasi@(Semua ? "" : "?semua=true")">@(Semua ? "Belum diakui dan 7 hari terakhir" : "Tunjuk semua")</a>
+    </div>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada notifikasi.</p>
+    }
+    else
+    {
+        <table data-testid="senarai-notifikasi-teksi">
+            <thead><tr><th>Masa</th><th>Mod</th><th>Kenderaan</th><th>Syarikat</th><th>Mesej</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var n in senarai)
+                {
+                    <tr>
+                        <td>@Label.Masa(n.DihantarPada)<br /><span class="kecil">@n.DihantarOleh</span></td>
+                        <td>@(n.Modul == "EH" ? "E-hailing" : "Teksi / kereta sewa")</td>
+                        <td>@n.NoPendaftaran</td>
+                        <td>@(n.NamaSyarikat ?? n.SyarikatId)</td>
+                        <td>@n.Mesej</td>
+                        <td>
+                            @if (n.DiakuiPada is not null)
+                            {
+                                <span class="status baik">Diakui</span> <span class="kecil">@n.DiakuiOleh @Label.Masa(n.DiakuiPada)</span>
+                            }
+                            else
+                            {
+                                <span class="status amaran">Belum diakui</span>
+                                <AuthorizeView Roles="@Label.PengendaliSyarikat" Context="op">
+                                    <form method="post" @formname="@($"akui-{n.Id}")" @onsubmit="() => AkuiAsync(n.Id)" data-enhance="false">
+                                        <AntiforgeryToken /><button type="submit" class="kecil">Akui</button>
+                                    </form>
+                                </AuthorizeView>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public bool Semua { get; set; }
+    [SupplyParameterFromQuery(Name = "no")] public string? NoQ { get; set; }
+    [SupplyParameterFromQuery(Name = "amaran")] public long? AmaranQ { get; set; }
+    [SupplyParameterFromQuery(Name = "perjalanan")] public long? PerjalananQ { get; set; }
+    [SupplyParameterFromForm(Name = "no")] public string? NoF { get; set; }
+    [SupplyParameterFromForm(Name = "amaranId")] public long? AmaranF { get; set; }
+    [SupplyParameterFromForm(Name = "perjalananId")] public long? PerjalananF { get; set; }
+    [SupplyParameterFromForm(Name = "mesej")] public string? MesejBorang { get; set; }
+
+    private string? NoBorang => NoF ?? NoQ;
+    private long? AmaranBorang => AmaranF ?? AmaranQ;
+    private long? PerjalananBorang => PerjalananF ?? PerjalananQ;
+    private IReadOnlyList<NotifikasiTeksi> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.SenaraiNotifikasiTeksiAsync(Semua);
+
+    private async Task HantarAsync()
+    {
+        var h = await Api.HantarNotifikasiTeksiAsync(NoF ?? "", MesejBorang ?? "", AmaranF, PerjalananF);
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString("Notifikasi dihantar.")}");
+        else ralat = h.Ralat;
+    }
+
+    private async Task AkuiAsync(long id)
+    {
+        var h = await Api.AkuiNotifikasiTeksiAsync(id);
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString("Notifikasi diakui.")}");
+        else ralat = h.Ralat;
+    }
+}

@@ -1,0 +1,149 @@
+@page "/teksi"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+
+<PageTitle>Teksi &amp; kereta sewa · PMHS 2.0</PageTitle>
+
+<h1>Teksi &amp; kereta sewa</h1>
+
+@if (data is not null)
+{
+    var r = data.Ringkasan;
+    <div class="kad-kpi">
+        <div class="kad"><span>Kenderaan berdaftar</span><span class="nilai">@r.Jumlah</span><span class="kecil">Teksi @r.Teksi · Kereta sewa @r.KeretaSewa</span></div>
+        <div class="kad bergerak"><span>Strim telematik aktif</span><span class="nilai">@Peratus(r.PeratusGpsAktif)</span><span class="kecil">@r.GpsAktif kenderaan</span></div>
+        <div class="kad"><span>Perjalanan hari ini</span><span class="nilai">@r.PerjalananHariIni</span><span class="kecil">@Label.Ringgit(r.TambangHariIniSen) tambang</span></div>
+        <div class="kad amaran"><span>Amaran hari ini</span><span class="nilai">@r.AmaranHariIni</span><span class="kecil">@r.KenderaanBeramaran kenderaan</span></div>
+    </div>
+}
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Carian <input type="search" name="carian" value="@Carian" placeholder="No. pendaftaran, syarikat, pemandu" /></label>
+        <label>
+            Kategori
+            <select name="kategori">
+                <option value="">Semua</option>
+                @foreach (var (kod, nama) in Label.KategoriTeksi)
+                {
+                    <option value="@kod" selected="@(Kategori == kod)">@kod · @nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            Negeri (kedudukan terkini)
+            <select name="negeri">
+                <option value="">Semua</option>
+                @foreach (var n in negeri)
+                {
+                    <option value="@n.Kod" selected="@(Negeri == n.Kod)">@n.Nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            GPS
+            <select name="gps">
+                <option value="">Semua</option>
+                @foreach (var g in new[] { "AKTIF", "TIDAK_AKTIF", "TIADA" })
+                {
+                    <option value="@g" selected="@(Gps == g)">@Label.StatusGps(g)</option>
+                }
+            </select>
+        </label>
+        <label class="pilihan"><input type="checkbox" name="amaran" value="true" checked="@Amaran" /> Ada amaran hari ini</label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+
+    @if (data is null || data.Kenderaan.Count == 0)
+    {
+        <p>Tiada teksi atau kereta sewa. Daftarkan kenderaan dengan kategori permit TB, TE, TLT, KS atau KSPS di <a href="/pentadbiran/kenderaan">Kenderaan</a>.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="repositori-teksi">
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Pemandu &amp; PSV</th><th>GPS &amp; kawasan</th><th>Permit / PUSPAKOM</th>
+                    <th>Hari ini</th><th>Amaran hari ini</th><th>Tindakan</th></tr></thead>
+                <tbody>
+                    @foreach (var k in data.Kenderaan)
+                    {
+                        <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
+                            <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kategori</span> <span class="kecil">@Label.NamaKategoriTeksi(k.Kategori)</span></td>
+                            <td>@(k.NamaSyarikat ?? k.SyarikatId)</td>
+                            <td>@(k.NamaPemandu ?? "Tiada penugasan")<br />
+                                @if (k.NamaPemandu is not null)
+                                {
+                                    <span class="@Label.KelasLesen(k.StatusPsv)">PSV @Label.StatusLesen(k.StatusPsv)</span> <span class="kecil">@Label.Tarikh(k.PsvLuput)</span>
+                                }
+                            </td>
+                            <td><span class="@Label.KelasGps(k.StatusGps)">@Label.StatusGps(k.StatusGps)</span><br />
+                                @if (k.Latitud is { } lat && k.Longitud is { } lon)
+                                {
+                                    <span class="kecil">@(k.Daerah ?? "-"), @(k.Negeri ?? "di luar sempadan")
+                                        · @((k.KelajuanKmj ?? 0).ToString("0", CultureInfo.InvariantCulture)) km/j · @Label.Jam(k.MasaKedudukan)</span>
+                                }
+                            </td>
+                            <td>Permit <span class="@Label.KelasDokumen(k.StatusPermit)">@Label.StatusDokumen(k.StatusPermit)</span><br />
+                                PUSPAKOM <span class="@Label.KelasDokumen(k.StatusPuspakom)">@Label.StatusDokumen(k.StatusPuspakom)</span></td>
+                            <td>@k.PerjalananHariIni perjalanan<br /><span class="kecil">@Label.Km(k.KmHariIni) km · @Label.Ringgit(k.TambangHariIniSen)</span></td>
+                            <td>
+                                @if (k.AmaranHariIni > 0)
+                                {
+                                    <strong>@k.AmaranHariIni</strong> <span>@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")</span><br /><span class="kecil">@k.AmaranTerakhirMesej</span>
+                                }
+                                else
+                                {
+                                    <span class="kecil">Tiada</span>
+                                }
+                            </td>
+                            <td>
+                                <a href="/teksi/perjalanan?no=@k.NoPendaftaran">Perjalanan</a><br />
+                                <a href="@JejakHariIni(k.NoPendaftaran)">Peta jejak</a>
+                                @if (k.PemanduId is { } pid)
+                                {
+                                    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad"><br /><a href="/pemandu/@pid">Profil pemandu</a></AuthorizeView>
+                                }
+                                <AuthorizeView Roles="@Label.UrusTeksi" Context="apad">
+                                    <br /><a href="/teksi/notifikasi?no=@k.NoPendaftaran&amaran=@k.AmaranTerakhirId">Hantar notifikasi</a>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Perjalanan dan tambang datang daripada meter teksi melalui penyedia telematik. Tambang disemak dengan <a href="/teksi/tarif">tarif</a>; jarak meter
+        dibandingkan dengan jejak GPS hab. Negeri/daerah ikut sempadan yang diimport di <a href="/teksi/kawasan">Laporan kawasan</a>.
+        GUESS: kod kategori permit TB/TE/TLT/KS/KSPS; teksi lapangan terbang, kereta sewa antara bandar dan pandu sendiri tiada tarif meter.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Kategori { get; set; }
+    [SupplyParameterFromQuery] public string? Negeri { get; set; }
+    [SupplyParameterFromQuery] public string? Gps { get; set; }
+    [SupplyParameterFromQuery] public bool Amaran { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+
+    private RepositoriTeksi? data;
+    private IReadOnlyList<Kawasan> negeri = [];
+
+    private static string Peratus(double? p) => p is null ? "-" : string.Create(CultureInfo.InvariantCulture, $"{p:0}%");
+
+    private static string JejakHariIni(string no)
+    {
+        var kini = DateTimeOffset.UtcNow;
+        return $"/telematik/main-semula?no={Uri.EscapeDataString(no)}&dari={Uri.EscapeDataString(kini.AddHours(-12).ToString("O", CultureInfo.InvariantCulture))}&hingga={Uri.EscapeDataString(kini.ToString("O", CultureInfo.InvariantCulture))}";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Api.RepositoriTeksiAsync(Syarikat, Kategori, Negeri, Gps, Amaran, Carian);
+        negeri = (await Api.SenaraiKawasanAsync()).Where(k => k.Jenis == "NEGERI").ToList();
+    }
+}

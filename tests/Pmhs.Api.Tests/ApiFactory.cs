@@ -85,13 +85,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public static string Token(string username, string[] roles, string? syarikatId = null, string audience = "pmhs-api")
+    public static string Token(string username, string[] roles, string? syarikatId = null, string audience = "pmhs-api", string azp = "klien-ujian")
     {
         var claims = new Dictionary<string, object>
         {
             ["preferred_username"] = username,
             ["roles"] = roles,
-            ["azp"] = "klien-ujian",
+            ["azp"] = azp,
         };
         if (syarikatId is not null) claims["syarikat_id"] = syarikatId;
 
@@ -106,10 +106,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public HttpClient ClientAs(string username, string[] roles, string? syarikatId = null)
+    public HttpClient ClientAs(string username, string[] roles, string? syarikatId = null, string azp = "klien-ujian")
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer", Token(username, roles, syarikatId));
+        client.DefaultRequestHeaders.Authorization = new("Bearer", Token(username, roles, syarikatId, azp: azp));
         return client;
     }
 }

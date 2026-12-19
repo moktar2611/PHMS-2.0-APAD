@@ -1,0 +1,82 @@
+@page "/ehailing/platform"
+@attribute [Authorize(Roles = Label.UrusTeksi)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Integrasi platform e-hailing · PMHS 2.0</PageTitle>
+
+<h1>Integrasi platform e-hailing</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada platform didaftarkan.</p>
+    }
+    else
+    {
+        <table data-testid="senarai-platform">
+            <thead><tr><th>Platform</th><th>Syarikat (EHO)</th><th>Klien API</th><th>Lesen EHO</th><th>Pemandu aktif</th><th>Data terakhir</th><th>24 jam</th><th>Ralat terakhir</th></tr></thead>
+            <tbody>
+                @foreach (var p in senarai)
+                {
+                    <tr class="@(p.Ditolak24Jam > 0 ? "baris-ralat" : "")">
+                        <td><strong>@p.NamaPlatform</strong> @if (!p.Aktif) { <span class="status buruk">Tidak aktif</span> }</td>
+                        <td>@(p.NamaSyarikat ?? p.SyarikatId)<br /><span class="kecil">@p.SyarikatId</span></td>
+                        <td><code>@p.KlienId</code></td>
+                        <td>@(p.NoLesenEho ?? "-")<br /><span class="kecil">@Label.Tarikh(p.LesenLuput)</span></td>
+                        <td>@p.Pendaftaran</td>
+                        <td>@(p.TerakhirTerima is null ? "Belum pernah" : Label.Lalu(p.TerakhirTerima, DateTimeOffset.UtcNow))</td>
+                        <td>@p.Kumpulan24Jam kumpulan<br /><span class="kecil">@p.Diterima24Jam diterima · @p.Ditolak24Jam ditolak</span></td>
+                        <td><span class="kecil">@Ringkas(p.RalatTerakhir)</span>@if (p.RalatTerakhirPada is { } t) { <br /><span class="kecil">@Label.Masa(t)</span> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="bantuan">Platform menghantar ke <code>/api/ehailing/v1/pemandu</code>, <code>/perjalanan</code> dan <code>/kedudukan</code> dengan klien Keycloak sendiri (peranan
+        <code>sistem-ehailing</code>). Spesifikasi OpenAPI: <code>GET /api/openapi/ehailing-v1.json</code> pada API. Tiada platform sebenar disambung lagi;
+        <code>scripts/simulasi_ehailing.py</code> bertindak sebagai platform untuk demo. GUESS: platform menolak data (push); APAD perlu persetujui format dengan setiap EHO.</p>
+</section>
+
+<AuthorizeView Roles="@Label.PentadbirSistem">
+    <section class="panel">
+        <h2>Daftar / kemas kini platform</h2>
+        <form method="post" @formname="simpan" @onsubmit="SimpanAsync" data-enhance="false" class="borang">
+            <AntiforgeryToken />
+            <label>ID syarikat (EHO) <input name="syarikat" required /></label>
+            <label>Nama platform <input name="nama" required maxlength="100" /></label>
+            <label>ID klien Keycloak <input name="klien" required pattern="[A-Za-z0-9_.\-]{2,64}" /></label>
+            <label>No. lesen EHO <input name="lesen" maxlength="64" /></label>
+            <label>Lesen luput <input type="date" name="luput" /></label>
+            <label class="pilihan"><input type="checkbox" name="aktif" value="true" checked /> Aktif</label>
+            <div class="tindakan"><button type="submit">Simpan</button></div>
+        </form>
+        <p class="bantuan">Cipta klien (akaun perkhidmatan, peranan sistem-ehailing) dalam Keycloak dahulu, kemudian daftarkannya di sini supaya token klien itu terikat kepada syarikat ini.</p>
+    </section>
+</AuthorizeView>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromForm(Name = "syarikat")] public string? FSyarikat { get; set; }
+    [SupplyParameterFromForm(Name = "nama")] public string? FNama { get; set; }
+    [SupplyParameterFromForm(Name = "klien")] public string? FKlien { get; set; }
+    [SupplyParameterFromForm(Name = "lesen")] public string? FLesen { get; set; }
+    [SupplyParameterFromForm(Name = "luput")] public DateOnly? FLuput { get; set; }
+    [SupplyParameterFromForm(Name = "aktif")] public bool FAktif { get; set; }
+
+    private IReadOnlyList<PlatformEhailing> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    private static string Ringkas(string? s) => s is null ? "-" : s.Length > 160 ? s[..160] + "…" : s;
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.SenaraiPlatformAsync();
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanPlatformAsync(new PlatformMasuk(FSyarikat ?? "", FNama ?? "", FKlien ?? "", string.IsNullOrWhiteSpace(FLesen) ? null : FLesen, FLuput, FAktif));
+        if (h.Berjaya) Nav.NavigateTo($"/ehailing/platform?mesej={Uri.EscapeDataString("Platform disimpan.")}");
+        else ralat = h.Ralat;
+    }
+}

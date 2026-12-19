@@ -39,6 +39,18 @@
                 <NavLink href="/pelancongan" Match="NavLinkMatch.All">Kenderaan BP / TPP</NavLink>
                 <NavLink href="/pelancongan/tobtab">Lesen TOBTAB</NavLink>
                 <NavLink href="/pelancongan/notifikasi">Notifikasi</NavLink>
+                <span class="side-head">Mod Teksi &amp; Kereta Sewa</span>
+                <NavLink href="/teksi" Match="NavLinkMatch.All">Teksi &amp; kereta sewa</NavLink>
+                <NavLink href="/teksi/perjalanan">Perjalanan &amp; tambang</NavLink>
+                <NavLink href="/teksi/tarif">Tarif</NavLink>
+                <NavLink href="/teksi/kawasan">Negeri &amp; daerah</NavLink>
+                <NavLink href="/teksi/notifikasi">Notifikasi</NavLink>
+                <span class="side-head">Mod E-Hailing</span>
+                <NavLink href="/ehailing" Match="NavLinkMatch.All">Pemandu &amp; eVP</NavLink>
+                <NavLink href="/ehailing/perjalanan">Perjalanan e-hailing</NavLink>
+                <AuthorizeView Roles="@Label.UrusTeksi" Context="eh">
+                    <NavLink href="/ehailing/platform">Integrasi platform</NavLink>
+                </AuthorizeView>
                 <span class="side-head">Dana ISBSF/SBST</span>
                 <NavLink href="/dana/tuntutan">Tuntutan</NavLink>
                 <NavLink href="/dana/kontrak">Kontrak</NavLink>

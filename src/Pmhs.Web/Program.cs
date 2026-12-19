@@ -146,6 +146,24 @@ app.MapPost("/bas/data/gtfs/import", async (IFormFile fail, [Microsoft.AspNetCor
     return Results.Redirect("/bas/gtfs" + PmhsApiClient.Pertanyaan(("mesej", mesej), ("dilangkau", dilangkau == "" ? null : dilangkau)));
 }).RequireAuthorization(p => p.RequireRole(Label.UrusOperasi.Split(',')));
 
+// States/districts GeoJSON import on /teksi/kawasan (multipart, antiforgery-checked), passed to the API as JSON.
+app.MapPost("/teksi/data/kawasan/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string? sumber, PmhsApiClient api, CancellationToken ct) =>
+{
+    await using var aliran = fail.OpenReadStream();
+    var h = await api.ImportKawasanAsync(aliran, string.IsNullOrWhiteSpace(sumber) ? null : sumber.Trim(), ct);
+    var mesej = h.Berjaya && h.Nilai is { } r ? $"Import selesai: {r.Negeri} negeri, {r.Daerah} daerah." : "Import gagal: " + string.Join(" ", h.Ralat);
+    return Results.Redirect("/teksi/kawasan?mesej=" + Uri.EscapeDataString(mesej));
+}).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem));
+
+// E-hailing trip routes as GeoJSON (Journey Planner export), passed through with the signed-in user's token.
+app.MapGet("/ehailing/data/laluan.geojson", async (string? dari, string? hingga, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, _) = await api.BaitAsync("api/ehailing/laluan.geojson" + PmhsApiClient.Pertanyaan(("dari", dari), ("hingga", hingga)), ct);
+    return status == System.Net.HttpStatusCode.OK
+        ? Results.File(body, "application/geo+json", $"laluan-ehailing-{dari ?? "hari-ini"}.geojson")
+        : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))

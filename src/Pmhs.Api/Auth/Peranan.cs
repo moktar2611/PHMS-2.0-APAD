@@ -19,6 +19,9 @@ public static class Peranan
     /// <summary>Machine role for agency systems (JPJ, PDRM, AADK, UPPL tools) reading the external API v1. GUESS: name.</summary>
     public const string SistemAgensi = "sistem-agensi";
 
+    /// <summary>Machine role for e-hailing operator platforms pushing drivers, trips and positions (SF-EH). GUESS: name.</summary>
+    public const string SistemEhailing = "sistem-ehailing";
+
     /// <summary>Roles that see every company's data. Everyone else is limited to their own syarikat_id.</summary>
     public static readonly string[] CapaianSemuaSyarikat = [PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl];
 
@@ -76,6 +79,12 @@ public static class Polisi
 
     /// <summary>Mod Pelancongan (SF-PEL): TOBTAB licence numbers, MOTAC checks and notices to operators. GUESS: administrators and BPPP.</summary>
     public const string UrusPelancongan = nameof(UrusPelancongan);
+
+    /// <summary>Mod Teksi / E-Hailing (SF-TEK, SF-EH): tariffs, notices to operators, platform status. GUESS: administrators and BPPP.</summary>
+    public const string UrusTeksi = nameof(UrusTeksi);
+
+    /// <summary>E-hailing platform API v1 (role sistem-ehailing).</summary>
+    public const string HantarEhailing = nameof(HantarEhailing);
 
     /// <summary>External API v1 for agency systems.</summary>
     public const string SistemAgensi = nameof(SistemAgensi);

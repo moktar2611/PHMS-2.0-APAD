@@ -8,12 +8,14 @@ using Pmhs.Api.Auth;
 using Pmhs.Api.Barangan;
 using Pmhs.Api.Bas;
 using Pmhs.Api.Dana;
+using Pmhs.Api.Ehailing;
 using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
 using Pmhs.Api.Pentadbiran;
+using Pmhs.Api.Teksi;
 using Pmhs.Api.Telematik;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,7 +63,9 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.TuntutanDana, p => p.RequireAssertion(c =>
         c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
         || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
-    .AddPolicy(Polisi.UrusPelancongan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp));
+    .AddPolicy(Polisi.UrusPelancongan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
+    .AddPolicy(Polisi.UrusTeksi, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
+    .AddPolicy(Polisi.HantarEhailing, p => p.RequireRole(Peranan.SistemEhailing));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -129,6 +133,7 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = hadLuaran, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddOpenApi(LuaranEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == LuaranEndpoints.NamaDokumen);
+builder.Services.AddOpenApi(EhailingEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == EhailingEndpoints.NamaDokumen);
 
 var app = builder.Build();
 
@@ -160,6 +165,7 @@ pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
 pentadbiran.MapPentadbiranTelematik();
 pentadbiran.MapPentadbiranPdp();
+pentadbiran.MapPentadbiranKawasan();
 
 app.MapTelematik();
 app.MapPapanPemuka();
@@ -173,6 +179,8 @@ app.MapGtfs();
 app.MapBarangan();
 app.MapDana();
 app.MapPelancongan();
+app.MapTeksi();
+app.MapEhailing();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

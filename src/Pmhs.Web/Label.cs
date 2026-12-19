@@ -137,6 +137,10 @@ public static class Label
         "PUSPAKOM_TAMAT" => "PUSPAKOM tamat / gagal",
         "PERMIT_TAMAT" => "Permit tamat",
         "TOBTAB_TIDAK_SAH" => "Lesen TOBTAB tidak sah",
+        "TAMBANG_BERLEBIHAN" => "Tambang melebihi tarif",
+        "JARAK_TIDAK_SEPADAN" => "Jarak tidak sepadan GPS",
+        "PEMANDU_TIDAK_SAH" => "Pemandu tanpa PSV sah",
+        "EVP_TIDAK_SAH" => "eVP tidak sah",
         _ => kod,
     };
 
@@ -410,6 +414,13 @@ public static class Label
         ("SEMAKAN_TOBTAB", "Semakan TOBTAB dengan MOTAC"),
         ("NOTIFIKASI_PELANCONGAN_DIHANTAR", "Notifikasi kenderaan pelancongan dihantar"),
         ("NOTIFIKASI_PELANCONGAN_DIAKUI", "Notifikasi kenderaan pelancongan diakui"),
+        ("TARIF_TEKSI_DISIMPAN", "Tarif teksi disimpan"),
+        ("TARIF_TEKSI_DIPADAM", "Tarif teksi dipadam"),
+        ("KAWASAN_DIIMPORT", "Sempadan negeri/daerah diimport"),
+        ("KAWASAN_DIPADAM", "Kawasan dipadam"),
+        ("NOTIFIKASI_TEKSI_DIHANTAR", "Notifikasi teksi/e-hailing dihantar"),
+        ("NOTIFIKASI_TEKSI_DIAKUI", "Notifikasi teksi/e-hailing diakui"),
+        ("PLATFORM_EHAILING_DISIMPAN", "Platform e-hailing disimpan"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;
@@ -455,4 +466,48 @@ public static class Label
         if (d < TimeSpan.FromDays(1)) return $"{(int)d.TotalHours} jam lalu";
         return $"{(int)d.TotalDays} hari lalu";
     }
+
+    // ---- Mod Teksi & Kereta Sewa, Mod E-Hailing ----
+
+    /// <summary>Roles for tariffs, notices and platform status (API policy UrusTeksi). GUESS.</summary>
+    public const string UrusTeksi = "pentadbir-sistem,pegawai-bppp";
+
+    /// <summary>Taxi / hire car permit classes. GUESS: codes await APAD confirmation.</summary>
+    public static readonly IReadOnlyList<(string Kod, string Nama)> KategoriTeksi =
+    [
+        ("TB", "Teksi bajet / bandar"),
+        ("TE", "Teksi eksekutif"),
+        ("TLT", "Teksi lapangan terbang (kupon)"),
+        ("KS", "Kereta sewa antara bandar"),
+        ("KSPS", "Kereta sewa pandu sendiri"),
+    ];
+
+    public static string NamaKategoriTeksi(string? kod) => KategoriTeksi.FirstOrDefault(k => k.Kod == kod).Nama ?? kod ?? "-";
+
+    public static string StatusEvp(string kod) => kod switch
+    {
+        "SAH" => "Sah",
+        "HAMPIR_TAMAT" => "Hampir tamat",
+        "TAMAT" => "Tamat",
+        "DIGANTUNG" => "Digantung",
+        "DIBATALKAN" => "Dibatalkan",
+        "TIADA" => "Tiada eVP",
+        _ => kod,
+    };
+
+    public static string KelasEvp(string kod) => kod switch { "SAH" => "status baik", "HAMPIR_TAMAT" => "status amaran", _ => "status buruk" };
+
+    public static string StatusPendaftaranEh(string kod) => kod switch { "AKTIF" => "Aktif", "DIGANTUNG" => "Digantung", "TAMAT" => "Tamat", _ => kod };
+
+    public static string Bayaran(string? kod) => kod switch
+    {
+        "TUNAI" => "Tunai",
+        "KAD" => "Kad",
+        "EWALLET" => "e-Dompet",
+        "KUPON" => "Kupon",
+        "LAIN" => "Lain-lain",
+        _ => "-",
+    };
+
+    public static string Ringgit(int? sen) => sen is { } s ? Ringgit(s) : "-";
 }
