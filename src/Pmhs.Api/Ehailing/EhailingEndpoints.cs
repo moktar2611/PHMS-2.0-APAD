@@ -171,6 +171,7 @@ public static class EhailingEndpoints
         var baharu = new List<(Guid Id, string Kp)>();
         var diterima = 0;
         await using var conn = await db.OpenConnectionAsync(ct);
+        var kongsi = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterTek.KenderaanKongsi, 1) == 1;
         await using var tx = await conn.BeginTransactionAsync(ct);
         foreach (var (m, i) in masuk.Select((m, i) => (m, i)))
         {
@@ -199,6 +200,17 @@ public static class EhailingEndpoints
                     INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, kategori_permit) VALUES (@no, @SyarikatId, 'E_HAILING', (SELECT min(kod) FROM teras.kategori_permit WHERE kumpulan = 'EHAILING'))
                     ON CONFLICT (no_pendaftaran) DO NOTHING
                     """, new { no, pl.SyarikatId }, tx, cancellationToken: ct));
+                if (!kongsi && await conn.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                        SELECT EXISTS (SELECT 1 FROM teras.kenderaan k WHERE k.no_pendaftaran = @no AND k.syarikat_id <> @SyarikatId
+                                       AND NOT EXISTS (SELECT 1 FROM ehailing.pendaftaran r WHERE r.no_pendaftaran = k.no_pendaftaran
+                                                       AND r.syarikat_id = @SyarikatId))
+                        """, new { no, pl.SyarikatId }, tx, cancellationToken: ct)))
+                {
+                    // Parameter eh.kenderaan_syarikat_lain = 0: a platform may not take on a vehicle owned by another company.
+                    await tx.RollbackAsync("pemandu", ct);
+                    ralat.Add(new RalatItem(i, m.NoPendaftaran, ["Kenderaan ini didaftarkan di bawah syarikat lain."]));
+                    continue;
+                }
 
                 var pemandu = await conn.QuerySingleOrDefaultAsync<(Guid Id, string? Telefon)>(new CommandDefinition(
                     "SELECT id, no_telefon FROM pemandu.pemandu WHERE no_kp = @kp", new { kp }, tx, cancellationToken: ct));
@@ -272,7 +284,10 @@ public static class EhailingEndpoints
 
         // New drivers get their PSV / summons / screening status from the agencies straight away (stubs today). Capped
         // per batch so a large first upload stays quick; the rest refresh when someone opens them (SF-PDP rule).
-        foreach (var (id, kp) in baharu.Take(50))
+        int maksAgensi;
+        await using (var c = await db.OpenConnectionAsync(ct))
+            maksAgensi = (await ParameterSistem.BacaAsync(c, ct)).GetValueOrDefault(KunciParameterTek.MaksSemakanAgensi, 50);
+        foreach (var (id, kp) in baharu.Take(Math.Max(0, maksAgensi)))
         {
             await repo.SegarkanAgensiAsync(id, kp, ct);
         }
@@ -289,7 +304,7 @@ public static class EhailingEndpoints
         var kini = masa.GetUtcNow();
         var senarai = new List<(int, PerjalananMasuk)>();
         var ralat = new List<RalatItem>();
-        var kaedahSah = await PemprosesPerjalanan.KaedahBayaranAsync(db, ct);
+        var (kaedahSah, semak) = await PemprosesPerjalanan.SemakanMasukAsync(db, ct);
         foreach (var (m, i) in masuk.Select((m, i) => (m, i)))
         {
             var laluan = m.Laluan?.Select(t => new TitikLaluan(t.Masa, t.Latitud, t.Longitud, t.AltitudM)).OrderBy(t => t.Masa).ToList();
@@ -303,7 +318,7 @@ public static class EhailingEndpoints
             }
             var p = PemprosesPerjalanan.Normalkan(new PerjalananMasuk(m.Rujukan, m.NoPendaftaran, m.Bertolak, m.Tiba, latM, lonM, latT, lonT, m.JarakKm,
                 m.TambangSen, null, m.KaedahBayaran, m.NoKpPemandu, m.BilanganPenumpang, laluan));
-            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah);
+            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah, semak);
             if (r.Count > 0) ralat.Add(new RalatItem(i, m.Rujukan, r)); else senarai.Add((i, p));
         }
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -490,8 +505,9 @@ public static class EhailingEndpoints
         if (!PapanPemukaEndpoints.SkopSyarikat(user, syarikat, out var skop)) return TypedResults.Forbid();
         var h = hingga ?? PenilaiOperasi.TarikhTempatan(masa.GetUtcNow());
         var d = dari ?? h;
-        if (d > h || h.DayNumber - d.DayNumber >= 7) return BasEndpoints.Ralat("dari", "Julat tarikh tidak sah (maksimum 7 hari).");
         await using var conn = await db.OpenConnectionAsync(ct);
+        var maks = Math.Max(1, (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterTek.HariMaksEksportLaluan, 7));
+        if (d > h || h.DayNumber - d.DayNumber >= maks) return BasEndpoints.Ralat("dari", $"Julat tarikh tidak sah (maksimum {maks} hari).");
         var json = await conn.ExecuteScalarAsync<string>(new CommandDefinition("""
             SELECT json_build_object('type', 'FeatureCollection', 'features', COALESCE(json_agg(json_build_object(
                 'type', 'Feature', 'id', p.id,

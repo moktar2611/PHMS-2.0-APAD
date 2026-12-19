@@ -196,12 +196,12 @@ public static class TeksiEndpoints
         var kini = masa.GetUtcNow();
         var senarai = new List<(int, PerjalananMasuk)>();
         var ralat = new List<RalatItem>();
-        var kaedahSah = await PemprosesPerjalanan.KaedahBayaranAsync(db, ct);
+        var (kaedahSah, semak) = await PemprosesPerjalanan.SemakanMasukAsync(db, ct);
         foreach (var (m, i) in masuk.Select((m, i) => (m, i)))
         {
             var p = PemprosesPerjalanan.Normalkan(new PerjalananMasuk(m.Rujukan, m.NoPendaftaran, m.Mula, m.Tamat, m.LatitudMula, m.LongitudMula,
                 m.LatitudTamat, m.LongitudTamat, m.JarakKm, m.TambangSen, m.MasaMenungguSaat, m.KaedahBayaran, m.NoKpPemandu));
-            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah);
+            var r = PemprosesPerjalanan.Sahkan(p, kini, kaedahSah, semak);
             if (r.Count > 0) ralat.Add(new RalatItem(i, m.Rujukan, r)); else senarai.Add((i, p));
         }
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -313,8 +313,9 @@ public static class TeksiEndpoints
         if (!PapanPemukaEndpoints.SkopSyarikat(user, syarikat, out var skop)) return TypedResults.Forbid();
         var m = (RujukanEndpoints.Kosong(modul) ?? "TEK").ToUpperInvariant();
         if (m is not ("TEK" or "EH")) return BasEndpoints.Ralat("modul", "Modul mesti TEK atau EH.");
-        if (!JulatTarikh(dari, hingga, PenilaiOperasi.TarikhTempatan(masa.GetUtcNow()), 31, out var d, out var h))
-            return BasEndpoints.Ralat("dari", "Julat tarikh tidak sah (maksimum 31 hari).");
+        var maksHari = await HariMaksLaporanAsync(db, ct);
+        if (!JulatTarikh(dari, hingga, PenilaiOperasi.TarikhTempatan(masa.GetUtcNow()), maksHari, out var d, out var h))
+            return BasEndpoints.Ralat("dari", $"Julat tarikh tidak sah (maksimum {maksHari} hari).");
         var b = RujukanEndpoints.Kosong(bendera)?.ToUpperInvariant();
         if (b is not (null or "TAMBANG" or "JARAK" or "PEMANDU" or "EVP" or "SEMUA")) return BasEndpoints.Ralat("bendera", "Bendera tidak sah.");
 
@@ -388,6 +389,12 @@ public static class TeksiEndpoints
     }
 
     /// <summary>Fare estimate for the tariff screen and complaint handling: what the meter should have shown.</summary>
+    private static async Task<int> HariMaksLaporanAsync(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return Math.Max(1, (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterTek.HariMaksLaporan, 31));
+    }
+
     private static async Task<List<KategoriTeksi>> SenaraiKategori(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -410,7 +417,7 @@ public static class TeksiEndpoints
             """, new { kategori = kategori.ToUpperInvariant(), negeri = RujukanEndpoints.Kosong(negeri)?.ToUpperInvariant() }, cancellationToken: ct));
         if (tarif is null) return TypedResults.NotFound();
         var t = await PemprosesPerjalanan.TetapanAsync(conn, null, ct);
-        var sen = KalkulatorTambang.Kira(tarif, km, Math.Max(0, minitMenunggu ?? 0) * 60, m, t.MalamMulaJam, t.MalamTamatJam);
+        var sen = KalkulatorTambang.Kira(tarif, km, Math.Max(0, minitMenunggu ?? 0) * 60, m, t.MalamMulaJam, t.MalamTamatJam, t.BundarSen);
         var malam = KalkulatorTambang.Malam(PenilaiOperasi.Tempatan(m).Hour, t.MalamMulaJam, t.MalamTamatJam);
         return TypedResults.Ok(new { tambangSen = sen, surcajMalam = malam, had = sen * (100 + t.ToleransiTambangPeratus) / 100 });
     }
@@ -573,8 +580,9 @@ public static class TeksiEndpoints
         var m = (RujukanEndpoints.Kosong(modul) ?? "TEK").ToUpperInvariant();
         if (m is not ("TEK" or "EH")) return BasEndpoints.Ralat("modul", "Modul mesti TEK atau EH.");
         var kini = masa.GetUtcNow();
-        if (!JulatTarikh(dari, hingga, PenilaiOperasi.TarikhTempatan(kini), 31, out var d, out var h))
-            return BasEndpoints.Ralat("dari", "Julat tarikh tidak sah (maksimum 31 hari).");
+        var maksHari = await HariMaksLaporanAsync(db, ct);
+        if (!JulatTarikh(dari, hingga, PenilaiOperasi.TarikhTempatan(kini), maksHari, out var d, out var h))
+            return BasEndpoints.Ralat("dari", $"Julat tarikh tidak sah (maksimum {maksHari} hari).");
         await using var conn = await db.OpenConnectionAsync(ct);
         var minitAktif = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameter.MinitAktif, 15);
         var ng = RujukanEndpoints.Kosong(negeri)?.ToUpperInvariant();

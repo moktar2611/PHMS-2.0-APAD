@@ -474,6 +474,8 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
             WHERE k.evp_tidak_sah
             """, new { Tarikh = tarikh, Dari = (kini - TimeSpan.FromHours(1)).UtcDateTime, Kini = kini.UtcDateTime }, tx, cancellationToken: ct))).ToList();
 
+        var tahapEvp = Teksi.KunciParameterTek.Tahap(
+            (await ParameterSistem.BacaAsync(conn, ct, tx)).GetValueOrDefault(Teksi.KunciParameterTek.TahapEvp), "TINGGI");
         var n = 0;
         foreach (var c in calon)
         {
@@ -482,7 +484,7 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                 """, new { c.No, c.Jenis, Tarikh = tarikh }, tx, cancellationToken: ct));
             if (baru == 0) continue;
             await PemprosesTelematik.SimpanAmaranAsync(conn, tx, c.No, c.Syarikat,
-                new AmaranBaharu(new DateTimeOffset(DateTime.SpecifyKind(c.Masa, DateTimeKind.Utc)), c.Jenis, "TINGGI", c.Mesej, c.Lat, c.Lon, null, null, null),
+                new AmaranBaharu(new DateTimeOffset(DateTime.SpecifyKind(c.Masa, DateTimeKind.Utc)), c.Jenis, c.Jenis == Teksi.JenisAmaranTeksi.EvpTidakSah ? tahapEvp : "TINGGI", c.Mesej, c.Lat, c.Lon, null, null, null),
                 "PMHS", null, null, ct);
             n++;
         }

@@ -5,25 +5,30 @@ public sealed record Tarif(int TambangPermulaanSen, decimal KmTermasuk, int SenP
 
 /// <summary>Thresholds for the per-trip checks (parameters tek.*).</summary>
 public sealed record TetapanSemakan(int ToleransiTambangPeratus = 10, int ToleransiJarakPeratus = 25, int ToleransiJarakMinimumM = 1000,
-    int MalamMulaJam = 0, int MalamTamatJam = 6);
+    int MalamMulaJam = 0, int MalamTamatJam = 6, int BundarSen = 1,
+    string TahapTambang = "SEDERHANA", string TahapJarak = "RENDAH", string TahapPemandu = "TINGGI", string TahapEvp = "TINGGI",
+    bool PemanduWajibEh = true, int HariMaksLewat = 30, int JamMaksPerjalanan = 24);
 
 /// <summary>
 /// Expected metered fare (SF-TEK "tambang"). Pure, so the tariff rules are unit tested without a database.
 /// GUESS (APAD to confirm): flag fall covers the first km_termasuk km; distance and waiting are rounded up to the sen;
-/// the night surcharge is a percentage of the whole metered fare and depends on the local time the hire started.
+/// the night surcharge is a percentage of the whole metered fare and depends on the local time the hire started; the total
+/// is then rounded up to the next multiple of bundarSen (parameter tek.bundar_tambang_sen, 1 = to the sen).
 /// </summary>
 public static class KalkulatorTambang
 {
-    public static int Kira(Tarif t, decimal jarakKm, int menungguSaat, DateTimeOffset mula, int malamMulaJam = 0, int malamTamatJam = 6)
+    public static int Kira(Tarif t, decimal jarakKm, int menungguSaat, DateTimeOffset mula, int malamMulaJam = 0, int malamTamatJam = 6, int bundarSen = 1)
     {
         var km = Math.Max(0m, jarakKm - t.KmTermasuk);
         var jarak = (int)Math.Ceiling(km * t.SenPerKm);
         var tunggu = (int)Math.Ceiling(Math.Max(0, menungguSaat) / 60m * t.SenPerMinitMenunggu);
         var asas = t.TambangPermulaanSen + jarak + tunggu;
         var jam = mula.ToOffset(TimeSpan.FromHours(8)).Hour;
-        return Malam(jam, malamMulaJam, malamTamatJam)
+        var jumlah = Malam(jam, malamMulaJam, malamTamatJam)
             ? asas + (int)Math.Round(asas * t.SurcajMalamPeratus / 100m, MidpointRounding.AwayFromZero)
             : asas;
+        var unit = Math.Max(1, bundarSen);
+        return (jumlah + unit - 1) / unit * unit;
     }
 
     /// <summary>True when the local hour falls in [mula, tamat); the window may wrap past midnight. mula == tamat means no surcharge.</summary>

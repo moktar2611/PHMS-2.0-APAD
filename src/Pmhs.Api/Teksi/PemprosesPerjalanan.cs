@@ -47,6 +47,21 @@ public static class KunciParameterTek
     public const string SurcajMalamMulaJam = "tek.surcaj_malam_mula_jam";
     public const string SurcajMalamTamatJam = "tek.surcaj_malam_tamat_jam";
     public const string HariAmaranEvp = "eh.hari_amaran_evp";
+    public const string BundarTambangSen = "tek.bundar_tambang_sen";
+    public const string TahapTambang = "tek.tahap_tambang_berlebihan";
+    public const string TahapJarak = "tek.tahap_jarak_tidak_sepadan";
+    public const string TahapPemandu = "tek.tahap_pemandu_tidak_sah";
+    public const string TahapEvp = "eh.tahap_evp_tidak_sah";
+    public const string PemanduWajibEh = "eh.pemandu_wajib_dikenali";
+    public const string HariMaksLewat = "tek.hari_maks_lewat";
+    public const string JamMaksPerjalanan = "tek.jam_maks_perjalanan";
+    public const string HariMaksLaporan = "tek.hari_maks_laporan";
+    public const string HariMaksEksportLaluan = "eh.hari_maks_eksport_laluan";
+    public const string MaksSemakanAgensi = "eh.maks_semakan_agensi";
+    public const string KenderaanKongsi = "eh.kenderaan_syarikat_lain";
+
+    /// <summary>Alert level parameters store 1..4 (choice list); 0 or unknown falls back to the default.</summary>
+    public static string Tahap(int nilai, string lalai) => nilai switch { 1 => "RENDAH", 2 => "SEDERHANA", 3 => "TINGGI", 4 => "KRITIKAL", _ => lalai };
 }
 
 /// <summary>
@@ -70,24 +85,28 @@ public static class PemprosesPerjalanan
         Laluan = p.Laluan?.OrderBy(t => t.Masa).ToList(),
     };
 
-    /// <summary>Active payment methods from the admin-editable code list kaedah_bayaran (default list if it is empty).</summary>
-    public static async Task<IReadOnlySet<string>> KaedahBayaranAsync(NpgsqlDataSource db, CancellationToken ct)
+    /// <summary>
+    /// What intake validation needs from the settings: active payment methods (code list kaedah_bayaran, default list
+    /// if it is empty) and the tek.* limits.
+    /// </summary>
+    public static async Task<(IReadOnlySet<string> Kaedah, TetapanSemakan Tetapan)> SemakanMasukAsync(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var kod = (await conn.QueryAsync<string>(new CommandDefinition(
             "SELECT kod FROM tadbir.senarai_kod WHERE kategori = 'kaedah_bayaran' AND aktif", cancellationToken: ct))).ToHashSet(StringComparer.Ordinal);
-        return kod.Count > 0 ? kod : KaedahSah;
+        return (kod.Count > 0 ? kod : KaedahSah, await TetapanAsync(conn, null, ct));
     }
 
-    public static IReadOnlyList<string> Sahkan(PerjalananMasuk p, DateTimeOffset kini, IReadOnlySet<string>? kaedahSah = null)
+    public static IReadOnlyList<string> Sahkan(PerjalananMasuk p, DateTimeOffset kini, IReadOnlySet<string>? kaedahSah = null, TetapanSemakan? tetapan = null)
     {
+        var ts = tetapan ?? new TetapanSemakan();
         var r = new List<string>();
         if (p.Rujukan.Length is < 1 or > 100) r.Add("Rujukan wajib (1 hingga 100 aksara).");
         if (p.NoPendaftaran.Length is < 2 or > 15) r.Add("NoPendaftaran tidak sah.");
         if (p.Tamat < p.Mula) r.Add("Tamat mesti selepas Mula.");
-        if (p.Tamat - p.Mula > TimeSpan.FromHours(24)) r.Add("Perjalanan tidak boleh melebihi 24 jam.");
+        if (p.Tamat - p.Mula > TimeSpan.FromHours(ts.JamMaksPerjalanan)) r.Add($"Perjalanan tidak boleh melebihi {ts.JamMaksPerjalanan} jam.");
         if (p.Tamat > kini.AddMinutes(5)) r.Add("Tamat tidak boleh lebih 5 minit ke hadapan.");
-        if (p.Mula < kini.AddDays(-30)) r.Add("Mula lebih lama daripada 30 hari.");
+        if (p.Mula < kini.AddDays(-ts.HariMaksLewat)) r.Add($"Mula lebih lama daripada {ts.HariMaksLewat} hari.");
         if (p.LatMula is < -90 or > 90 || p.LatTamat is < -90 or > 90) r.Add("Latitud mesti antara -90 dan 90.");
         if (p.LonMula is < -180 or > 180 || p.LonTamat is < -180 or > 180) r.Add("Longitud mesti antara -180 dan 180.");
         if (p.JarakKm is < 0 or > 2000) r.Add("JarakKm mesti antara 0 dan 2000.");
@@ -111,7 +130,15 @@ public static class PemprosesPerjalanan
             p.GetValueOrDefault(KunciParameterTek.ToleransiJarakPeratus, d.ToleransiJarakPeratus),
             p.GetValueOrDefault(KunciParameterTek.ToleransiJarakMinimumM, d.ToleransiJarakMinimumM),
             p.GetValueOrDefault(KunciParameterTek.SurcajMalamMulaJam, d.MalamMulaJam),
-            p.GetValueOrDefault(KunciParameterTek.SurcajMalamTamatJam, d.MalamTamatJam));
+            p.GetValueOrDefault(KunciParameterTek.SurcajMalamTamatJam, d.MalamTamatJam),
+            Math.Max(1, p.GetValueOrDefault(KunciParameterTek.BundarTambangSen, d.BundarSen)),
+            KunciParameterTek.Tahap(p.GetValueOrDefault(KunciParameterTek.TahapTambang), d.TahapTambang),
+            KunciParameterTek.Tahap(p.GetValueOrDefault(KunciParameterTek.TahapJarak), d.TahapJarak),
+            KunciParameterTek.Tahap(p.GetValueOrDefault(KunciParameterTek.TahapPemandu), d.TahapPemandu),
+            KunciParameterTek.Tahap(p.GetValueOrDefault(KunciParameterTek.TahapEvp), d.TahapEvp),
+            p.GetValueOrDefault(KunciParameterTek.PemanduWajibEh, 1) == 1,
+            p.GetValueOrDefault(KunciParameterTek.HariMaksLewat, d.HariMaksLewat),
+            p.GetValueOrDefault(KunciParameterTek.JamMaksPerjalanan, d.JamMaksPerjalanan));
     }
 
     private sealed record InfoKenderaan(string Syarikat, string? Kategori, string ModKod);
@@ -205,7 +232,7 @@ public static class PemprosesPerjalanan
                 FROM teksi.tarif WHERE kategori_permit = @kat AND (negeri_kod IS NULL OR negeri_kod = @negeri) AND sah_dari <= @tarikh
                 ORDER BY negeri_kod NULLS LAST LIMIT 1
                 """, new { kat, negeri = kawasan.NegeriMula, tarikh }, tx, cancellationToken: ct));
-            if (tarif is not null) jangkaan = KalkulatorTambang.Kira(tarif, p.JarakKm, p.MasaMenungguSaat ?? 0, p.Mula, t.MalamMulaJam, t.MalamTamatJam);
+            if (tarif is not null) jangkaan = KalkulatorTambang.Kira(tarif, p.JarakKm, p.MasaMenungguSaat ?? 0, p.Mula, t.MalamMulaJam, t.MalamTamatJam, t.BundarSen);
         }
 
         // PSV: a known driver needs a valid PSV on the trip date. An e-hailing trip must also name a driver PMHS knows.
@@ -213,7 +240,7 @@ public static class PemprosesPerjalanan
             SELECT EXISTS (SELECT 1 FROM pemandu.lesen WHERE pemandu_id = @pid AND jenis = 'PSV' AND status = 'SAH'
                            AND (tarikh_luput IS NULL OR tarikh_luput >= @tarikh))
             """, new { pid, tarikh }, tx, cancellationToken: ct));
-        var pemanduTidakSah = (pemandu is not null && !psvSah) || (modul == "EH" && pemandu is null);
+        var pemanduTidakSah = (pemandu is not null && !psvSah) || (modul == "EH" && pemandu is null && t.PemanduWajibEh);
         var evpTidakSah = modul == "EH" && !await conn.ExecuteScalarAsync<bool>(new CommandDefinition("""
             SELECT EXISTS (SELECT 1 FROM ehailing.evp WHERE no_pendaftaran = @No AND status = 'SAH' AND tarikh_luput >= @tarikh)
             """, new { No = p.NoPendaftaran, tarikh }, tx, cancellationToken: ct));
@@ -283,26 +310,26 @@ public static class PemprosesPerjalanan
         var nama = modul == "EH" ? "e-hailing" : "teksi";
         if (tambangLebih)
         {
-            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.TambangBerlebihan, "SEDERHANA",
+            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.TambangBerlebihan, t.TahapTambang,
                 $"Tambang RM{p.TambangSen / 100m:0.00} melebihi tarif RM{jangkaan / 100m:0.00} bagi {p.JarakKm:0.0} km ({p.Rujukan})",
                 p.TambangSen, jangkaan, harian: false, ct);
         }
         if (jarakSalah)
         {
-            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.JarakTidakSepadan, "RENDAH",
+            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.JarakTidakSepadan, t.TahapJarak,
                 $"Jarak dilaporkan {p.JarakKm:0.0} km tetapi jejak GPS {row.JarakGps:0.0} km ({nama}, {p.Rujukan})",
                 (float)p.JarakKm, (float?)row.JarakGps, harian: false, ct);
         }
         if (pemanduTidakSah)
         {
-            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.PemanduTidakSah, "TINGGI",
+            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.PemanduTidakSah, t.TahapPemandu,
                 pemandu is null ? $"Perjalanan {nama} oleh pemandu yang tiada dalam Pangkalan Data Pemandu ({p.Rujukan})"
                                 : $"Perjalanan {nama} oleh pemandu tanpa lesen PSV yang sah ({p.Rujukan})",
                 null, null, harian: true, ct);
         }
         if (evpTidakSah)
         {
-            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.EvpTidakSah, "TINGGI",
+            amaran += await AmaranAsync(conn, tx, p, k.Syarikat, row.Id, JenisAmaranTeksi.EvpTidakSah, t.TahapEvp,
                 $"Perjalanan e-hailing tanpa eVP yang sah ({p.Rujukan})", null, null, harian: true, ct);
         }
         return (true, amaran);

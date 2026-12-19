@@ -251,3 +251,29 @@ INSERT INTO tadbir.senarai_kod (kategori, kod, nama, susunan) VALUES
     ('kaedah_bayaran',        'KUPON',              'Kupon',                    40),
     ('kaedah_bayaran',        'LAIN',               'Lain-lain',                50)
 ON CONFLICT (kategori, kod) DO NOTHING;
+
+-- ---------- More guessed rules as settings (Moktar 19/12/2026: "make all guess dynamic") ----------
+INSERT INTO tadbir.parameter (kunci, nilai, minimum, maksimum, unit, keterangan, pilihan) VALUES
+    ('tek.bundar_tambang_sen',       1, 1, 100, 'sen',
+     'Jumlah tambang meter dibundarkan ke atas kepada gandaan nilai ini (1 = ke sen terdekat, 10 = ke 10 sen).', NULL),
+    ('tek.tahap_tambang_berlebihan', 2, 1, 4, '', 'Tahap amaran apabila tambang melebihi tarif.',
+     '{"1": "Rendah", "2": "Sederhana", "3": "Tinggi", "4": "Kritikal"}'),
+    ('tek.tahap_jarak_tidak_sepadan', 1, 1, 4, '', 'Tahap amaran apabila jarak dilaporkan tidak sepadan dengan jejak GPS.',
+     '{"1": "Rendah", "2": "Sederhana", "3": "Tinggi", "4": "Kritikal"}'),
+    ('tek.tahap_pemandu_tidak_sah',  3, 1, 4, '', 'Tahap amaran perjalanan oleh pemandu tanpa PSV sah (teksi dan e-hailing).',
+     '{"1": "Rendah", "2": "Sederhana", "3": "Tinggi", "4": "Kritikal"}'),
+    ('eh.tahap_evp_tidak_sah',       3, 1, 4, '', 'Tahap amaran perjalanan e-hailing tanpa eVP sah.',
+     '{"1": "Rendah", "2": "Sederhana", "3": "Tinggi", "4": "Kritikal"}'),
+    ('eh.pemandu_wajib_dikenali',    1, 0, 1, '',
+     'Perjalanan e-hailing oleh pemandu yang tiada dalam Pangkalan Data Pemandu dibenderakan sebagai pemandu tidak sah.',
+     '{"0": "Tidak", "1": "Ya"}'),
+    ('eh.kenderaan_syarikat_lain',   1, 0, 1, '',
+     'Platform boleh mendaftarkan kenderaan yang sudah berdaftar di bawah syarikat lain (cth. teksi yang turut mengambil tempahan e-hailing).',
+     '{"0": "Tidak", "1": "Ya"}'),
+    ('eh.maks_semakan_agensi',      50, 0, 500, 'pemandu',
+     'Bilangan pemandu baharu sekelompok yang disemak terus dengan agensi (PSV, saman, saringan); selebihnya disemak apabila dibuka.', NULL),
+    ('tek.hari_maks_lewat',         30, 1, 90, 'hari', 'Perjalanan yang lebih lama daripada nilai ini ditolak semasa diterima.', NULL),
+    ('tek.jam_maks_perjalanan',     24, 1, 72, 'jam', 'Tempoh maksimum satu perjalanan teksi atau e-hailing.', NULL),
+    ('tek.hari_maks_laporan',       31, 1, 366, 'hari', 'Julat tarikh maksimum senarai perjalanan dan laporan negeri/daerah.', NULL),
+    ('eh.hari_maks_eksport_laluan',  7, 1, 31, 'hari', 'Julat tarikh maksimum eksport laluan e-hailing (GeoJSON).', NULL)
+ON CONFLICT (kunci) DO NOTHING;

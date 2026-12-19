@@ -5,6 +5,7 @@ using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Pmhs.Api.Auth;
+using Pmhs.Api.Bas;
 using Pmhs.Api.Ehailing;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pemandu;
@@ -29,6 +30,7 @@ public sealed class KalkulatorTambangTests
         Assert.Equal(1200, KalkulatorTambang.Kira(Bajet, 5m, 0, Siang.AddHours(-9)));         // 01:00: +50%
         Assert.Equal(800, KalkulatorTambang.Kira(Bajet, 5m, 0, Siang.AddHours(-9), 0, 0));    // surcharge switched off
         Assert.Equal(503, KalkulatorTambang.Kira(Bajet, 2.62m, 0, Siang));                    // distance rounded up to the sen
+        Assert.Equal(510, KalkulatorTambang.Kira(Bajet, 2.62m, 0, Siang, 0, 6, 10));          // total rounded up to 10 sen
     }
 
     [Theory]
@@ -408,5 +410,29 @@ public sealed class TeksiEhailingTests(ApiFactory factory) : IClassFixture<ApiFa
         var kat = (await Bppp().GetFromJsonAsync<List<KategoriTeksi>>("/api/teksi/kategori"))!;
         Assert.Contains(kat, k => k.Kod == "KS" && k.ModKod == "KERETA_SEWA");
         Assert.DoesNotContain(kat, k => k.Kod == "EH");
+    }
+
+    [Fact]
+    public async Task Had_julat_laporan_dan_tahap_amaran_ikut_parameter()
+    {
+        var hari = PenilaiOperasi.TarikhTempatan(DateTimeOffset.UtcNow);
+        await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/parameter/{KunciParameterTek.HariMaksLaporan}", new ParameterMasuk(5)));
+        try
+        {
+            var r = await Bppp().GetAsync($"/api/teksi/perjalanan?dari={hari.AddDays(-9):yyyy-MM-dd}&hingga={hari:yyyy-MM-dd}");
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Contains("maksimum 5 hari", await r.Content.ReadAsStringAsync());
+            await Ok(await Bppp().GetAsync($"/api/teksi/perjalanan?dari={hari.AddDays(-4):yyyy-MM-dd}&hingga={hari:yyyy-MM-dd}"));
+        }
+        finally
+        {
+            await Ok(await Admin().PutAsJsonAsync($"/api/pentadbiran/parameter/{KunciParameterTek.HariMaksLaporan}", new ParameterMasuk(31)));
+        }
+
+        Assert.Equal("KRITIKAL", KunciParameterTek.Tahap(4, "RENDAH"));
+        Assert.Equal("RENDAH", KunciParameterTek.Tahap(0, "RENDAH"));
+        await using var conn = await factory.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+        var t = await PemprosesPerjalanan.TetapanAsync(conn, null, default);
+        Assert.Equal(("SEDERHANA", "RENDAH", "TINGGI", "TINGGI", 1, true), (t.TahapTambang, t.TahapJarak, t.TahapPemandu, t.TahapEvp, t.BundarSen, t.PemanduWajibEh));
     }
 }

@@ -354,6 +354,13 @@ How it works:
   `/teksi/tarif`; taxi, hire-car and e-hailing permit categories are master data (groups TEKSI and EHAILING at
   `/pentadbiran/kategori-permit`); the code lists `kaedah_bayaran` (codes can be added, and trip intake accepts any active
   code), `status_evp`, `status_pendaftaran_eh` and the four new alert labels are edited in Senarai kod.
+  Further guessed rules are parameters too: alert level of each new alert type (`tek.tahap_*`, `eh.tahap_evp_tidak_sah`),
+  fare rounding unit (`tek.bundar_tambang_sen`), whether an e-hailing trip by an unknown driver is flagged
+  (`eh.pemandu_wajib_dikenali`), whether a platform may register a vehicle owned by another company
+  (`eh.kenderaan_syarikat_lain`), agency checks per upload (`eh.maks_semakan_agensi`), oldest/longest trip accepted
+  (`tek.hari_maks_lewat`, `tek.jam_maks_perjalanan`) and report/export date ranges (`tek.hari_maks_laporan`,
+  `eh.hari_maks_eksport_laluan`). A category with no tariff row (e.g. hire cars) simply gets no fare check; add a
+  tariff at `/teksi/tarif` to switch it on.
 - **Areas**: the report counts trips by start location and GPS fixes inside each boundary. The bundled boundaries are
   DEMO boxes only; import official ones as a GeoJSON FeatureCollection (properties `kod`, `jenis`, `nama`, `negeri`).
 
