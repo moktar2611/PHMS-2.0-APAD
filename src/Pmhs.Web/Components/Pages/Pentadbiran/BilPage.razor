@@ -1,0 +1,116 @@
+@page "/pentadbiran/bil"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Bil carian pemandu · PMHS 2.0</PageTitle>
+
+<h1>Bil carian pemandu</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>Jana bil bulanan</h2>
+    <EditForm Model="Jana" FormName="jana" OnSubmit="JanaAsync" Enhance="false" class="borang sebaris">
+        <label>Bulan <InputText type="month" @bind-Value="Jana.Bulan" required /></label>
+        <div class="tindakan"><button type="submit">Jana dan hantar ke iSPKP</button></div>
+    </EditForm>
+    <p class="bantuan">Satu bil bagi setiap syarikat untuk carian bercaj yang belum dibilkan dalam bulan yang telah tamat. Bil dihantar ke iSPKP/iGFMAS
+        (kini STUB). Menjana semula bulan yang sama hanya menghantar semula bil yang belum berjaya dihantar.</p>
+    @if (data is { BelumDibil.Count: > 0 })
+    {
+        <table>
+            <thead><tr><th>Syarikat</th><th>Bulan</th><th>Carian belum dibil</th><th>Jumlah</th></tr></thead>
+            <tbody>
+                @foreach (var b in data.BelumDibil)
+                {
+                    <tr><td>@b.SyarikatId</td><td>@b.Bulan</td><td>@b.Bilangan</td><td>@Label.Ringgit(b.JumlahSen)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<section class="panel">
+    <h2>Bil</h2>
+    @if (data is null || data.Bil.Count == 0)
+    {
+        <p>Belum ada bil.</p>
+    }
+    else
+    {
+        <table data-testid="senarai-bil">
+            <thead><tr><th>No. bil</th><th>Syarikat</th><th>Carian</th><th>Jumlah</th><th>Status</th><th>Rujukan iSPKP</th><th>Bayaran</th></tr></thead>
+            <tbody>
+                @foreach (var b in data.Bil)
+                {
+                    <tr>
+                        <td>@b.NoBil</td><td>@(b.NamaSyarikat ?? b.SyarikatId)</td><td>@b.BilanganCarian</td><td>@Label.Ringgit(b.JumlahSen)</td>
+                        <td>@Label.StatusBil(b.Status)</td><td>@(b.RujukanGerbang ?? "Belum dihantar")</td>
+                        <td>
+                            @if (b.Status == "BELUM_DIBAYAR")
+                            {
+                                <form method="post" @formname="@($"bayar-{b.Id}")" @onsubmit="() => BayarAsync(b.Id)" data-enhance="false" class="tindakan">
+                                    <AntiforgeryToken />
+                                    <input name="rujukan" placeholder="No. resit" required class="pendek" />
+                                    <button type="submit" class="kecil">Tanda dibayar</button>
+                                </form>
+                                <form method="post" @formname="@($"batal-{b.Id}")" @onsubmit="() => BatalAsync(b.Id)" data-enhance="false">
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="kecil" onclick="return confirm('Batalkan bil ini?')">Batal</button>
+                                </form>
+                            }
+                            else
+                            {
+                                @(b.RujukanBayaran ?? "-") <span class="kecil">@Label.Masa(b.DibayarPada)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromForm(FormName = "jana", Name = "Jana")] public BorangJana? JanaMasuk { get; set; }
+    [SupplyParameterFromForm(Name = "rujukan")] public string? Rujukan { get; set; }
+
+    private BorangJana Jana = new();
+    private SenaraiBil? data;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (JanaMasuk is not null) Jana = JanaMasuk;
+        else Jana.Bulan = DateTime.UtcNow.AddHours(8).AddMonths(-1).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        data = await Api.SenaraiBilAsync(null);
+    }
+
+    private void Selesai(string m) => Nav.NavigateTo($"/pentadbiran/bil?mesej={Uri.EscapeDataString(m)}");
+
+    private async Task JanaAsync()
+    {
+        var h = await Api.JanaBilAsync(Jana.Bulan ?? "");
+        if (!h.Berjaya || h.Nilai is null) { ralat = h.Ralat; return; }
+        Selesai($"{h.Nilai.BilDijana} bil baharu dijana." + (h.Nilai.GerbangGagal.Count > 0 ? $" Gagal dihantar ke iSPKP: {string.Join(", ", h.Nilai.GerbangGagal)}." : ""));
+    }
+
+    private async Task BayarAsync(long id)
+    {
+        var h = await Api.TandaBilDibayarAsync(id, Rujukan ?? "");
+        if (h.Berjaya) Selesai("Bil ditanda dibayar."); else ralat = h.Ralat;
+    }
+
+    private async Task BatalAsync(long id)
+    {
+        var h = await Api.BatalBilAsync(id);
+        if (h.Berjaya) Selesai("Bil dibatalkan. Carian berkenaan boleh dibilkan semula."); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangJana
+    {
+        public string? Bulan { get; set; }
+    }
+}

@@ -1,0 +1,42 @@
+@page "/awam"
+@inject PmhsApiClient Api
+
+<PageTitle>Portal Awam · PMHS 2.0</PageTitle>
+
+<div class="awam">
+    <h1>Portal Awam PMHS 2.0</h1>
+    <p>Semak pemandu kenderaan perdagangan dan salurkan aduan mutu perkhidmatan kepada APAD.</p>
+
+    <nav class="awam-nav tiada-cetak" aria-label="Menu awam">
+        <a class="butang" href="/awam/aduan">Buat aduan</a>
+        <a class="butang" href="/awam/aduan/status">Semak status aduan</a>
+    </nav>
+
+    <section class="panel">
+        <h2>Semak pemandu</h2>
+        <p>Imbas kod QR pada kad pemandu di dalam kenderaan menggunakan kamera telefon anda. Kod QR membawa anda terus ke maklumat asas
+            pemandu: status lesen PSV, syarikat pengendali, rekod prestasi dan penilaian syarikat.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Pengumuman</h2>
+        @if (pengumuman.Count == 0)
+        {
+            <p>Tiada pengumuman terkini.</p>
+        }
+        @foreach (var p in pengumuman)
+        {
+            <article>
+                <h3>@p.Tajuk</h3>
+                <p class="kecil">@Label.Masa(p.Mula)</p>
+                <p style="white-space: pre-line">@p.Isi</p>
+            </article>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<Pengumuman> pengumuman = [];
+
+    protected override async Task OnInitializedAsync() => pengumuman = await Api.PengumumanAwamAsync();
+}

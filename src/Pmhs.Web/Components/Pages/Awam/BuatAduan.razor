@@ -1,0 +1,103 @@
+@page "/awam/aduan"
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Buat aduan · PMHS 2.0</PageTitle>
+
+<div class="awam">
+    <h1>Aduan mutu perkhidmatan</h1>
+    <SenaraiRalat Ralat="ralat" />
+
+    @if (Rujukan is not null)
+    {
+        <section class="panel notis penting" data-testid="aduan-diterima">
+            <h2>Aduan diterima</h2>
+            <p>No. rujukan anda: <code>@Rujukan</code></p>
+            <p>Simpan nombor ini untuk menyemak status aduan. Nombor ini tidak akan dipaparkan semula.</p>
+            <a href="/awam/aduan/status?rujukan=@Rujukan">Semak status</a>
+        </section>
+    }
+    else
+    {
+        <section class="panel">
+            @if (pemandu is not null)
+            {
+                <p>Aduan tentang pemandu <strong>@pemandu.Nama</strong>@(pemandu.NamaSyarikat is null ? "" : $" ({pemandu.NamaSyarikat})").</p>
+            }
+            <EditForm Model="Borang" FormName="aduan" OnSubmit="HantarAsync" Enhance="false" class="borang">
+                <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
+                @if (pemandu is null)
+                {
+                    <label>No. pendaftaran kenderaan <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" /></label>
+                }
+                else
+                {
+                    <label>No. pendaftaran kenderaan (pilihan) <InputText @bind-Value="Borang.NoPendaftaran" /></label>
+                }
+                <label>
+                    Kategori
+                    <InputSelect @bind-Value="Borang.Kategori" required>
+                        <option value="">-- Pilih --</option>
+                        @foreach (var k in Label.KategoriAduan)
+                        {
+                            <option value="@k.Kod">@k.Nama</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label>Keterangan <InputTextArea class="teks" @bind-Value="Borang.Keterangan" required minlength="10" maxlength="2000" /></label>
+                <label>Masa kejadian (pilihan) <InputText type="datetime-local" @bind-Value="Borang.Masa" /></label>
+                <label>Lokasi kejadian (pilihan) <InputText @bind-Value="Borang.Lokasi" maxlength="300" /></label>
+                <fieldset>
+                    <legend>Maklumat anda (pilihan, untuk APAD menghubungi anda)</legend>
+                    <label>Nama <InputText @bind-Value="Borang.Nama" maxlength="150" /></label>
+                    <label>No. telefon <InputText type="tel" @bind-Value="Borang.Telefon" /></label>
+                    <label>E-mel <InputText type="email" @bind-Value="Borang.Emel" /></label>
+                </fieldset>
+                <p class="bantuan">Maklumat peribadi anda hanya dilihat oleh pegawai APAD dan tidak dikongsi dengan syarikat pengendali (Akta Perlindungan Data Peribadi 2010).</p>
+                <div class="tindakan"><button type="submit">Hantar aduan</button></div>
+            </EditForm>
+        </section>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "kod")] public string? KodQuery { get; set; }
+    [SupplyParameterFromQuery] public string? Rujukan { get; set; }
+    [SupplyParameterFromForm(FormName = "aduan", Name = "Borang")] public BorangAduan? BorangMasuk { get; set; }
+
+    private BorangAduan Borang = new();
+    private PemanduAwam? pemandu;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        else Borang.Kod = KodQuery;
+        if (!string.IsNullOrWhiteSpace(Borang.Kod)) pemandu = await Api.SemakPemanduAwamAsync(Borang.Kod);
+    }
+
+    private async Task HantarAsync()
+    {
+        var h = await Api.HantarAduanAsync(new AduanAwamMasuk(Borang.Kod, Borang.NoPendaftaran, Borang.Kategori ?? "", Borang.Keterangan ?? "",
+            Label.BacaMasaMyt(Borang.Masa), Borang.Lokasi, Borang.Nama, Borang.Telefon, Borang.Emel));
+        if (h.Berjaya && h.Nilai is { } d)
+        {
+            Nav.NavigateTo($"/awam/aduan?rujukan={Uri.EscapeDataString(d.NoRujukan)}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangAduan
+    {
+        public string? Kod { get; set; }
+        public string? NoPendaftaran { get; set; }
+        public string? Kategori { get; set; }
+        public string? Keterangan { get; set; }
+        public string? Masa { get; set; }
+        public string? Lokasi { get; set; }
+        public string? Nama { get; set; }
+        public string? Telefon { get; set; }
+        public string? Emel { get; set; }
+    }
+}

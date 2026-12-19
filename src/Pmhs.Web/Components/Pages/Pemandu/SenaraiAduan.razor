@@ -1,0 +1,60 @@
+@page "/aduan"
+@attribute [Authorize(Roles = Label.UrusAduan)]
+@inject PmhsApiClient Api
+
+<PageTitle>Aduan awam · PMHS 2.0</PageTitle>
+
+<h1>Aduan awam</h1>
+
+<form method="get" class="penapis">
+    <label>No. rujukan, kenderaan atau pemandu <input name="carian" value="@Carian" /></label>
+    <label>
+        Status
+        <select name="status">
+            <option value="">Semua</option>
+            @foreach (var s in new[] { "BARU", "DALAM_SIASATAN", "SELESAI", "DITOLAK" })
+            {
+                <option value="@s" selected="@(Status == s)">@Label.StatusAduan(s)</option>
+            }
+        </select>
+    </label>
+    <button type="submit">Tapis</button>
+</form>
+
+<section class="panel">
+    @if (halaman is null || halaman.Aduan.Count == 0)
+    {
+        <p>Tiada aduan.</p>
+    }
+    else
+    {
+        <table data-testid="senarai-aduan">
+            <thead><tr><th>No. rujukan</th><th>Diterima</th><th>Kategori</th><th>Pemandu</th><th>Syarikat</th><th>Kenderaan</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var a in halaman.Aduan)
+                {
+                    <tr>
+                        <td><a href="/aduan/@a.Id">@a.NoRujukan</a></td><td>@Label.Masa(a.DiciptaPada)</td><td>@Label.Kategori(a.Kategori)</td>
+                        <td>@(a.NamaPemandu ?? "-")</td><td>@(a.SyarikatId ?? "-")</td><td>@(a.NoPendaftaran ?? "-")</td>
+                        <td><span class="status">@Label.StatusAduan(a.Status)</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="halaman">
+            @if (halaman.Halaman > 1) { <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a> }
+            @if (halaman.AdaSeterusnya) { <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a> }
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+    [SupplyParameterFromQuery(Name = "halaman")] public int? NoHalaman { get; set; }
+    private HalamanAduan? halaman;
+
+    protected override async Task OnInitializedAsync() => halaman = await Api.SenaraiAduanAsync(Status, Carian, NoHalaman ?? 1);
+
+    private string Pautan(int h) => "/aduan" + PmhsApiClient.Pertanyaan(("carian", Carian), ("status", Status), ("halaman", h.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+}

@@ -1,0 +1,42 @@
+@page "/pengendali/bil"
+@attribute [Authorize(Roles = Label.PengendaliSyarikat)]
+@inject PmhsApiClient Api
+
+<PageTitle>Bil carian · PMHS 2.0</PageTitle>
+
+<h1>Bil carian pemandu</h1>
+
+@if (data is not null)
+{
+    <section class="panel">
+        <h2>Belum dibilkan</h2>
+        <p>@data.BelumDibil.Bilangan carian bercaj berjumlah <strong>@Label.Ringgit(data.BelumDibil.JumlahSen)</strong> akan dimasukkan ke dalam bil bulan berkenaan.</p>
+        <p class="bantuan">Bil dijana oleh APAD selepas setiap bulan tamat dan dihantar melalui iSPKP/iGFMAS. <a href="/pengendali/carian">Lihat sejarah carian</a></p>
+    </section>
+    <section class="panel">
+        <h2>Bil</h2>
+        @if (data.Bil.Count == 0)
+        {
+            <p>Belum ada bil.</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>No. bil</th><th>Bulan</th><th>Carian</th><th>Jumlah</th><th>Status</th><th>Rujukan iSPKP</th><th>Resit</th></tr></thead>
+                <tbody>
+                    @foreach (var b in data.Bil)
+                    {
+                        <tr><td>@b.NoBil</td><td>@b.Bulan.ToString("MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</td><td>@b.BilanganCarian</td>
+                            <td>@Label.Ringgit(b.JumlahSen)</td><td>@Label.StatusBil(b.Status)</td><td>@(b.RujukanGerbang ?? "-")</td><td>@(b.RujukanBayaran ?? "-")</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private BilSaya? data;
+
+    protected override async Task OnInitializedAsync() => data = await Api.BilSayaAsync();
+}

@@ -100,7 +100,7 @@ public sealed record Hasil<T>(T? Nilai, IReadOnlyList<string> Ralat)
 }
 
 /// <summary>Typed client for Pmhs.Api. Requests carry the signed-in user's Keycloak access token.</summary>
-public sealed class PmhsApiClient(HttpClient http)
+public sealed partial class PmhsApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
 
@@ -299,6 +299,9 @@ public sealed class AccessTokenHandler(IHttpContextAccessor accessor) : Delegati
         var context = accessor.HttpContext;
         if (context is not null)
         {
+            // Visitor IP for the API's per-IP limit on public endpoints (trusted only with Awam:PercayaPengepalaIpPortal).
+            request.Headers.TryAddWithoutValidation("X-Pmhs-Ip-Awam", context.Connection.RemoteIpAddress?.ToString());
+
             var token = await context.GetTokenAsync("access_token");
             if (!string.IsNullOrEmpty(token))
             {

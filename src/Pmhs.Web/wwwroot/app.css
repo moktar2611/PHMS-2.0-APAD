@@ -137,3 +137,20 @@ button.kecil { padding: .2rem .6rem; font-size: .8rem; color: #fff; }
 .kotak-zon.permit { border-color: var(--hijau); background: #2e7d321f; }
 .kawalan-lukis { margin: .6rem 0 1rem; }
 textarea { font: .85rem ui-monospace, monospace; padding: .35rem .5rem; border: 1px solid #8c959f; border-radius: 4px; }
+
+/* ---- Pangkalan Data Pemandu (SF-PDP) ---- */
+.status.baik { background: #e8f5e9; color: var(--hijau); }
+.status.amaran { background: #fff8e1; color: #8a6d00; }
+.status.buruk { background: #fdecea; color: var(--merah); }
+.dua-lajur { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+.skor { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+.kad-pemandu { display: grid; grid-template-columns: auto 1fr; gap: 1rem 1.5rem; align-items: center; }
+.kad-pemandu img { width: 11rem; height: 11rem; border: 1px solid var(--garis); border-radius: 6px; background: #fff; }
+.awam { max-width: 46rem; margin: 0 auto; }
+.awam .panel { padding: 1.25rem 1.5rem; }
+.awam-nav { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.bintang { display: flex; gap: .75rem; flex-wrap: wrap; }
+.bintang label { flex-direction: row !important; align-items: center; gap: .3rem; font-weight: 400 !important; }
+.amaran-teks { color: var(--merah); font-weight: 600; }
+textarea.teks { font: inherit; min-height: 6rem; width: 100%; box-sizing: border-box; }
+@media print { .bar, .side, .tindakan, .tiada-cetak { display: none !important; } main { padding: 0; } .panel { border: none; } }

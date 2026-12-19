@@ -1,0 +1,48 @@
+@page "/awam/aduan/status"
+@inject PmhsApiClient Api
+
+<PageTitle>Status aduan · PMHS 2.0</PageTitle>
+
+<div class="awam">
+    <h1>Semak status aduan</h1>
+    <section class="panel">
+        <form method="get" class="penapis">
+            <label>No. rujukan <input name="rujukan" value="@Rujukan" required placeholder="cth. ADU-261219-7K3QX2" /></label>
+            <button type="submit">Semak</button>
+        </form>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Rujukan))
+    {
+        <section class="panel" data-testid="status-aduan">
+            @if (status is null)
+            {
+                <p>Tiada aduan dengan no. rujukan ini.</p>
+            }
+            else
+            {
+                <dl>
+                    <dt>No. rujukan</dt><dd>@status.NoRujukan</dd>
+                    <dt>Kategori</dt><dd>@Label.Kategori(status.Kategori)</dd>
+                    <dt>Status</dt><dd><span class="status">@Label.StatusAduan(status.Status)</span></dd>
+                    <dt>Diterima</dt><dd>@Label.Masa(status.DiciptaPada)</dd>
+                    <dt>Dikemas kini</dt><dd>@Label.Masa(status.DikemasKiniPada)</dd>
+                    @if (status.CatatanPegawai is not null)
+                    {
+                        <dt>Maklum balas APAD</dt><dd style="white-space: pre-line">@status.CatatanPegawai</dd>
+                    }
+                </dl>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Rujukan { get; set; }
+    private StatusAduanAwam? status;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(Rujukan)) status = await Api.StatusAduanAsync(Rujukan.Trim());
+    }
+}
