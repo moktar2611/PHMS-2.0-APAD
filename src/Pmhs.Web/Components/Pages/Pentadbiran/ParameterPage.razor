@@ -1,0 +1,61 @@
+@page "/pentadbiran/parameter"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Parameter sistem · PMHS 2.0</PageTitle>
+
+<h1>Parameter sistem</h1>
+<p>Nilai berikut berkuat kuasa serta-merta tanpa pelancaran semula. Setiap perubahan direkodkan dalam jejak audit.</p>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<form method="post" @formname="parameter" @onsubmit="SimpanAsync" data-enhance="false">
+    <AntiforgeryToken />
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>Parameter</th><th>Nilai</th><th>Julat</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in senarai)
+                {
+                    <tr>
+                        <td><strong>@p.Keterangan</strong><br /><code class="kecil">@p.Kunci</code></td>
+                        <td><input type="number" name="nilai-@p.Kunci" value="@p.Nilai" min="@p.Minimum" max="@p.Maksimum" class="pendek" /> @p.Unit</td>
+                        <td>@p.Minimum – @p.Maksimum</td>
+                        <td>@Label.Masa(p.DikemasKiniPada)<br /><span class="kecil">@p.DikemasKiniOleh</span></td>
+                        <td><button type="submit" name="kunci" value="@p.Kunci">Simpan</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</form>
+<p class="bantuan">GUESS: nilai permulaan ialah cadangan pasukan pembangunan dan perlu disahkan oleh BPPP.</p>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<Parameter> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.SenaraiParameterAsync();
+
+    private async Task SimpanAsync()
+    {
+        var form = HttpContext!.Request.Form;
+        var kunci = form["kunci"].ToString();
+        if (!int.TryParse(form[$"nilai-{kunci}"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var nilai))
+        {
+            ralat = ["Nilai mesti nombor bulat."];
+            return;
+        }
+        var h = await Api.SimpanParameterAsync(kunci, nilai);
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/parameter?mesej={Uri.EscapeDataString($"Parameter {kunci} disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+}

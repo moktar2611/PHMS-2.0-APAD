@@ -16,6 +16,26 @@
     </AuthorizeView>
 </header>
 
-<main>
-    @Body
-</main>
+<div class="shell">
+    <AuthorizeView>
+        <Authorized>
+            <nav class="side" aria-label="Navigasi utama">
+                <NavLink href="/" Match="NavLinkMatch.All">Papan Pemuka</NavLink>
+                <NavLink href="/amaran">Amaran</NavLink>
+                <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
+                    <span class="side-head">Pentadbiran</span>
+                    <NavLink href="/pentadbiran/pengguna">Pengguna &amp; akses</NavLink>
+                    <NavLink href="/pentadbiran/syarikat">Syarikat pengendali</NavLink>
+                    <NavLink href="/pentadbiran/kenderaan">Kenderaan</NavLink>
+                    <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
+                    <NavLink href="/pentadbiran/audit">Jejak audit</NavLink>
+                    <NavLink href="/pentadbiran/log-masuk">Log masuk</NavLink>
+                    <NavLink href="/pentadbiran/status">Status sistem</NavLink>
+                </AuthorizeView>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
+    <main>
+        @Body
+    </main>
+</div>

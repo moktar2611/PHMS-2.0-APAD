@@ -23,6 +23,8 @@ expect() { # expect <status> <description> <curl args...>
 
 TELEMATIK=$(token pmhs-telematik-ujian pmhs-telematik-dev-secret)
 PEMANTAU=$(token pmhs-pemantau-ujian pmhs-pemantau-dev-secret)
+PENTADBIR=$(token pmhs-pentadbir-ujian pmhs-pentadbir-dev-secret)
+UNIK=$(date +%s)
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 expect 200 "health ready"                         "$API/health/ready"
@@ -37,4 +39,43 @@ expect 200 "officer sees latest positions"        -H "Authorization: Bearer $PEM
 grep -q WXY1234 /tmp/pmhs-smoke-body || { echo "FAIL latest positions missing WXY1234"; exit 1; }
 expect 403 "telematics provider cannot read"      -H "Authorization: Bearer $TELEMATIK" "$API/api/telematik/kedudukan-terkini"
 expect 403 "officer is not an administrator"      -H "Authorization: Bearer $PEMANTAU" "$API/api/pentadbiran/ping"
+
+# ---- Modul Pentadbiran (SF-ADM) against the real Keycloak Admin API ----
+ADMIN=(-H "Authorization: Bearer $PENTADBIR" -H 'Content-Type: application/json')
+expect 200 "admin: system status"                 "${ADMIN[@]}" "$API/api/pentadbiran/status"
+grep -q '"keycloak":true' /tmp/pmhs-smoke-body || { echo "FAIL Keycloak Admin API not reachable by pmhs-api-pentadbiran"; exit 1; }
+expect 201 "admin: register company"              "${ADMIN[@]}" -d "{\"id\":\"ASAP$UNIK\",\"nama\":\"Syarikat Ujian Asap\"}" "$API/api/pentadbiran/syarikat"
+expect 201 "admin: register vehicle (limit 80)"   "${ADMIN[@]}" -d "{\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"modKod\":\"BAS_EKSPRES\",\"hadLajuKmj\":80}" "$API/api/pentadbiran/kenderaan"
+expect 201 "admin: create company user in Keycloak" "${ADMIN[@]}" \
+  -d "{\"namaPengguna\":\"asap$UNIK\",\"namaPertama\":\"Ujian\",\"namaAkhir\":\"Asap\",\"emel\":\"asap$UNIK@pmhs.invalid\",\"syarikatId\":\"ASAP$UNIK\",\"peranan\":[\"pengendali-syarikat\"]}" \
+  "$API/api/pentadbiran/pengguna"
+UID_BARU=$(python3 -c 'import json; print(json.load(open("/tmp/pmhs-smoke-body"))["id"])')
+expect 200 "admin: new user has role and company" "${ADMIN[@]}" "$API/api/pentadbiran/pengguna/$UID_BARU"
+python3 - <<'PY' || { echo "FAIL new user's role or company not stored in Keycloak"; cat /tmp/pmhs-smoke-body; exit 1; }
+import json
+u = json.load(open("/tmp/pmhs-smoke-body"))
+assert u["peranan"] == ["pengendali-syarikat"], u
+assert u["syarikatId"].startswith("ASAP"), u
+assert "CONFIGURE_TOTP" in u["tindakanWajib"] and "UPDATE_PASSWORD" in u["tindakanWajib"], u
+PY
+expect 204 "admin: change roles and disable user" "${ADMIN[@]}" -X PUT \
+  -d "{\"namaPengguna\":\"asap$UNIK\",\"namaPertama\":\"Ujian\",\"namaAkhir\":\"Asap\",\"emel\":\"asap$UNIK@pmhs.invalid\",\"peranan\":[\"pegawai-uppl\"],\"aktif\":false}" \
+  "$API/api/pentadbiran/pengguna/$UID_BARU"
+expect 200 "admin: role change stored"            "${ADMIN[@]}" "$API/api/pentadbiran/pengguna/$UID_BARU"
+grep -q '"peranan":\["pegawai-uppl"\]' /tmp/pmhs-smoke-body && grep -q '"aktif":false' /tmp/pmhs-smoke-body && grep -q '"syarikatId":null' /tmp/pmhs-smoke-body \
+  || { echo "FAIL role change not stored"; cat /tmp/pmhs-smoke-body; exit 1; }
+expect 204 "admin: reset 2FA"                     "${ADMIN[@]}" -X POST "$API/api/pentadbiran/pengguna/$UID_BARU/set-semula-2fa"
+expect 200 "admin: reset password"                "${ADMIN[@]}" -X POST "$API/api/pentadbiran/pengguna/$UID_BARU/set-semula-kata-laluan"
+expect 200 "admin: Keycloak login events"         "${ADMIN[@]}" "$API/api/pentadbiran/log-masuk"
+expect 200 "admin: audit trail"                   "${ADMIN[@]}" "$API/api/pentadbiran/audit?sasaran=asap$UNIK"
+grep -q PENGGUNA_DICIPTA /tmp/pmhs-smoke-body && grep -q 2FA_DISET_SEMULA /tmp/pmhs-smoke-body || { echo "FAIL audit rows missing"; exit 1; }
+expect 403 "officer cannot manage users"          -H "Authorization: Bearer $PEMANTAU" "$API/api/pentadbiran/pengguna"
+
+# ---- Dashboard (SF-DASH) ----
+expect 202 "overspeed fix is accepted"            -H "Authorization: Bearer $TELEMATIK" -H 'Content-Type: application/json' \
+  -d "[{\"masa\":\"$NOW\",\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"latitud\":3.05,\"longitud\":101.6,\"kelajuanKmj\":97}]" \
+  "$API/api/telematik/kedudukan"
+grep -q '"amaran":1' /tmp/pmhs-smoke-body || { echo "FAIL overspeed alert not raised"; cat /tmp/pmhs-smoke-body; exit 1; }
+expect 200 "officer sees dashboard"               -H "Authorization: Bearer $PEMANTAU" "$API/api/papan-pemuka?syarikat=ASAP$UNIK"
+grep -q '"amaranBelumDiakui":1' /tmp/pmhs-smoke-body || { echo "FAIL dashboard alert count"; cat /tmp/pmhs-smoke-body; exit 1; }
 echo "API smoke test passed"

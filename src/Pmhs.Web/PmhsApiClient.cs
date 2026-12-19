@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 
 namespace Pmhs.Web;
@@ -8,14 +10,203 @@ public sealed record ProfilSaya(string? Nama, IReadOnlyList<string> Peranan, str
 public sealed record KedudukanTerkini(
     string NoPendaftaran, string SyarikatId, DateTimeOffset Masa, double Latitud, double Longitud, float? KelajuanKmj);
 
+// ---- Dashboard ----
+public sealed record KenderaanPapan(
+    string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string? ModKod, bool Berdaftar,
+    DateTimeOffset? Masa, double? Latitud, double? Longitud, float? KelajuanKmj, string Status, int AmaranAktif);
+
+public sealed record Ringkasan(
+    int JumlahKenderaan, int Bergerak, int Berhenti, int TiadaIsyarat, int TidakBerdaftar, int AmaranBelumDiakui, int Syarikat, int MinitAktif);
+
+public sealed record Amaran(
+    long Id, DateTimeOffset Masa, string NoPendaftaran, string SyarikatId, string Jenis, string Tahap, string Mesej,
+    double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh);
+
+public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran);
+
+// ---- Pentadbiran ----
+public sealed record Pengguna(
+    string Id, string NamaPengguna, string? NamaPertama, string? NamaAkhir, string? Emel, bool Aktif,
+    string? SyarikatId, IReadOnlyList<string> Peranan, bool Ada2Fa, IReadOnlyList<string> TindakanWajib, DateTimeOffset? DiciptaPada);
+
+public sealed record PenggunaMasuk(string NamaPengguna, string NamaPertama, string NamaAkhir, string Emel, string? SyarikatId, string[] Peranan, bool Aktif);
+
+public sealed record HalamanPengguna(int Halaman, bool AdaSeterusnya, IReadOnlyList<Pengguna> Pengguna);
+
+public sealed record PenggunaDicipta(string Id, string KataLaluanSementara);
+
+public sealed record KataLaluanSementara(string KataLaluan);
+
+public sealed record Syarikat(string Id, string Nama, string? NoLesen, bool Aktif, int BilanganKenderaan, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+
+public sealed record SyarikatMasuk(string Id, string Nama, string? NoLesen, bool Aktif);
+
+public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj);
+
+public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
+    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+
+public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif);
+
+public sealed record Parameter(string Kunci, int Nilai, int Minimum, int Maksimum, string Unit, string Keterangan,
+    DateTimeOffset DikemasKiniPada, string DikemasKiniOleh);
+
+public sealed record RekodAudit(long Id, DateTimeOffset Masa, string Pelaku, string Tindakan, string? Sasaran, string? Butiran, string? AlamatIp);
+
+public sealed record HalamanAudit(int Halaman, bool AdaSeterusnya, IReadOnlyList<RekodAudit> Rekod);
+
+public sealed record PeristiwaLogMasuk(DateTimeOffset Masa, string Jenis, string? IdPengguna, string? NamaPengguna, string? AlamatIp, string? Klien, string? Ralat);
+
+public sealed record HalamanLogMasuk(int Halaman, bool AdaSeterusnya, IReadOnlyList<PeristiwaLogMasuk> Peristiwa);
+
+public sealed record StatusSumber(string Sumber, DateTimeOffset TerakhirDiterima, long RekodSejamLepas, long KenderaanSejamLepas);
+
+public sealed record StatusSistem(DateTimeOffset Masa, bool PangkalanData, bool Keycloak, string? MigrasiTerakhir,
+    string? VersiPostgres, string? VersiTimescale, string? VersiPostgis, IReadOnlyList<StatusSumber> SumberTelematik);
+
+/// <summary>Result of a write call: either success with a value, or the API's validation/problem messages.</summary>
+public sealed record Hasil<T>(T? Nilai, IReadOnlyList<string> Ralat)
+{
+    public bool Berjaya => Ralat.Count == 0;
+}
+
 /// <summary>Typed client for Pmhs.Api. Requests carry the signed-in user's Keycloak access token.</summary>
 public sealed class PmhsApiClient(HttpClient http)
 {
+    private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
+
     public Task<ProfilSaya?> SayaAsync(CancellationToken ct = default) =>
         http.GetFromJsonAsync<ProfilSaya>("api/saya", ct);
 
     public async Task<IReadOnlyList<KedudukanTerkini>> KedudukanTerkiniAsync(CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<KedudukanTerkini>>("api/telematik/kedudukan-terkini", ct) ?? [];
+
+    // ---- Dashboard ----
+    public Task<PapanPemukaData?> PapanPemukaAsync(string? syarikat, CancellationToken ct = default) =>
+        http.GetFromJsonAsync<PapanPemukaData>("api/papan-pemuka" + Q(("syarikat", syarikat)), ct);
+
+    /// <summary>Raw JSON for the map script, passed through unchanged.</summary>
+    public async Task<(HttpStatusCode Status, string Body)> PapanPemukaMentahAsync(string? syarikat, CancellationToken ct = default)
+    {
+        using var res = await http.GetAsync("api/papan-pemuka" + Q(("syarikat", syarikat)), ct);
+        return (res.StatusCode, await res.Content.ReadAsStringAsync(ct));
+    }
+
+    public async Task<IReadOnlyList<Amaran>> AmaranAsync(bool semua, CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Amaran>>("api/amaran" + Q(("semua", semua ? "true" : null), ("had", "200")), ct) ?? [];
+
+    public Task<Hasil<bool>> AkuiAmaranAsync(long id, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Post, $"api/amaran/{id}/akui", null, ct);
+
+    // ---- Pengguna ----
+    public Task<HalamanPengguna?> SenaraiPenggunaAsync(string? carian, int halaman, CancellationToken ct = default) =>
+        http.GetFromJsonAsync<HalamanPengguna>("api/pentadbiran/pengguna" + Q(("carian", carian), ("halaman", halaman.ToString(System.Globalization.CultureInfo.InvariantCulture))), ct);
+
+    public async Task<Pengguna?> PenggunaAsync(string id, CancellationToken ct = default)
+    {
+        using var res = await http.GetAsync($"api/pentadbiran/pengguna/{Uri.EscapeDataString(id)}", ct);
+        if (res.StatusCode == HttpStatusCode.NotFound) return null;
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<Pengguna>(Json, ct);
+    }
+
+    public Task<Hasil<PenggunaDicipta>> CiptaPenggunaAsync(PenggunaMasuk p, CancellationToken ct = default) =>
+        HantarAsync<PenggunaDicipta>(HttpMethod.Post, "api/pentadbiran/pengguna", p, ct);
+
+    public Task<Hasil<bool>> KemasKiniPenggunaAsync(string id, PenggunaMasuk p, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/pengguna/{Uri.EscapeDataString(id)}", p, ct);
+
+    public async Task<Hasil<string>> SetSemulaKataLaluanAsync(string id, CancellationToken ct = default)
+    {
+        var h = await HantarAsync<Dictionary<string, string>>(HttpMethod.Post, $"api/pentadbiran/pengguna/{Uri.EscapeDataString(id)}/set-semula-kata-laluan", null, ct);
+        return new Hasil<string>(h.Nilai?.GetValueOrDefault("kataLaluanSementara"), h.Ralat);
+    }
+
+    public Task<Hasil<bool>> SetSemula2FaAsync(string id, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Post, $"api/pentadbiran/pengguna/{Uri.EscapeDataString(id)}/set-semula-2fa", null, ct);
+
+    public Task<HalamanLogMasuk?> LogMasukAsync(int halaman, CancellationToken ct = default) =>
+        http.GetFromJsonAsync<HalamanLogMasuk>("api/pentadbiran/log-masuk" + Q(("halaman", halaman.ToString(System.Globalization.CultureInfo.InvariantCulture))), ct);
+
+    // ---- Syarikat / kenderaan / parameter ----
+    public async Task<IReadOnlyList<Syarikat>> SenaraiSyarikatAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Syarikat>>("api/pentadbiran/syarikat", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanSyarikatAsync(bool baru, SyarikatMasuk s, CancellationToken ct = default) =>
+        baru
+            ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/syarikat", s, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/syarikat/{Uri.EscapeDataString(s.Id)}", s, ct);
+
+    public async Task<IReadOnlyList<ModKenderaan>> SenaraiModAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<ModKenderaan>>("api/pentadbiran/mod-kenderaan", ct) ?? [];
+
+    public async Task<IReadOnlyList<Kenderaan>> SenaraiKenderaanAsync(string? syarikat, string? carian, CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Kenderaan>>("api/pentadbiran/kenderaan" + Q(("syarikat", syarikat), ("carian", carian)), ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanKenderaanAsync(bool baru, KenderaanMasuk k, CancellationToken ct = default) =>
+        baru
+            ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/kenderaan", k, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/kenderaan/{Uri.EscapeDataString(k.NoPendaftaran)}", k, ct);
+
+    public async Task<IReadOnlyList<Parameter>> SenaraiParameterAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Parameter>>("api/pentadbiran/parameter", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanParameterAsync(string kunci, int nilai, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/parameter/{Uri.EscapeDataString(kunci)}", new { nilai }, ct);
+
+    public Task<HalamanAudit?> AuditAsync(string? pelaku, string? tindakan, string? sasaran, int halaman, CancellationToken ct = default) =>
+        http.GetFromJsonAsync<HalamanAudit>("api/pentadbiran/audit" + Q(("pelaku", pelaku), ("tindakan", tindakan), ("sasaran", sasaran),
+            ("halaman", halaman.ToString(System.Globalization.CultureInfo.InvariantCulture))), ct);
+
+    public Task<StatusSistem?> StatusAsync(CancellationToken ct = default) =>
+        http.GetFromJsonAsync<StatusSistem>("api/pentadbiran/status", ct);
+
+    private async Task<Hasil<T>> HantarAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(method, path);
+        if (body is not null) req.Content = JsonContent.Create(body, options: Json);
+        using var res = await http.SendAsync(req, ct);
+
+        if (res.IsSuccessStatusCode)
+        {
+            if (typeof(T) == typeof(bool)) return new Hasil<T>((T)(object)true, []);
+            return new Hasil<T>(await res.Content.ReadFromJsonAsync<T>(Json, ct), []);
+        }
+        if (res.StatusCode == HttpStatusCode.Unauthorized) throw new HttpRequestException("Unauthorized", null, res.StatusCode);
+        return new Hasil<T>(default, await RalatAsync(res, ct));
+    }
+
+    private static async Task<IReadOnlyList<string>> RalatAsync(HttpResponseMessage res, CancellationToken ct)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
+            {
+                return errors.EnumerateObject().SelectMany(p => p.Value.EnumerateArray().Select(v => v.GetString() ?? "")).ToList();
+            }
+            if (root.TryGetProperty("mesej", out var mesej)) return [mesej.GetString() ?? ""];
+            if (root.TryGetProperty("title", out var title) && res.StatusCode != HttpStatusCode.NotFound) return [title.GetString() ?? ""];
+        }
+        catch (JsonException)
+        {
+            // fall through
+        }
+        return [res.StatusCode switch
+        {
+            HttpStatusCode.Forbidden => "Anda tidak mempunyai kebenaran untuk tindakan ini.",
+            HttpStatusCode.NotFound => "Rekod tidak dijumpai.",
+            _ => $"Permintaan gagal ({(int)res.StatusCode}).",
+        }];
+    }
+
+    private static string Q(params (string Key, string? Value)[] items)
+    {
+        var parts = items.Where(i => !string.IsNullOrWhiteSpace(i.Value))
+            .Select(i => $"{i.Key}={Uri.EscapeDataString(i.Value!)}").ToList();
+        return parts.Count == 0 ? "" : "?" + string.Join('&', parts);
+    }
 }
 
 /// <summary>

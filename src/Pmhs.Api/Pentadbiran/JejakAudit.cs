@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Dapper;
+using Npgsql;
+
+namespace Pmhs.Api.Pentadbiran;
+
+/// <summary>Writes rows to the append-only tadbir.log_audit table.</summary>
+public sealed class JejakAudit(NpgsqlDataSource db, IHttpContextAccessor http)
+{
+    private const string Sql = """
+        INSERT INTO tadbir.log_audit (pelaku, tindakan, sasaran, butiran, alamat_ip)
+        VALUES (@Pelaku, @Tindakan, @Sasaran, @Butiran::jsonb, @AlamatIp)
+        """;
+
+    /// <summary>
+    /// Records an action. Pass the connection and transaction when the audited change is in the
+    /// same database, so the change and its audit row commit or roll back together.
+    /// </summary>
+    public async Task RekodAsync(string tindakan, string? sasaran, object? butiran, CancellationToken ct,
+        NpgsqlConnection? conn = null, NpgsqlTransaction? tx = null)
+    {
+        var context = http.HttpContext;
+        var param = new
+        {
+            Pelaku = Pelaku(context?.User),
+            Tindakan = tindakan,
+            Sasaran = sasaran,
+            Butiran = butiran is null ? null : JsonSerializer.Serialize(butiran, JsonSerializerOptions.Web),
+            // Behind Kong this needs ForwardedHeaders configured, otherwise it is the gateway's address.
+            AlamatIp = context?.Connection.RemoteIpAddress?.ToString(),
+        };
+
+        if (conn is not null)
+        {
+            await conn.ExecuteAsync(new CommandDefinition(Sql, param, tx, cancellationToken: ct));
+            return;
+        }
+
+        await using var c = await db.OpenConnectionAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition(Sql, param, cancellationToken: ct));
+    }
+
+    public static string Pelaku(ClaimsPrincipal? user) =>
+        user?.Identity?.Name ?? user?.FindFirstValue("sub") ?? "tidak-diketahui";
+}
+
+public sealed record RekodAudit(
+    long Id, DateTimeOffset Masa, string Pelaku, string Tindakan, string? Sasaran, string? Butiran, string? AlamatIp);
+
+/// <summary>Action codes stored in log_audit.tindakan. Stable identifiers; the portal shows Malay labels.</summary>
+public static class TindakanAudit
+{
+    public const string PenggunaDicipta = "PENGGUNA_DICIPTA";
+    public const string PenggunaDikemasKini = "PENGGUNA_DIKEMAS_KINI";
+    public const string KataLaluanDisetSemula = "KATA_LALUAN_DISET_SEMULA";
+    public const string DuaFaktorDisetSemula = "2FA_DISET_SEMULA";
+    public const string SyarikatDicipta = "SYARIKAT_DICIPTA";
+    public const string SyarikatDikemasKini = "SYARIKAT_DIKEMAS_KINI";
+    public const string KenderaanDicipta = "KENDERAAN_DICIPTA";
+    public const string KenderaanDikemasKini = "KENDERAAN_DIKEMAS_KINI";
+    public const string ParameterDikemasKini = "PARAMETER_DIKEMAS_KINI";
+    public const string AmaranDiakui = "AMARAN_DIAKUI";
+}

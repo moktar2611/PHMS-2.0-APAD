@@ -1,0 +1,62 @@
+@page "/pentadbiran/status"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+
+<PageTitle>Status sistem · PMHS 2.0</PageTitle>
+
+<h1>Status sistem</h1>
+
+@if (status is null)
+{
+    <p>Memuatkan…</p>
+}
+else
+{
+    <section class="kad-kpi">
+        <div class="kad @(status.PangkalanData ? "bergerak" : "amaran")"><span class="nilai">@(status.PangkalanData ? "OK" : "GAGAL")</span><span>Pangkalan data</span></div>
+        <div class="kad @(status.Keycloak ? "bergerak" : "amaran")"><span class="nilai">@(status.Keycloak ? "OK" : "GAGAL")</span><span>Keycloak (identiti &amp; 2FA)</span></div>
+        <div class="kad"><span class="nilai">@status.SumberTelematik.Count</span><span>Sumber telematik (7 hari)</span></div>
+    </section>
+
+    <section class="panel">
+        <h2>Komponen</h2>
+        <dl>
+            <dt>Disemak pada</dt><dd>@Label.Masa(status.Masa)</dd>
+            <dt>PostgreSQL</dt><dd>@status.VersiPostgres</dd>
+            <dt>TimescaleDB</dt><dd>@status.VersiTimescale</dd>
+            <dt>PostGIS</dt><dd>@status.VersiPostgis</dd>
+            <dt>Migrasi terakhir</dt><dd><code>@status.MigrasiTerakhir</code></dd>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>Aliran data telematik</h2>
+        @if (status.SumberTelematik.Count == 0)
+        {
+            <p>Tiada data diterima dalam 7 hari lepas.</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Sumber (klien)</th><th>Terakhir diterima</th><th>Rekod (1 jam)</th><th>Kenderaan (1 jam)</th></tr></thead>
+                <tbody>
+                    @foreach (var s in status.SumberTelematik)
+                    {
+                        <tr class="@(status.Masa - s.TerakhirDiterima > TimeSpan.FromMinutes(15) ? "baris-ralat" : "")">
+                            <td>@s.Sumber</td>
+                            <td>@Label.Masa(s.TerakhirDiterima) (@Label.Lalu(s.TerakhirDiterima, status.Masa))</td>
+                            <td>@s.RekodSejamLepas</td>
+                            <td>@s.KenderaanSejamLepas</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="bantuan">Baris merah: tiada data lebih 15 minit.</p>
+        }
+    </section>
+}
+
+@code {
+    private StatusSistem? status;
+    protected override async Task OnInitializedAsync() => status = await Api.StatusAsync();
+}

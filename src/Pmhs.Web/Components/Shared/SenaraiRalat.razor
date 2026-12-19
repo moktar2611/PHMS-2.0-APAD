@@ -1,0 +1,15 @@
+@if (Ralat is { Count: > 0 })
+{
+    <div class="notis ralat" role="alert">
+        <ul>
+            @foreach (var r in Ralat)
+            {
+                <li>@r</li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<string>? Ralat { get; set; }
+}

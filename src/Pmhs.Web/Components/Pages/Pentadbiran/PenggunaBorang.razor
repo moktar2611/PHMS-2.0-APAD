@@ -1,0 +1,220 @@
+@page "/pentadbiran/pengguna/baru"
+@page "/pentadbiran/pengguna/{Id}"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(Baru ? "Tambah pengguna" : "Kemas kini pengguna") · PMHS 2.0</PageTitle>
+
+<p><a href="/pentadbiran/pengguna">« Senarai pengguna</a></p>
+<h1>@(Baru ? "Tambah pengguna" : $"Pengguna: {pengguna?.NamaPengguna}")</h1>
+
+<Notis Mesej="@mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+@if (kataLaluanSementara is not null)
+{
+    <div class="notis penting" role="status" data-testid="kata-laluan-sementara">
+        <p><strong>Kata laluan sementara:</strong> <code>@kataLaluanSementara</code></p>
+        <p>Serahkan kepada pengguna melalui saluran selamat. Kata laluan ini tidak akan dipaparkan lagi.
+            Pengguna mesti menukar kata laluan dan mendaftar aplikasi pengesah (2FA) semasa log masuk pertama.</p>
+        @if (Baru)
+        {
+            <p><a href="/pentadbiran/pengguna">Kembali ke senarai pengguna</a></p>
+        }
+    </div>
+}
+
+@if (!Baru && pengguna is null && ralat is null)
+{
+    <p>Pengguna tidak dijumpai.</p>
+}
+else if (!(Baru && kataLaluanSementara is not null))
+{
+    <EditForm Model="Borang" FormName="pengguna" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+        <label>
+            Nama pengguna
+            @if (Baru)
+            {
+                <InputText @bind-Value="Borang.NamaPengguna" autocomplete="off" required />
+                <span class="bantuan">Huruf kecil, nombor, titik, sempang atau garis bawah. Tidak boleh ditukar kemudian.</span>
+            }
+            else
+            {
+                <input value="@pengguna?.NamaPengguna" disabled />
+            }
+        </label>
+        <label>Nama pertama <InputText @bind-Value="Borang.NamaPertama" required /></label>
+        <label>Nama akhir <InputText @bind-Value="Borang.NamaAkhir" /></label>
+        <label>Emel <InputText type="email" @bind-Value="Borang.Emel" required /></label>
+
+        <fieldset>
+            <legend>Peranan</legend>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.PentadbirSistem" /> @Label.Peranan[0].Nama <span class="bantuan">@Label.Peranan[0].Keterangan</span></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiBppp" /> @Label.Peranan[1].Nama <span class="bantuan">@Label.Peranan[1].Keterangan</span></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiBat" /> @Label.Peranan[2].Nama <span class="bantuan">@Label.Peranan[2].Keterangan</span></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiUppl" /> @Label.Peranan[3].Nama <span class="bantuan">@Label.Peranan[3].Keterangan</span></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.PengendaliSyarikat" /> @Label.Peranan[4].Nama <span class="bantuan">@Label.Peranan[4].Keterangan</span></label>
+        </fieldset>
+
+        <label>
+            Syarikat (untuk pengendali syarikat sahaja)
+            <InputSelect @bind-Value="Borang.SyarikatId">
+                <option value="">— Tiada —</option>
+                @foreach (var s in syarikat)
+                {
+                    <option value="@s.Id">@s.Id · @s.Nama</option>
+                }
+            </InputSelect>
+        </label>
+
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Akaun aktif</label>
+
+        <div class="tindakan">
+            <button type="submit">@(Baru ? "Cipta pengguna" : "Simpan perubahan")</button>
+        </div>
+    </EditForm>
+
+    @if (!Baru && pengguna is not null)
+    {
+        <section class="panel">
+            <h2>Keselamatan akaun</h2>
+            <dl>
+                <dt>Aplikasi pengesah (2FA)</dt><dd>@(pengguna.Ada2Fa ? "Didaftar" : "Belum didaftar")</dd>
+                <dt>Tindakan wajib</dt><dd>@(pengguna.TindakanWajib.Count == 0 ? "-" : string.Join(", ", pengguna.TindakanWajib))</dd>
+                <dt>Dicipta</dt><dd>@Label.Masa(pengguna.DiciptaPada)</dd>
+            </dl>
+            <div class="tindakan">
+                <form method="post" @formname="kata-laluan" @onsubmit="SetSemulaKataLaluanAsync" data-enhance="false">
+                    <AntiforgeryToken />
+                    <button type="submit">Set semula kata laluan</button>
+                </form>
+                <form method="post" @formname="2fa" @onsubmit="SetSemula2FaAsync" data-enhance="false">
+                    <AntiforgeryToken />
+                    <button type="submit">Set semula 2FA (telefon hilang)</button>
+                </form>
+            </div>
+            <p class="bantuan">Kedua-dua tindakan menamatkan semua sesi pengguna dan direkodkan dalam jejak audit.</p>
+            <p><a href="/pentadbiran/audit?sasaran=@Uri.EscapeDataString(pengguna.NamaPengguna)">Lihat jejak audit pengguna ini</a></p>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [SupplyParameterFromForm(FormName = "pengguna")] public BorangPengguna Borang { get; set; } = default!;
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+
+    private bool Baru => Id is null;
+    private Pengguna? pengguna;
+    private IReadOnlyList<Syarikat> syarikat = [];
+    private IReadOnlyList<string>? ralat;
+    private string? mesej;
+    private string? kataLaluanSementara;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The form must have a model before the first await, because rendering can start while loading.
+        var dihantar = (object?)Borang is not null;
+        if (!dihantar) Borang = new BorangPengguna { Aktif = true };
+
+        syarikat = (await Api.SenaraiSyarikatAsync()).Where(s => s.Aktif).ToList();
+        if (!Baru)
+        {
+            pengguna = await Api.PenggunaAsync(Id!);
+            if (!dihantar && pengguna is not null) Borang = BorangPengguna.Dari(pengguna);
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var masuk = Borang.KeMasuk();
+        if (Baru)
+        {
+            var h = await Api.CiptaPenggunaAsync(masuk);
+            if (h.Berjaya)
+            {
+                kataLaluanSementara = h.Nilai!.KataLaluanSementara;
+                mesej = $"Pengguna {masuk.NamaPengguna.Trim().ToLowerInvariant()} dicipta.";
+                return;
+            }
+            ralat = h.Ralat;
+            return;
+        }
+
+        var k = await Api.KemasKiniPenggunaAsync(Id!, masuk with { NamaPengguna = pengguna?.NamaPengguna ?? "" });
+        if (k.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/pengguna?mesej={Uri.EscapeDataString($"Pengguna {pengguna?.NamaPengguna} dikemas kini.")}");
+            return;
+        }
+        ralat = k.Ralat;
+    }
+
+    private async Task SetSemulaKataLaluanAsync()
+    {
+        var h = await Api.SetSemulaKataLaluanAsync(Id!);
+        if (h.Berjaya)
+        {
+            kataLaluanSementara = h.Nilai;
+            mesej = "Kata laluan diset semula. Semua sesi pengguna telah ditamatkan.";
+        }
+        else
+        {
+            ralat = h.Ralat;
+        }
+    }
+
+    private async Task SetSemula2FaAsync()
+    {
+        var h = await Api.SetSemula2FaAsync(Id!);
+        if (h.Berjaya)
+        {
+            pengguna = await Api.PenggunaAsync(Id!);
+            mesej = "2FA diset semula. Pengguna akan diminta mendaftar aplikasi pengesah semasa log masuk seterusnya.";
+        }
+        else
+        {
+            ralat = h.Ralat;
+        }
+    }
+
+    public sealed class BorangPengguna
+    {
+        public string? NamaPengguna { get; set; }
+        public string? NamaPertama { get; set; }
+        public string? NamaAkhir { get; set; }
+        public string? Emel { get; set; }
+        public string? SyarikatId { get; set; }
+        // Unchecked checkboxes are not posted, so every bool defaults to false.
+        public bool Aktif { get; set; }
+        public bool PentadbirSistem { get; set; }
+        public bool PegawaiBppp { get; set; }
+        public bool PegawaiBat { get; set; }
+        public bool PegawaiUppl { get; set; }
+        public bool PengendaliSyarikat { get; set; }
+
+        public static BorangPengguna Dari(Pengguna p) => new()
+        {
+            NamaPengguna = p.NamaPengguna,
+            NamaPertama = p.NamaPertama,
+            NamaAkhir = p.NamaAkhir,
+            Emel = p.Emel,
+            SyarikatId = p.SyarikatId,
+            Aktif = p.Aktif,
+            PentadbirSistem = p.Peranan.Contains(Label.Peranan[0].Kod),
+            PegawaiBppp = p.Peranan.Contains(Label.Peranan[1].Kod),
+            PegawaiBat = p.Peranan.Contains(Label.Peranan[2].Kod),
+            PegawaiUppl = p.Peranan.Contains(Label.Peranan[3].Kod),
+            PengendaliSyarikat = p.Peranan.Contains(Label.Peranan[4].Kod),
+        };
+
+        public PenggunaMasuk KeMasuk()
+        {
+            var dipilih = new[] { PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat };
+            var peranan = Label.Peranan.Where((_, i) => dipilih[i]).Select(p => p.Kod).ToArray();
+            return new PenggunaMasuk(NamaPengguna ?? "", NamaPertama ?? "", NamaAkhir ?? "", Emel ?? "",
+                string.IsNullOrWhiteSpace(SyarikatId) ? null : SyarikatId, peranan, Aktif);
+        }
+    }
+}

@@ -1,0 +1,65 @@
+@page "/pentadbiran/log-masuk"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+
+<PageTitle>Log masuk · PMHS 2.0</PageTitle>
+
+<h1>Peristiwa log masuk</h1>
+<p>Daripada Keycloak: log masuk berjaya dan gagal, pendaftaran 2FA dan pertukaran kata laluan. Disimpan 90 hari (GUESS: tempoh simpanan belum ditetapkan oleh APAD).</p>
+
+@if (halaman is null)
+{
+    <p>Memuatkan…</p>
+}
+else if (halaman.Peristiwa.Count == 0)
+{
+    <p>Tiada peristiwa.</p>
+}
+else
+{
+    <div class="jadual-skrol">
+        <table data-testid="log-masuk">
+            <thead><tr><th>Masa (MYT)</th><th>Peristiwa</th><th>Pengguna</th><th>Alamat IP</th><th>Aplikasi</th><th>Ralat</th></tr></thead>
+            <tbody>
+                @foreach (var e in halaman.Peristiwa)
+                {
+                    <tr class="@(e.Ralat is null ? "" : "baris-ralat")">
+                        <td>@Label.Masa(e.Masa)</td>
+                        <td>@Label.PeristiwaKeycloak(e.Jenis)</td>
+                        <td>
+                            @if (e.IdPengguna is not null)
+                            {
+                                <a href="/pentadbiran/pengguna/@e.IdPengguna">@(e.NamaPengguna ?? e.IdPengguna)</a>
+                            }
+                            else
+                            {
+                                @e.NamaPengguna
+                            }
+                        </td>
+                        <td>@e.AlamatIp</td>
+                        <td>@e.Klien</td>
+                        <td>@e.Ralat</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="halaman" aria-label="Halaman">
+        @if (halaman.Halaman > 1)
+        {
+            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman - 1)">« Sebelum</a>
+        }
+        <span>Halaman @halaman.Halaman</span>
+        @if (halaman.AdaSeterusnya)
+        {
+            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman + 1)">Seterusnya »</a>
+        }
+    </nav>
+}
+
+@code {
+    [SupplyParameterFromQuery] public int? Halaman { get; set; }
+    private HalamanLogMasuk? halaman;
+
+    protected override async Task OnInitializedAsync() => halaman = await Api.LogMasukAsync(Math.Max(1, Halaman ?? 1));
+}

@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Pmhs.Api.Pentadbiran;
 using Testcontainers.PostgreSql;
 
 namespace Pmhs.Api.Tests;
@@ -29,6 +31,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string ConnectionString => _db.GetConnectionString();
 
+    public PenggunaPalsu Pengguna { get; } = new();
+
     public async Task InitializeAsync() => await _db.StartAsync();
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -42,6 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Pmhs", _db.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.ConfigureTestServices(services =>
+        {
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             {
                 o.Authority = null;
@@ -49,7 +54,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 o.TokenValidationParameters.ValidIssuer = Issuer;
                 o.TokenValidationParameters.ValidAudience = "pmhs-api";
                 o.TokenValidationParameters.IssuerSigningKey = Key;
-            }));
+            });
+            services.RemoveAll<IPengurusanPengguna>();
+            services.AddSingleton<IPengurusanPengguna>(Pengguna);
+        });
     }
 
     public static string Token(string username, string[] roles, string? syarikatId = null, string audience = "pmhs-api")

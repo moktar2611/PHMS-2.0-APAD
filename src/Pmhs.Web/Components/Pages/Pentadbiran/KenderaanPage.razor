@@ -1,0 +1,162 @@
+@page "/pentadbiran/kenderaan"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Kenderaan · PMHS 2.0</PageTitle>
+
+<h1>Kenderaan</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+@if (syarikat.Count == 0)
+{
+    <p class="notis">Daftarkan <a href="/pentadbiran/syarikat">syarikat pengendali</a> dahulu sebelum mendaftar kenderaan.</p>
+}
+else
+{
+    <section class="panel">
+        <h2>@(Borang.Baru ? "Daftar kenderaan" : $"Kemas kini {Borang.NoPendaftaran}")</h2>
+        <EditForm Model="Borang" FormName="kenderaan" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
+            <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
+            <label>
+                No. pendaftaran
+                @if (Borang.Baru)
+                {
+                    <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" />
+                }
+                else
+                {
+                    <InputText @bind-Value="Borang.NoPendaftaran" readonly />
+                }
+            </label>
+            <label>
+                Syarikat
+                <InputSelect @bind-Value="Borang.SyarikatId" required>
+                    <option value="">— Pilih —</option>
+                    @foreach (var s in syarikat)
+                    {
+                        <option value="@s.Id">@s.Id · @s.Nama</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>
+                Mod
+                <InputSelect @bind-Value="Borang.ModKod" required>
+                    <option value="">— Pilih —</option>
+                    @foreach (var m in mod)
+                    {
+                        <option value="@m.Kod">@m.Nama (had lalai @m.HadLajuLalaiKmj km/j)</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>Had laju khusus (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="20" max="200" placeholder="ikut mod" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            <div class="tindakan">
+                <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
+                @if (!Borang.Baru)
+                {
+                    <a href="/pentadbiran/kenderaan">Batal</a>
+                }
+            </div>
+        </EditForm>
+        <p class="bantuan">Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD.</p>
+    </section>
+}
+
+<section class="panel">
+    <h2>Senarai kenderaan</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <label>
+            Syarikat
+            <select name="syarikat">
+                <option value="">Semua</option>
+                @foreach (var s in syarikat)
+                {
+                    <option value="@s.Id" selected="@(s.Id == Syarikat)">@s.Id</option>
+                }
+            </select>
+        </label>
+        <label>No. pendaftaran <input type="search" name="carian" value="@Carian" /></label>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada kenderaan.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var k in senarai)
+                    {
+                        <tr>
+                            <td>@k.NoPendaftaran</td>
+                            <td>@k.SyarikatId</td>
+                            <td>@(mod.FirstOrDefault(m => m.Kod == k.ModKod)?.Nama ?? k.ModKod)</td>
+                            <td>@k.HadLajuBerkesanKmj @(k.HadLajuKmj is null ? "(ikut mod)" : "")</td>
+                            <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td><a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran">Kemas kini</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Edit { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+    [SupplyParameterFromForm(FormName = "kenderaan", Name = "Borang")] public BorangKenderaan? BorangMasuk { get; set; }
+
+    private BorangKenderaan Borang = new() { Aktif = true };
+    private IReadOnlyList<Syarikat> syarikat = [];
+    private IReadOnlyList<ModKenderaan> mod = [];
+    private IReadOnlyList<Kenderaan> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk; // before any await: rendering can start while loading
+        syarikat = await Api.SenaraiSyarikatAsync();
+        mod = await Api.SenaraiModAsync();
+        senarai = await Api.SenaraiKenderaanAsync(Syarikat, Carian);
+        if (BorangMasuk is null && !string.IsNullOrEmpty(Edit) && (await Api.SenaraiKenderaanAsync(null, Edit)).FirstOrDefault(k => k.NoPendaftaran == Edit) is { } k)
+        {
+            Borang = new BorangKenderaan { Mode = "kemaskini", NoPendaftaran = k.NoPendaftaran, SyarikatId = k.SyarikatId, ModKod = k.ModKod, HadLajuKmj = k.HadLajuKmj, Aktif = k.Aktif };
+        }
+        else if (BorangMasuk is null && !string.IsNullOrEmpty(Syarikat))
+        {
+            Borang.SyarikatId = Syarikat;
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var h = await Api.SimpanKenderaanAsync(Borang.Baru,
+            new KenderaanMasuk(Borang.NoPendaftaran ?? "", Borang.SyarikatId ?? "", Borang.ModKod ?? "", Borang.HadLajuKmj, Borang.Aktif));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/kenderaan?mesej={Uri.EscapeDataString("Kenderaan disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangKenderaan
+    {
+        // Unchecked checkboxes are not posted, so every bool defaults to false.
+        public string? Mode { get; set; }
+        public bool Baru => Mode != "kemaskini";
+        public string? NoPendaftaran { get; set; }
+        public string? SyarikatId { get; set; }
+        public string? ModKod { get; set; }
+        public int? HadLajuKmj { get; set; }
+        public bool Aktif { get; set; }
+    }
+}

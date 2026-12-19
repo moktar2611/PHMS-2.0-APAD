@@ -1,0 +1,1 @@
+MapLibre GL JS 5.24.2 (BSD-3-Clause), copied from the npm package maplibre-gl/dist. Kept on 5.x because 6.x ships ES modules only.

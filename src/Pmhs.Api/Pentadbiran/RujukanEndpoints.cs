@@ -1,0 +1,300 @@
+using System.Text.RegularExpressions;
+using Dapper;
+using Npgsql;
+using Pmhs.Api.Auth;
+
+namespace Pmhs.Api.Pentadbiran;
+
+public sealed record Syarikat(string Id, string Nama, string? NoLesen, bool Aktif, int BilanganKenderaan,
+    DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+
+public sealed record SyarikatMasuk(string Id, string Nama, string? NoLesen, bool Aktif = true);
+
+public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj);
+
+public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
+    int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+
+public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif = true);
+
+public sealed record ParameterMasuk(int Nilai);
+
+/// <summary>Master data managed in the Modul Pentadbiran: operators, vehicles, parameters, audit trail.</summary>
+public static partial class RujukanEndpoints
+{
+    public static RouteGroupBuilder MapRujukan(this RouteGroupBuilder admin)
+    {
+        admin.MapGet("/syarikat", SenaraiSyarikat);
+        admin.MapPost("/syarikat", CiptaSyarikat);
+        admin.MapPut("/syarikat/{id}", KemasKiniSyarikat);
+
+        admin.MapGet("/mod-kenderaan", SenaraiMod);
+        admin.MapGet("/kenderaan", SenaraiKenderaan);
+        admin.MapPost("/kenderaan", CiptaKenderaan);
+        admin.MapPut("/kenderaan/{noPendaftaran}", KemasKiniKenderaan);
+
+        admin.MapGet("/parameter", SenaraiParameter);
+        admin.MapPut("/parameter/{kunci}", KemasKiniParameter);
+
+        admin.MapGet("/audit", SenaraiAudit);
+        return admin;
+    }
+
+    // ---------- Syarikat ----------
+
+    public static string NormalkanIdSyarikat(string? id) => (id ?? "").Trim().ToUpperInvariant();
+
+    /// <summary>"wxy 1234" and "WXY-1234" are stored as "WXY1234".</summary>
+    public static string NormalkanNoPendaftaran(string? no) => BukanAlnum().Replace((no ?? "").ToUpperInvariant(), "");
+
+    internal static Dictionary<string, string[]> SahkanSyarikat(SyarikatMasuk s)
+    {
+        var ralat = new Dictionary<string, string[]>();
+        if (!IdSyarikatSah().IsMatch(NormalkanIdSyarikat(s.Id)))
+            ralat["id"] = ["ID syarikat mesti 2 hingga 32 aksara: huruf, nombor atau tanda sempang."];
+        var nama = s.Nama?.Trim() ?? "";
+        if (nama.Length is < 2 or > 200) ralat["nama"] = ["Nama syarikat mesti 2 hingga 200 aksara."];
+        if (s.NoLesen?.Trim().Length > 64) ralat["noLesen"] = ["No. lesen tidak boleh melebihi 64 aksara."];
+        return ralat;
+    }
+
+    private const string PilihSyarikat = """
+        SELECT s.id AS Id, s.nama AS Nama, s.no_lesen AS NoLesen, s.aktif AS Aktif,
+               (SELECT count(*)::int FROM teras.kenderaan k WHERE k.syarikat_id = s.id) AS BilanganKenderaan,
+               s.dicipta_pada AS DiciptaPada, s.dikemas_kini_pada AS DikemasKiniPada
+        FROM teras.syarikat s
+        """;
+
+    private static async Task<IResult> SenaraiSyarikat(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await conn.QueryAsync<Syarikat>(new CommandDefinition(PilihSyarikat + " ORDER BY s.id", cancellationToken: ct)));
+    }
+
+    private static async Task<IResult> CiptaSyarikat(SyarikatMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        var ralat = SahkanSyarikat(masuk);
+        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
+        var s = masuk with { Id = NormalkanIdSyarikat(masuk.Id), Nama = masuk.Nama.Trim(), NoLesen = Kosong(masuk.NoLesen) };
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        try
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                "INSERT INTO teras.syarikat (id, nama, no_lesen, aktif) VALUES (@Id, @Nama, @NoLesen, @Aktif)", s, tx, cancellationToken: ct));
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["id"] = [$"Syarikat {s.Id} sudah wujud."] });
+        }
+        await audit.RekodAsync(TindakanAudit.SyarikatDicipta, s.Id, s, ct, conn, tx);
+        await tx.CommitAsync(ct);
+        return TypedResults.Created($"/api/pentadbiran/syarikat/{s.Id}", s);
+    }
+
+    private static async Task<IResult> KemasKiniSyarikat(string id, SyarikatMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        id = NormalkanIdSyarikat(id);
+        var ralat = SahkanSyarikat(masuk with { Id = id });
+        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
+        var s = new SyarikatMasuk(id, masuk.Nama.Trim(), Kosong(masuk.NoLesen), masuk.Aktif);
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        var sebelum = await conn.QuerySingleOrDefaultAsync<SyarikatMasuk>(new CommandDefinition(
+            "SELECT id AS Id, nama AS Nama, no_lesen AS NoLesen, aktif AS Aktif FROM teras.syarikat WHERE id = @id FOR UPDATE",
+            new { id }, tx, cancellationToken: ct));
+        if (sebelum is null) return TypedResults.NotFound();
+
+        await conn.ExecuteAsync(new CommandDefinition("""
+            UPDATE teras.syarikat SET nama = @Nama, no_lesen = @NoLesen, aktif = @Aktif, dikemas_kini_pada = now()
+            WHERE id = @Id
+            """, s, tx, cancellationToken: ct));
+        await audit.RekodAsync(TindakanAudit.SyarikatDikemasKini, id, new { sebelum, selepas = s }, ct, conn, tx);
+        await tx.CommitAsync(ct);
+        return TypedResults.Ok(s);
+    }
+
+    // ---------- Kenderaan ----------
+
+    private static async Task<IResult> SenaraiMod(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await conn.QueryAsync<ModKenderaan>(new CommandDefinition(
+            "SELECT kod AS Kod, nama AS Nama, had_laju_lalai_kmj::int AS HadLajuLalaiKmj FROM teras.mod_kenderaan ORDER BY nama",
+            cancellationToken: ct)));
+    }
+
+    private static async Task<IResult> SenaraiKenderaan(string? syarikat, string? carian, NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var rows = await conn.QueryAsync<Kenderaan>(new CommandDefinition("""
+            SELECT k.no_pendaftaran AS NoPendaftaran, k.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, k.mod_kod AS ModKod,
+                   k.had_laju_kmj::int AS HadLajuKmj, COALESCE(k.had_laju_kmj, m.had_laju_lalai_kmj)::int AS HadLajuBerkesanKmj,
+                   k.aktif AS Aktif, k.dicipta_pada AS DiciptaPada, k.dikemas_kini_pada AS DikemasKiniPada
+            FROM teras.kenderaan k
+            JOIN teras.syarikat s ON s.id = k.syarikat_id
+            JOIN teras.mod_kenderaan m ON m.kod = k.mod_kod
+            WHERE (@Syarikat::text IS NULL OR k.syarikat_id = @Syarikat)
+              AND (@Carian::text IS NULL OR k.no_pendaftaran LIKE '%' || @Carian || '%')
+            ORDER BY k.no_pendaftaran
+            LIMIT 2000
+            """,
+            new { Syarikat = Kosong(syarikat)?.ToUpperInvariant(), Carian = Kosong(NormalkanNoPendaftaran(carian)) },
+            cancellationToken: ct));
+        return TypedResults.Ok(rows);
+    }
+
+    internal static Dictionary<string, string[]> SahkanKenderaan(KenderaanMasuk k)
+    {
+        var ralat = new Dictionary<string, string[]>();
+        var no = NormalkanNoPendaftaran(k.NoPendaftaran);
+        if (no.Length is < 2 or > 15) ralat["noPendaftaran"] = ["No. pendaftaran mesti 2 hingga 15 huruf atau nombor."];
+        if (string.IsNullOrWhiteSpace(k.SyarikatId)) ralat["syarikatId"] = ["Pilih syarikat."];
+        if (string.IsNullOrWhiteSpace(k.ModKod)) ralat["modKod"] = ["Pilih mod kenderaan."];
+        if (k.HadLajuKmj is < 20 or > 200) ralat["hadLajuKmj"] = ["Had laju mesti antara 20 dan 200 km/j, atau dikosongkan."];
+        return ralat;
+    }
+
+    private static async Task<IResult> CiptaKenderaan(KenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct) =>
+        await SimpanKenderaan(null, masuk, db, audit, ct);
+
+    private static async Task<IResult> KemasKiniKenderaan(string noPendaftaran, KenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct) =>
+        await SimpanKenderaan(NormalkanNoPendaftaran(noPendaftaran), masuk with { NoPendaftaran = noPendaftaran }, db, audit, ct);
+
+    private static async Task<IResult> SimpanKenderaan(string? sedia, KenderaanMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        var ralat = SahkanKenderaan(masuk);
+        if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
+        var k = masuk with
+        {
+            NoPendaftaran = NormalkanNoPendaftaran(masuk.NoPendaftaran),
+            SyarikatId = NormalkanIdSyarikat(masuk.SyarikatId),
+            ModKod = masuk.ModKod.Trim(),
+        };
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        object? sebelum = null;
+        try
+        {
+            if (sedia is null)
+            {
+                await conn.ExecuteAsync(new CommandDefinition("""
+                    INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, had_laju_kmj, aktif)
+                    VALUES (@NoPendaftaran, @SyarikatId, @ModKod, @HadLajuKmj, @Aktif)
+                    """, k, tx, cancellationToken: ct));
+            }
+            else
+            {
+                sebelum = await conn.QuerySingleOrDefaultAsync<KenderaanMasuk>(new CommandDefinition("""
+                    SELECT no_pendaftaran AS NoPendaftaran, syarikat_id AS SyarikatId, mod_kod AS ModKod,
+                           had_laju_kmj::int AS HadLajuKmj, aktif AS Aktif
+                    FROM teras.kenderaan WHERE no_pendaftaran = @sedia FOR UPDATE
+                    """, new { sedia }, tx, cancellationToken: ct));
+                if (sebelum is null) return TypedResults.NotFound();
+                await conn.ExecuteAsync(new CommandDefinition("""
+                    UPDATE teras.kenderaan
+                    SET syarikat_id = @SyarikatId, mod_kod = @ModKod, had_laju_kmj = @HadLajuKmj, aktif = @Aktif, dikemas_kini_pada = now()
+                    WHERE no_pendaftaran = @NoPendaftaran
+                    """, k, tx, cancellationToken: ct));
+            }
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["noPendaftaran"] = [$"Kenderaan {k.NoPendaftaran} sudah didaftarkan."] });
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+        {
+            var medan = e.ConstraintName?.Contains("mod", StringComparison.Ordinal) == true ? "modKod" : "syarikatId";
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [medan] = [medan == "modKod" ? "Mod kenderaan tidak wujud." : $"Syarikat {k.SyarikatId} tidak wujud."],
+            });
+        }
+
+        if (sedia is null)
+        {
+            await audit.RekodAsync(TindakanAudit.KenderaanDicipta, k.NoPendaftaran, k, ct, conn, tx);
+        }
+        else
+        {
+            await audit.RekodAsync(TindakanAudit.KenderaanDikemasKini, k.NoPendaftaran, new { sebelum, selepas = k }, ct, conn, tx);
+        }
+        await tx.CommitAsync(ct);
+        return sedia is null ? TypedResults.Created($"/api/pentadbiran/kenderaan/{k.NoPendaftaran}", k) : TypedResults.Ok(k);
+    }
+
+    // ---------- Parameter ----------
+
+    private const string PilihParameter = """
+        SELECT kunci AS Kunci, nilai AS Nilai, minimum AS Minimum, maksimum AS Maksimum, unit AS Unit, keterangan AS Keterangan,
+               dikemas_kini_pada AS DikemasKiniPada, dikemas_kini_oleh AS DikemasKiniOleh
+        FROM tadbir.parameter
+        """;
+
+    private static async Task<IResult> SenaraiParameter(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await conn.QueryAsync<Parameter>(new CommandDefinition(PilihParameter + " ORDER BY kunci", cancellationToken: ct)));
+    }
+
+    private static async Task<IResult> KemasKiniParameter(string kunci, ParameterMasuk masuk, HttpContext http,
+        NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        var p = await conn.QuerySingleOrDefaultAsync<Parameter>(new CommandDefinition(PilihParameter + " WHERE kunci = @kunci FOR UPDATE",
+            new { kunci }, tx, cancellationToken: ct));
+        if (p is null) return TypedResults.NotFound();
+        if (masuk.Nilai < p.Minimum || masuk.Nilai > p.Maksimum)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["nilai"] = [$"Nilai mesti antara {p.Minimum} dan {p.Maksimum} {p.Unit}."],
+            });
+        }
+
+        await conn.ExecuteAsync(new CommandDefinition("""
+            UPDATE tadbir.parameter SET nilai = @Nilai, dikemas_kini_pada = now(), dikemas_kini_oleh = @Oleh WHERE kunci = @Kunci
+            """, new { masuk.Nilai, Oleh = JejakAudit.Pelaku(http.User), Kunci = kunci }, tx, cancellationToken: ct));
+        await audit.RekodAsync(TindakanAudit.ParameterDikemasKini, kunci, new { sebelum = p.Nilai, selepas = masuk.Nilai }, ct, conn, tx);
+        await tx.CommitAsync(ct);
+        return TypedResults.Ok(p with { Nilai = masuk.Nilai });
+    }
+
+    // ---------- Audit ----------
+
+    private static async Task<IResult> SenaraiAudit(string? pelaku, string? tindakan, string? sasaran, DateTimeOffset? dari, DateTimeOffset? hingga,
+        int? halaman, NpgsqlDataSource db, CancellationToken ct)
+    {
+        const int saiz = 50;
+        var h = Math.Max(1, halaman ?? 1);
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var rows = await conn.QueryAsync<RekodAudit>(new CommandDefinition("""
+            SELECT id AS Id, masa AS Masa, pelaku AS Pelaku, tindakan AS Tindakan, sasaran AS Sasaran,
+                   butiran::text AS Butiran, alamat_ip AS AlamatIp
+            FROM tadbir.log_audit
+            WHERE (@Pelaku::text IS NULL OR pelaku = @Pelaku)
+              AND (@Tindakan::text IS NULL OR tindakan = @Tindakan)
+              AND (@Sasaran::text IS NULL OR sasaran = @Sasaran)
+              AND (@Dari::timestamptz IS NULL OR masa >= @Dari)
+              AND (@Hingga::timestamptz IS NULL OR masa < @Hingga)
+            ORDER BY id DESC
+            LIMIT @Had OFFSET @Langkau
+            """,
+            new { Pelaku = Kosong(pelaku), Tindakan = Kosong(tindakan), Sasaran = Kosong(sasaran), Dari = dari, Hingga = hingga, Had = saiz + 1, Langkau = (h - 1) * saiz },
+            cancellationToken: ct));
+        var list = rows.ToList();
+        return TypedResults.Ok(new { halaman = h, adaSeterusnya = list.Count > saiz, rekod = list.Take(saiz) });
+    }
+
+    internal static string? Kosong(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    [GeneratedRegex("^[A-Z0-9-]{2,32}$")]
+    private static partial Regex IdSyarikatSah();
+
+    [GeneratedRegex("[^A-Z0-9]")]
+    private static partial Regex BukanAlnum();
+}
