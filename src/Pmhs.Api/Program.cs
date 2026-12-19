@@ -35,7 +35,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.Pentadbiran, p => p.RequireRole(Peranan.PentadbirSistem))
     .AddPolicy(Polisi.PemantauanTelematik, p => p.RequireRole(
         Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiBat, Peranan.PegawaiUppl, Peranan.PengendaliSyarikat))
-    .AddPolicy(Polisi.HantarTelematik, p => p.RequireRole(Peranan.SistemTelematik));
+    .AddPolicy(Polisi.HantarTelematik, p => p.RequireRole(Peranan.SistemTelematik))
+    .AddPolicy(Polisi.BukaRakaman, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiUppl));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -49,6 +50,15 @@ builder.Services.AddSingleton(kcAdmin);
 builder.Services.AddSingleton<TokenPentadbirKeycloak>();
 builder.Services.AddExceptionHandler<RalatKeycloakHandler>();
 builder.Services.AddHttpClient<IPengurusanPengguna, KeycloakPengurusanPengguna>(c => c.Timeout = TimeSpan.FromSeconds(10));
+
+// Telematik Berpusat (SF-TB): REST pull from providers and MQTT ingestion run as background services.
+builder.Services.AddHttpClient<PenarikTelematik>(c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHostedService<PerkhidmatanTarik>();
+var mqtt = new TetapanMqtt();
+builder.Configuration.GetSection("Mqtt").Bind(mqtt);
+builder.Services.AddSingleton(mqtt);
+builder.Services.AddSingleton<PelangganMqtt>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PelangganMqtt>());
 
 var app = builder.Build();
 
@@ -77,6 +87,7 @@ pentadbiran.MapGet("/ping", () => new { ok = true });
 pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
+pentadbiran.MapPentadbiranTelematik();
 app.MapKodRujukan(pentadbiran);
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).

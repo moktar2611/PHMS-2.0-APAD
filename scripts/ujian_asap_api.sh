@@ -26,6 +26,7 @@ PEMANTAU=$(token pmhs-pemantau-ujian pmhs-pemantau-dev-secret)
 PENTADBIR=$(token pmhs-pentadbir-ujian pmhs-pentadbir-dev-secret)
 UNIK=$(date +%s)
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+AWAL=$(date -u -d '-15 seconds' +%Y-%m-%dT%H:%M:%SZ)
 
 expect 200 "health ready"                         "$API/health/ready"
 expect 401 "no token is rejected"                 "$API/api/saya"
@@ -72,10 +73,40 @@ grep -q PENGGUNA_DICIPTA /tmp/pmhs-smoke-body && grep -q 2FA_DISET_SEMULA /tmp/p
 expect 403 "officer cannot manage users"          -H "Authorization: Bearer $PEMANTAU" "$API/api/pentadbiran/pengguna"
 
 # ---- Dashboard (SF-DASH) ----
-expect 202 "overspeed fix is accepted"            -H "Authorization: Bearer $TELEMATIK" -H 'Content-Type: application/json' \
-  -d "[{\"masa\":\"$NOW\",\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"latitud\":3.05,\"longitud\":101.6,\"kelajuanKmj\":97}]" \
+# Overspeed must last amaran.tempoh_laju_berterusan_saat (10 s by default): two fixes 15 s apart.
+expect 202 "sustained overspeed is accepted"      -H "Authorization: Bearer $TELEMATIK" -H 'Content-Type: application/json' \
+  -d "[{\"masa\":\"$AWAL\",\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"latitud\":3.05,\"longitud\":101.6,\"kelajuanKmj\":95},
+       {\"masa\":\"$NOW\",\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"latitud\":3.051,\"longitud\":101.6,\"kelajuanKmj\":97}]" \
   "$API/api/telematik/kedudukan"
 grep -q '"amaran":1' /tmp/pmhs-smoke-body || { echo "FAIL overspeed alert not raised"; cat /tmp/pmhs-smoke-body; exit 1; }
 expect 200 "officer sees dashboard"               -H "Authorization: Bearer $PEMANTAU" "$API/api/papan-pemuka?syarikat=ASAP$UNIK"
 grep -q '"amaranBelumDiakui":1' /tmp/pmhs-smoke-body || { echo "FAIL dashboard alert count"; cat /tmp/pmhs-smoke-body; exit 1; }
+
+# ---- Telematik Berpusat (SF-TB) ----
+expect 201 "admin: geofence zone"                 "${ADMIN[@]}" \
+  -d "{\"nama\":\"Zon Asap $UNIK\",\"jenis\":\"LARANGAN\",\"modKod\":[\"BARANGAN\"],\"geoJson\":\"{\\\"type\\\":\\\"Polygon\\\",\\\"coordinates\\\":[[[101.70,3.07],[101.72,3.07],[101.72,3.09],[101.70,3.09],[101.70,3.07]]]}\"}" \
+  "$API/api/pentadbiran/zon"
+expect 200 "officer sees zones as GeoJSON"        -H "Authorization: Bearer $PEMANTAU" "$API/api/telematik/zon"
+grep -q "Zon Asap $UNIK" /tmp/pmhs-smoke-body || { echo "FAIL zone missing from GeoJSON"; exit 1; }
+expect 202 "provider pushes a collision event"    -H "Authorization: Bearer $TELEMATIK" -H 'Content-Type: application/json' \
+  -d "[{\"rujukanPeristiwa\":\"ASAP-$UNIK\",\"noPendaftaran\":\"AS$UNIK\",\"syarikatId\":\"ASAP$UNIK\",\"jenis\":\"COLLISION\",\"masa\":\"$NOW\",\"latitud\":3.051,\"longitud\":101.6,\"adaRakaman\":true}]" \
+  "$API/api/telematik/peristiwa"
+grep -q '"amaran":1' /tmp/pmhs-smoke-body || { echo "FAIL collision alert not raised"; cat /tmp/pmhs-smoke-body; exit 1; }
+expect 200 "officer lists crash recordings"       -H "Authorization: Bearer $PEMANTAU" "$API/api/telematik/rakaman?syarikat=ASAP$UNIK"
+RAKAMAN=$(python3 -c 'import json; print(json.load(open("/tmp/pmhs-smoke-body"))[0]["id"])')
+expect 200 "officer opens 3-minute playback"      -H "Authorization: Bearer $PEMANTAU" "$API/api/telematik/rakaman/$RAKAMAN"
+grep -q '"sumberSampel":"GPS_HUB"' /tmp/pmhs-smoke-body || { echo "FAIL playback"; cat /tmp/pmhs-smoke-body; exit 1; }
+expect 201 "admin: register MQTT provider"        "${ADMIN[@]}" -d "{\"kod\":\"asap-$UNIK\",\"nama\":\"Penyedia Asap\"}" "$API/api/pentadbiran/penyedia"
+if command -v docker > /dev/null && docker compose ps mosquitto --status running -q | grep -q .; then
+  sleep 1
+  docker compose exec -T mosquitto mosquitto_pub -q 1 -t "pmhs/telematik/asap-$UNIK/AS$UNIK" \
+    -m "{\"masa\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"latitud\":3.06,\"longitud\":101.6,\"kelajuanKmj\":20}"
+  for i in $(seq 20); do
+    curl -s -H "Authorization: Bearer $PENTADBIR" "$API/api/pentadbiran/penyedia" | grep -q "\"kod\":\"asap-$UNIK\"[^}]*\"rekodSejamLepas\":1" && break
+    sleep 0.5
+  done
+  curl -s -H "Authorization: Bearer $PENTADBIR" "$API/api/pentadbiran/penyedia" | grep -q "\"kod\":\"asap-$UNIK\"[^}]*\"rekodSejamLepas\":1" \
+    || { echo "FAIL MQTT fix not ingested"; exit 1; }
+  echo "OK   MQTT fix ingested through the broker"
+fi
 echo "API smoke test passed"

@@ -1,0 +1,178 @@
+@page "/telematik/main-semula"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+
+<PageTitle>Main semula · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>@(Rakaman is null ? "Main semula jejak kenderaan" : $"Playback hentaman #{Rakaman}")</h1>
+    <a href="/telematik/rakaman">Senarai rakaman hentaman</a>
+</div>
+
+<SenaraiRalat Ralat="ralat" />
+
+@if (Rakaman is null)
+{
+    <form method="get" class="penapis" data-enhance="false">
+        <label>No. pendaftaran <input name="no" value="@No" required placeholder="cth. WXY1234" /></label>
+        <label>Dari (MYT) <input type="datetime-local" step="1" name="dari" value="@Label.MasaInput(dari)" /></label>
+        <label>Hingga (MYT) <input type="datetime-local" step="1" name="hingga" value="@Label.MasaInput(hingga)" /></label>
+        <button type="submit">Papar jejak</button>
+        <span class="bantuan">Maksimum 24 jam. Tanpa masa: sejam terakhir.</span>
+    </form>
+}
+
+@if (data is not null)
+{
+    <section class="kad-kpi" aria-label="Ringkasan">
+        <div class="kad"><span class="nilai">@data.NoPendaftaran</span><span>@(data.SyarikatId ?? "-")</span></div>
+        <div class="kad"><span class="nilai">@data.Sampel.Count</span><span>Sampel (@(data.SumberSampel == "PERANTI" ? "peranti, saat-demi-saat" : "GPS hub PMHS"))</span></div>
+        <div class="kad amaran"><span class="nilai">@data.Amaran.Count</span><span>Amaran dalam tempoh</span></div>
+        <div class="kad"><span class="nilai">@MaksLaju()</span><span>Kelajuan maksimum (km/j)</span></div>
+        @if (data.MasaHentaman is not null)
+        {
+            <div class="kad amaran"><span class="nilai">@Label.Masa(data.MasaHentaman)[11..]</span><span>Masa hentaman (MYT, @Label.Masa(data.MasaHentaman)[..10])</span></div>
+        }
+    </section>
+
+    @if (data.Rakaman is { } r)
+    {
+        <p class="kecil">
+            Punca: @Label.Punca(r.Punca)@(r.PenyediaKod is null ? "" : $" · {r.PenyediaKod}") · dibuka oleh @r.DiciptaOleh pada @Label.Masa(r.DiciptaPada)
+            @if (!string.IsNullOrEmpty(r.Catatan)) { <span> · @r.Catatan</span> }
+        </p>
+    }
+    @if (data.SumberSampel == "GPS_HUB" && data.MasaHentaman is not null)
+    {
+        <p class="notis penting">Peranti belum menghantar rakaman saat-demi-saat. Paparan ini menggunakan bacaan GPS yang diterima hub, jadi butiran 3 minit sebelum hentaman mungkin kurang tepat.</p>
+    }
+
+    @if (data.Sampel.Count == 0)
+    {
+        <p class="notis">Tiada data GPS bagi kenderaan ini dalam tempoh @Label.Masa(data.Dari) hingga @Label.Masa(data.Hingga).</p>
+    }
+    else
+    {
+        <section class="panel">
+            <div id="main-semula" class="peta" role="region" aria-label="Peta main semula"
+                 data-sumber="@SumberData()"
+                 data-zon="telematik/data/zon"
+                 data-jubin="@Config["Peta:UrlJubin"]"
+                 data-atribusi="@Config["Peta:Atribusi"]"></div>
+            <div class="kawalan-main" aria-label="Kawalan main semula">
+                <button type="button" id="ms-main" disabled>▶ Main</button>
+                <input type="range" id="ms-gelangsar" min="0" max="@(data.Sampel.Count - 1)" value="0" aria-label="Kedudukan masa" disabled />
+                <label>Kelajuan main
+                    <select id="ms-kadar">
+                        <option value="1">1×</option>
+                        <option value="2">2×</option>
+                        <option value="4" selected="@(data.MasaHentaman is null)">4×</option>
+                        <option value="16">16×</option>
+                        <option value="60">60×</option>
+                    </select>
+                </label>
+                <span id="ms-masa" class="nilai-main">-</span>
+                <span id="ms-laju" class="nilai-main">-</span>
+            </div>
+            <div id="ms-carta" class="carta-laju" aria-label="Graf kelajuan"></div>
+            <p class="petunjuk">
+                <span class="titik bergerak"></span> Kedudukan semasa
+                <span class="titik amaran"></span> Amaran
+                <span class="titik tiada"></span> Kenderaan berdekatan
+                <span class="garis-hentaman"></span> Titik hentaman
+            </p>
+        </section>
+    }
+
+    <section class="grid-papan">
+        <div class="panel">
+            <h2>Amaran dalam tempoh</h2>
+            @if (data.Amaran.Count == 0)
+            {
+                <p>Tiada amaran.</p>
+            }
+            else
+            {
+                <ul class="senarai-amaran">
+                    @foreach (var a in data.Amaran)
+                    {
+                        <li class="tahap-@a.Tahap.ToLowerInvariant()">
+                            <div><strong>@Label.Masa(a.Masa)[11..]</strong> · @Label.JenisAmaran(a.Jenis) <span class="label-tahap">@Label.Tahap(a.Tahap)</span></div>
+                            <div class="kecil">@a.Mesej · sumber @a.Sumber</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        @if (data.MasaHentaman is not null)
+        {
+            <div class="panel">
+                <h2>Kenderaan berdekatan semasa hentaman</h2>
+                @if (data.Berdekatan.Count == 0)
+                {
+                    <p>Tiada kenderaan lain dalam radius carian (±1 minit).</p>
+                }
+                else
+                {
+                    <table>
+                        <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Jarak (m)</th><th>Kelajuan</th><th>Masa</th></tr></thead>
+                        <tbody>
+                            @foreach (var k in data.Berdekatan)
+                            {
+                                <tr>
+                                    <td>@k.NoPendaftaran</td><td>@k.SyarikatId</td><td>@Math.Round(k.JarakM)</td>
+                                    <td>@(k.KelajuanKmj?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                                    <td>@Label.Masa(k.Masa)[11..]</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        }
+    </section>
+
+    @if (data.Sampel.Count > 0)
+    {
+        <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+        <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+        <script src="@Assets["js/main-semula.js"]"></script>
+    }
+}
+
+@code {
+    [Inject] private IConfiguration Config { get; set; } = default!;
+    [SupplyParameterFromQuery] public long? Rakaman { get; set; }
+    [SupplyParameterFromQuery] public string? No { get; set; }
+    [SupplyParameterFromQuery] public string? Dari { get; set; }
+    [SupplyParameterFromQuery] public string? Hingga { get; set; }
+
+    private MainSemula? data;
+    private DateTimeOffset? dari, hingga;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        dari = Label.BacaMasaMyt(Dari);
+        hingga = Label.BacaMasaMyt(Hingga);
+        if (Rakaman is null && string.IsNullOrWhiteSpace(No)) return;
+
+        var h = await Api.MainSemulaAsync(Rakaman is { } id ? $"api/telematik/rakaman/{id}" : "api/telematik/jejak" + Pertanyaan());
+        data = h.Nilai;
+        ralat = h.Berjaya ? null : h.Ralat;
+        if (data is not null && Rakaman is null)
+        {
+            dari = data.Dari;
+            hingga = data.Hingga;
+        }
+    }
+
+    private string Pertanyaan() => PmhsApiClient.Pertanyaan(
+        ("no", No),
+        ("dari", dari?.ToString("O", System.Globalization.CultureInfo.InvariantCulture)),
+        ("hingga", hingga?.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
+
+    private string SumberData() => Rakaman is { } id ? $"telematik/data/rakaman/{id}" : "telematik/data/jejak" + Pertanyaan();
+
+    private string MaksLaju() => data!.Sampel.Max(s => s.KelajuanKmj) is { } m ? Math.Round(m).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
+}

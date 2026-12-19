@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Pmhs.Api.Pentadbiran;
+using Pmhs.Api.Telematik;
 using Testcontainers.PostgreSql;
 
 namespace Pmhs.Api.Tests;
@@ -18,7 +19,7 @@ namespace Pmhs.Api.Tests;
 /// Runs the real API against a throwaway PostgreSQL + PostGIS + TimescaleDB container.
 /// Keycloak is replaced by a local signing key so tests can mint tokens with any role.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string Issuer = "http://ujian.local/realms/pmhs";
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("kunci-ujian-sahaja-panjang-sekurang-kurangnya-32-bait"));
@@ -33,10 +34,24 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public PenggunaPalsu Pengguna { get; } = new();
 
-    public async Task InitializeAsync() => await _db.StartAsync();
+    /// <summary>Stand-in for a telematics provider's API, for the REST pull tests.</summary>
+    public PenyediaPalsu Penyedia { get; } = new();
+
+    public virtual async Task InitializeAsync() => await _db.StartAsync();
+
+    /// <summary>Extra settings for subclasses (e.g. an MQTT broker).</summary>
+    protected virtual void TambahTetapan(IWebHostBuilder builder)
+    {
+    }
+
+    public virtual async Task DisposeAsyncTambahan()
+    {
+        await Task.CompletedTask;
+    }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
+        await DisposeAsyncTambahan();
         await _db.DisposeAsync();
         await base.DisposeAsync();
     }
@@ -45,6 +60,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseSetting("ConnectionStrings:Pmhs", _db.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        // Tests call PenarikTelematik directly; the background puller would race with them.
+        builder.UseSetting("Telematik:Tarik:Aktif", "false");
+        builder.UseSetting("Telematik:RahsiaPenyedia:palsu", "rahsia-ujian");
+        builder.UseSetting("Mqtt:Hos", ""); // appsettings.Development.json points at a local broker
+        TambahTetapan(builder);
         builder.ConfigureTestServices(services =>
         {
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
@@ -57,6 +77,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             });
             services.RemoveAll<IPengurusanPengguna>();
             services.AddSingleton<IPengurusanPengguna>(Pengguna);
+            services.AddHttpClient<PenarikTelematik>().ConfigurePrimaryHttpMessageHandler(() => Penyedia).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
     }
 

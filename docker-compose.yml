@@ -52,6 +52,18 @@ services:
       timeout: 5s
       retries: 60
 
+  # MQTT broker for telematics providers (SF-TB). DEV ONLY: anonymous access. Production needs one account per
+  # provider and an ACL that limits each to pmhs/telematik/<kod>/#, because PMHS trusts the topic's provider code.
+  mosquitto:
+    image: ${PMHS_MQTT_IMAGE:-eclipse-mosquitto:2}
+    command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+    ports: ["1883:1883"]
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/broker/uptime' -C 1 -W 3 > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   pgdata:
   kcdata:

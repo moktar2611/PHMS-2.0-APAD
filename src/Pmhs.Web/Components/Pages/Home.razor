@@ -74,6 +74,7 @@ else
             <h2>Peta masa nyata</h2>
             <div id="peta" class="peta" role="region" aria-label="Peta kedudukan kenderaan"
                  data-sumber="@($"papan-pemuka/data{(string.IsNullOrEmpty(Syarikat) ? "" : "?syarikat=" + Uri.EscapeDataString(Syarikat))}")"
+                 data-zon="telematik/data/zon"
                  data-jubin="@Config["Peta:UrlJubin"]"
                  data-atribusi="@Config["Peta:Atribusi"]"
                  data-selang="@data.SelangSaat"></div>
@@ -82,6 +83,8 @@ else
                 <span class="titik berhenti"></span> Berhenti
                 <span class="titik tiada"></span> Tiada isyarat
                 <span class="titik amaran"></span> Ada amaran
+                <span class="kotak-zon larangan"></span> Zon larangan
+                <span class="kotak-zon permit"></span> Zon permit
             </p>
         </div>
 
@@ -101,7 +104,7 @@ else
                                 <strong>@a.NoPendaftaran</strong> · <NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" />
                                 <span class="label-tahap"><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></span>
                             </div>
-                            <div class="kecil">@a.Mesej · @Label.Masa(a.Masa)</div>
+                            <div class="kecil">@a.Mesej · @Label.Masa(a.Masa) · <a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak" : "Playback")</a></div>
                             <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
                                 <AntiforgeryToken />
                                 <button type="submit" class="kecil">Akui</button>

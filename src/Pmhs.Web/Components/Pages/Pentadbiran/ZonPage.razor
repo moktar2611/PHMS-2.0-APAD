@@ -1,0 +1,149 @@
+@page "/pentadbiran/zon"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+@inject IConfiguration Config
+
+<PageTitle>Zon geofence · PMHS 2.0</PageTitle>
+
+<h1>Zon geofence</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>@(Borang.Id is null ? "Zon baharu" : $"Kemas kini zon #{Borang.Id}")</h2>
+    <div id="peta-zon" class="peta" role="region" aria-label="Peta untuk melukis sempadan zon"
+         data-zon="telematik/data/zon" data-edit="@Borang.Id"
+         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+    <div class="tindakan kawalan-lukis">
+        <button type="button" id="zon-mula">Lukis sempadan baharu</button>
+        <button type="button" id="zon-siap" disabled>Siap</button>
+        <button type="button" id="zon-buang" disabled>Buang titik terakhir</button>
+        <span class="bantuan" id="zon-arahan">Klik "Lukis sempadan baharu", kemudian klik pada peta untuk setiap bucu. Klik "Siap" untuk menutup poligon.</span>
+    </div>
+
+    <EditForm Model="Borang" FormName="zon" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+        <input type="hidden" name="Borang.Id" value="@Borang.Id" />
+        <label>Nama zon <InputText @bind-Value="Borang.Nama" required placeholder="cth. Zon Larangan Kenderaan Berat Pusat Bandar KL" /></label>
+        <label>
+            Jenis
+            <InputSelect @bind-Value="Borang.Jenis">
+                @foreach (var j in new[] { "LARANGAN", "PERMIT", "PEMANTAUAN" })
+                {
+                    <option value="@j">@Label.JenisZon(j)</option>
+                }
+            </InputSelect>
+        </label>
+        <fieldset>
+            <legend>Terpakai kepada mod kenderaan <span class="bantuan">(tiada pilihan = semua mod)</span></legend>
+            @foreach (var m in mod)
+            {
+                <label class="pilihan">
+                    <input type="checkbox" name="Borang.Mod[@m.Kod]" value="true" checked="@(Borang.Mod.GetValueOrDefault(m.Kod))" /> @m.Nama
+                </label>
+            }
+        </fieldset>
+        <label>Had laju dalam zon (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="10" max="200" class="pendek" />
+            <span class="bantuan">Pilihan. Jika lebih rendah daripada had kenderaan, had zon digunakan semasa di dalam zon.</span>
+        </label>
+        <label>Sempadan (GeoJSON Polygon / MultiPolygon, susunan [longitud, latitud])
+            <InputTextArea id="zon-geojson" @bind-Value="Borang.GeoJson" rows="4" required />
+        </label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <div class="tindakan">
+            <button type="submit">@(Borang.Id is null ? "Cipta zon" : "Simpan")</button>
+            @if (Borang.Id is not null)
+            {
+                <a href="/pentadbiran/zon">Batal</a>
+            }
+        </div>
+    </EditForm>
+    <p class="bantuan">
+        Larangan: amaran apabila kenderaan memasuki zon (cth. zon larangan kenderaan berat). Permit: amaran "Luar zon permit" apabila kenderaan
+        keluar (cth. kawasan permit bas persiaran). Pemantauan: tiada amaran masuk/keluar; untuk had laju zon dan carian kenderaan berdekatan.
+        GUESS: kenderaan yang pertama kali dikesan di dalam zon larangan tidak dicetuskan amaran.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Senarai zon</h2>
+    @if (senarai.Count == 0)
+    {
+        <p>Belum ada zon.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Nama</th><th>Jenis</th><th>Mod</th><th>Had laju</th><th>Luas (km²)</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var z in senarai)
+                {
+                    <tr>
+                        <td>@z.Nama</td>
+                        <td>@Label.JenisZon(z.Jenis)</td>
+                        <td>@(z.ModKod is { Length: > 0 } ? string.Join(", ", z.ModKod) : "Semua")</td>
+                        <td>@(z.HadLajuKmj?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                        <td>@z.LuasKm2.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        <td>@(z.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@Label.Masa(z.DikemasKiniPada)</td>
+                        <td><a href="/pentadbiran/zon?edit=@z.Id">Kemas kini</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["js/zon.js"]"></script>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public int? Edit { get; set; }
+    [SupplyParameterFromForm(FormName = "zon", Name = "Borang")] public BorangZon? BorangMasuk { get; set; }
+
+    private BorangZon Borang = new() { Aktif = true, Jenis = "LARANGAN" };
+    private IReadOnlyList<Zon> senarai = [];
+    private IReadOnlyList<ModKenderaan> mod = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        senarai = await Api.SenaraiZonAsync();
+        mod = await Api.SenaraiModAsync();
+        if (BorangMasuk is null && senarai.FirstOrDefault(z => z.Id == Edit) is { } z)
+        {
+            Borang = new BorangZon
+            {
+                Id = z.Id, Nama = z.Nama, Jenis = z.Jenis, HadLajuKmj = z.HadLajuKmj, GeoJson = z.GeoJson, Aktif = z.Aktif,
+                Mod = (z.ModKod ?? []).ToDictionary(m => m, _ => true),
+            };
+        }
+    }
+
+    private async Task SimpanAsync()
+    {
+        var modDipilih = Borang.Mod.Where(m => m.Value).Select(m => m.Key).ToArray();
+        var h = await Api.SimpanZonAsync(Borang.Id, new ZonMasuk(Borang.Nama ?? "", Borang.Jenis ?? "", modDipilih.Length == 0 ? null : modDipilih,
+            Borang.HadLajuKmj, Borang.GeoJson ?? "", Borang.Aktif));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/zon?mesej={Uri.EscapeDataString($"Zon {Borang.Nama?.Trim()} disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangZon
+    {
+        public int? Id { get; set; }
+        public string? Nama { get; set; }
+        public string? Jenis { get; set; }
+        public int? HadLajuKmj { get; set; }
+        public string? GeoJson { get; set; }
+        public bool Aktif { get; set; }
+        public Dictionary<string, bool> Mod { get; set; } = new(StringComparer.Ordinal);
+    }
+}

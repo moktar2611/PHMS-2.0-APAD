@@ -20,7 +20,8 @@ public sealed record Ringkasan(
 
 public sealed record Amaran(
     long Id, DateTimeOffset Masa, string NoPendaftaran, string SyarikatId, string Jenis, string Tahap, string Mesej,
-    double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh);
+    double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh,
+    string Sumber = "PMHS", long? RakamanId = null);
 
 public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran,
     int SelangSaat = 30);
@@ -74,6 +75,34 @@ public sealed record StatusSumber(string Sumber, DateTimeOffset TerakhirDiterima
 
 public sealed record StatusSistem(DateTimeOffset Masa, bool PangkalanData, bool Keycloak, string? MigrasiTerakhir,
     string? VersiPostgres, string? VersiTimescale, string? VersiPostgis, IReadOnlyList<StatusSumber> SumberTelematik);
+
+// ---- Telematik Berpusat ----
+public sealed record Zon(int Id, string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, bool Aktif, string GeoJson, double LuasKm2,
+    DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
+
+public sealed record ZonMasuk(string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, string GeoJson, bool Aktif);
+
+public sealed record Penyedia(string Kod, string Nama, string? KlienId, string? UrlTarik, string? UrlToken, string? KlienTarik, int SelangTarikSaat,
+    bool Aktif, DateTimeOffset? TerakhirTarik, DateTimeOffset? TerakhirTarikOk, string? RalatTarik, DateTimeOffset? TerakhirDiterima, long RekodSejamLepas);
+
+public sealed record PenyediaMasuk(string Kod, string Nama, string? KlienId, string? UrlTarik, string? UrlToken, string? KlienTarik, int SelangTarikSaat, bool Aktif);
+
+public sealed record HasilTarik(int Kedudukan, int Peristiwa, int Amaran, int Rakaman, int TidakDikenali);
+
+public sealed record RakamanRingkas(long Id, string NoPendaftaran, string SyarikatId, DateTimeOffset MasaHentaman, string Punca, string? PenyediaKod,
+    string? Catatan, string DiciptaOleh, DateTimeOffset DiciptaPada, int BilanganSampel, double? Latitud, double? Longitud);
+
+public sealed record RakamanManualMasuk(string NoPendaftaran, DateTimeOffset MasaHentaman, string? Catatan);
+
+public sealed record IdBaharu(long Id);
+
+public sealed record Sampel(DateTimeOffset Masa, double Latitud, double Longitud, float? KelajuanKmj, float? ArahDarjah,
+    float? PecutanX, float? PecutanY, float? PecutanZ, bool? Brek);
+
+public sealed record KenderaanBerdekatan(string NoPendaftaran, string SyarikatId, DateTimeOffset Masa, double Latitud, double Longitud, float? KelajuanKmj, double JarakM);
+
+public sealed record MainSemula(string NoPendaftaran, string? SyarikatId, DateTimeOffset Dari, DateTimeOffset Hingga, DateTimeOffset? MasaHentaman,
+    string SumberSampel, IReadOnlyList<Sampel> Sampel, IReadOnlyList<Amaran> Amaran, IReadOnlyList<KenderaanBerdekatan> Berdekatan, RakamanRingkas? Rakaman);
 
 /// <summary>Result of a write call: either success with a value, or the API's validation/problem messages.</summary>
 public sealed record Hasil<T>(T? Nilai, IReadOnlyList<string> Ralat)
@@ -201,6 +230,50 @@ public sealed class PmhsApiClient(HttpClient http)
     public Task<StatusSistem?> StatusAsync(CancellationToken ct = default) =>
         http.GetFromJsonAsync<StatusSistem>("api/pentadbiran/status", ct);
 
+    // ---- Telematik Berpusat ----
+    public async Task<IReadOnlyList<Zon>> SenaraiZonAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Zon>>("api/pentadbiran/zon", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanZonAsync(int? id, ZonMasuk z, CancellationToken ct = default) =>
+        id is null
+            ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/zon", z, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/zon/{id}", z, ct);
+
+    public async Task<IReadOnlyList<Penyedia>> SenaraiPenyediaAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<Penyedia>>("api/pentadbiran/penyedia", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanPenyediaAsync(bool baru, PenyediaMasuk p, CancellationToken ct = default) =>
+        baru
+            ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/penyedia", p, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/penyedia/{Uri.EscapeDataString(p.Kod)}", p, ct);
+
+    public Task<Hasil<HasilTarik>> TarikSekarangAsync(string kod, CancellationToken ct = default) =>
+        HantarAsync<HasilTarik>(HttpMethod.Post, $"api/pentadbiran/penyedia/{Uri.EscapeDataString(kod)}/tarik", null, ct);
+
+    public async Task<IReadOnlyList<RakamanRingkas>> SenaraiRakamanAsync(string? syarikat, CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<RakamanRingkas>>("api/telematik/rakaman" + Q(("syarikat", syarikat)), ct) ?? [];
+
+    public Task<Hasil<IdBaharu>> BukaRakamanManualAsync(RakamanManualMasuk r, CancellationToken ct = default) =>
+        HantarAsync<IdBaharu>(HttpMethod.Post, "api/telematik/rakaman/manual", r, ct);
+
+    /// <summary>Playback data, or null when not found / not allowed. Validation messages come back in Ralat.</summary>
+    public async Task<Hasil<MainSemula>> MainSemulaAsync(string laluan, CancellationToken ct = default)
+    {
+        using var res = await http.GetAsync(laluan, ct);
+        if (res.IsSuccessStatusCode) return new Hasil<MainSemula>(await res.Content.ReadFromJsonAsync<MainSemula>(Json, ct), []);
+        if (res.StatusCode == HttpStatusCode.Unauthorized) throw new HttpRequestException("Unauthorized", null, res.StatusCode);
+        return new Hasil<MainSemula>(null, await RalatAsync(res, ct));
+    }
+
+    /// <summary>Raw JSON for the map scripts (playback, zones), passed through unchanged with the user's token.</summary>
+    public async Task<(HttpStatusCode Status, string Body)> MentahAsync(string laluan, CancellationToken ct = default)
+    {
+        using var res = await http.GetAsync(laluan, ct);
+        return (res.StatusCode, await res.Content.ReadAsStringAsync(ct));
+    }
+
+    public static string Pertanyaan(params (string Key, string? Value)[] items) => Q(items);
+
     private async Task<Hasil<T>> HantarAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(method, path);
@@ -227,7 +300,12 @@ public sealed class PmhsApiClient(HttpClient http)
                 return errors.EnumerateObject().SelectMany(p => p.Value.EnumerateArray().Select(v => v.GetString() ?? "")).ToList();
             }
             if (root.TryGetProperty("mesej", out var mesej)) return [mesej.GetString() ?? ""];
-            if (root.TryGetProperty("title", out var title) && res.StatusCode != HttpStatusCode.NotFound) return [title.GetString() ?? ""];
+            if (root.TryGetProperty("title", out var title) && res.StatusCode != HttpStatusCode.NotFound)
+            {
+                return [root.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String
+                    ? $"{title.GetString()}: {detail.GetString()}"
+                    : title.GetString() ?? ""];
+            }
         }
         catch (JsonException)
         {

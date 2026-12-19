@@ -22,11 +22,16 @@
             <nav class="side" aria-label="Navigasi utama">
                 <NavLink href="/" Match="NavLinkMatch.All">Papan Pemuka</NavLink>
                 <NavLink href="/amaran">Amaran</NavLink>
+                <span class="side-head">Telematik Berpusat</span>
+                <NavLink href="/telematik/main-semula">Main semula jejak</NavLink>
+                <NavLink href="/telematik/rakaman">Rakaman hentaman</NavLink>
                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
                     <span class="side-head">Pentadbiran</span>
                     <NavLink href="/pentadbiran/pengguna">Pengguna &amp; akses</NavLink>
                     <NavLink href="/pentadbiran/syarikat">Syarikat pengendali</NavLink>
                     <NavLink href="/pentadbiran/kenderaan">Kenderaan</NavLink>
+                    <NavLink href="/pentadbiran/zon">Zon geofence</NavLink>
+                    <NavLink href="/pentadbiran/penyedia">Penyedia telematik</NavLink>
                     <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
                     <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
                     <NavLink href="/pentadbiran/senarai-kod">Senarai kod</NavLink>

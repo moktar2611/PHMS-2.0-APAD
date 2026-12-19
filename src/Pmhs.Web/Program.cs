@@ -79,6 +79,25 @@ app.MapGet("/papan-pemuka/data", async (string? syarikat, PmhsApiClient api, Can
     return Results.Content(body, "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Telematik Berpusat map scripts: playback track, history track and geofence zones, same proxy rule as above.
+app.MapGet("/telematik/data/rakaman/{id:long}", async (long id, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync($"api/telematik/rakaman/{id}", ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
+
+app.MapGet("/telematik/data/jejak", async (string no, string? dari, string? hingga, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/telematik/jejak" + PmhsApiClient.Pertanyaan(("no", no), ("dari", dari), ("hingga", hingga)), ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
+
+app.MapGet("/telematik/data/zon", async (PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/telematik/zon", ct);
+    return Results.Content(body, "application/geo+json", statusCode: (int)status);
+}).RequireAuthorization();
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))

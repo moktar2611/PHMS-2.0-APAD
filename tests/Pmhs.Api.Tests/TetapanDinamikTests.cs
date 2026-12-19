@@ -22,10 +22,12 @@ public sealed class TetapanDinamikTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
-    public async Task Migrasi_V0002a_berjalan_selepas_V0002()
+    public async Task Migrasi_V0002a_berjalan_sebelum_V0003()
     {
-        var status = await Admin().GetFromJsonAsync<JsonElement>("/api/pentadbiran/status");
-        Assert.EndsWith("V0002a__tetapan_dinamik.sql", status.GetProperty("migrasiTerakhir").GetString());
+        // V0003 seeds a parameter group into V0002a's table, so this only works when V0002a ran first.
+        var senarai = await Admin().GetFromJsonAsync<List<Parameter>>("/api/pentadbiran/parameter");
+        var p = senarai!.Single(x => x.Kunci == KunciParameter.RakamanSaatSebelum);
+        Assert.Equal("Rakaman hentaman", p.NamaKumpulan);
     }
 
     [Fact]
@@ -98,7 +100,7 @@ public sealed class TetapanDinamikTests(ApiFactory factory) : IClassFixture<ApiF
             (await Admin().PostAsJsonAsync("/api/pentadbiran/kenderaan", new KenderaanMasuk(no, syarikat, kod, null))).StatusCode);
         var telematik = factory.ClientAs("penyedia", [Peranan.SistemTelematik]);
         var res = await telematik.PostAsJsonAsync("/api/telematik/kedudukan",
-            new[] { new KedudukanMasuk(DateTimeOffset.UtcNow, no, syarikat, 3.1, 101.6, 65f, 0f) });
+            LajuBerterusan(no, syarikat, 65f));
         Assert.Equal(1, (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("amaran").GetInt32());
 
         Assert.Equal(HttpStatusCode.OK,
@@ -122,7 +124,7 @@ public sealed class TetapanDinamikTests(ApiFactory factory) : IClassFixture<ApiF
         try
         {
             await factory.ClientAs("penyedia", [Peranan.SistemTelematik]).PostAsJsonAsync("/api/telematik/kedudukan",
-                new[] { new KedudukanMasuk(DateTimeOffset.UtcNow, no, syarikat, 3.1, 101.6, 91f, 0f) });
+                LajuBerterusan(no, syarikat, 91f));
             var a = (await Admin().GetFromJsonAsync<List<Amaran>>($"/api/amaran?syarikat={syarikat}"))!.Single();
             Assert.Equal("KRITIKAL", a.Tahap);
         }
@@ -167,5 +169,16 @@ public sealed class TetapanDinamikTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.Equal(30, (await pegawai.GetFromJsonAsync<PapanPemukaData>("/api/papan-pemuka"))!.SelangSaat);
         var paparan = await factory.ClientAs("op", [Peranan.PengendaliSyarikat], "SYK001").GetFromJsonAsync<JsonElement>("/api/rujukan/paparan");
         Assert.Equal(30, paparan.GetProperty("selangMuatSemulaSaat").GetInt32());
+    }
+
+    // Overspeed must last amaran.tempoh_laju_berterusan_saat (10 s) before it raises an alert.
+    private static KedudukanMasuk[] LajuBerterusan(string no, string syarikat, float laju)
+    {
+        var kini = DateTimeOffset.UtcNow;
+        return
+        [
+            new KedudukanMasuk(kini.AddSeconds(-15), no, syarikat, 3.1, 101.6, laju, 0f),
+            new KedudukanMasuk(kini, no, syarikat, 3.1001, 101.6, laju, 0f),
+        ];
     }
 }
