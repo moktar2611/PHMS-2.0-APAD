@@ -55,6 +55,10 @@ public static class Label
         ("KENDERAAN_DIKEMAS_KINI", "Kenderaan dikemas kini"),
         ("PARAMETER_DIKEMAS_KINI", "Parameter dikemas kini"),
         ("AMARAN_DIAKUI", "Amaran diakui"),
+        ("MOD_KENDERAAN_DICIPTA", "Mod kenderaan ditambah"),
+        ("MOD_KENDERAAN_DIKEMAS_KINI", "Mod kenderaan dikemas kini"),
+        ("KOD_DICIPTA", "Kod ditambah"),
+        ("KOD_DIKEMAS_KINI", "Kod dikemas kini"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;

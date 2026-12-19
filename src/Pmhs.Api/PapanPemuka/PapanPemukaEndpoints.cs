@@ -25,7 +25,9 @@ public sealed record Amaran(
     long Id, DateTimeOffset Masa, string NoPendaftaran, string SyarikatId, string Jenis, string Tahap, string Mesej,
     double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh);
 
-public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran);
+/// <summary>SelangSaat: how often screens should refresh this data (papan_pemuka.selang_muat_semula_saat).</summary>
+public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran,
+    int SelangSaat = 30);
 
 /// <summary>Dashboard Pemantauan (SF-DASH): fleet status, map positions and alerts, filtered by the caller's company.</summary>
 public static class PapanPemukaEndpoints
@@ -117,7 +119,8 @@ public static class PapanPemukaEndpoints
             kenderaan.Select(k => k.SyarikatId).Distinct(StringComparer.Ordinal).Count(),
             minitAktif);
 
-        return TypedResults.Ok(new PapanPemukaData(DateTimeOffset.UtcNow, ringkasan, kenderaan, amaran));
+        return TypedResults.Ok(new PapanPemukaData(DateTimeOffset.UtcNow, ringkasan, kenderaan, amaran,
+            p.GetValueOrDefault(KunciParameter.SelangMuatSemulaSaat, 30)));
     }
 
     private static async Task<IResult> SenaraiAmaran(string? syarikat, bool? semua, int? had, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)

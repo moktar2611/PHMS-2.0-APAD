@@ -5,7 +5,7 @@
 
 <PageTitle>Amaran · PMHS 2.0</PageTitle>
 
-<div class="tajuk">
+<div class="tajuk" data-langsung-selang="@selang">
     <h1>Amaran</h1>
     <span>
         @if (Semua)
@@ -25,13 +25,15 @@
 {
     <p class="notis">Peranan anda tidak membenarkan paparan amaran.</p>
 }
-else if (senarai.Count == 0)
-{
-    <p>Tiada amaran.</p>
-}
 else
 {
-    <div class="jadual-skrol">
+    <div class="jadual-skrol" data-langsung="senarai-amaran">
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada amaran.</p>
+    }
+    else
+    {
         <table data-testid="senarai-amaran">
             <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Status</th></tr></thead>
             <tbody>
@@ -41,8 +43,8 @@ else
                         <td>@Label.Masa(a.Masa)</td>
                         <td>@a.NoPendaftaran</td>
                         <td>@a.SyarikatId</td>
-                        <td>@Label.JenisAmaran(a.Jenis)</td>
-                        <td>@Label.Tahap(a.Tahap)</td>
+                        <td><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /></td>
+                        <td><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></td>
                         <td>@a.Mesej</td>
                         <td>
                             @if (a.DiakuiPada is null)
@@ -61,7 +63,9 @@ else
                 }
             </tbody>
         </table>
+    }
     </div>
+    <script src="@Assets["js/langsung.js"]"></script>
 }
 
 @code {
@@ -69,12 +73,14 @@ else
     private IReadOnlyList<Amaran> senarai = [];
     private IReadOnlyList<string>? ralat;
     private bool dilarang;
+    private int selang = 30;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             senarai = await Api.AmaranAsync(Semua);
+            selang = await Api.SelangMuatSemulaAsync();
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {

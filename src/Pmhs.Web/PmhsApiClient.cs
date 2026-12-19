@@ -22,7 +22,8 @@ public sealed record Amaran(
     long Id, DateTimeOffset Masa, string NoPendaftaran, string SyarikatId, string Jenis, string Tahap, string Mesej,
     double? Latitud, double? Longitud, float? Nilai, float? Had, DateTimeOffset? DiakuiPada, string? DiakuiOleh);
 
-public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran);
+public sealed record PapanPemukaData(DateTimeOffset Masa, Ringkasan Ringkasan, IReadOnlyList<KenderaanPapan> Kenderaan, IReadOnlyList<Amaran> Amaran,
+    int SelangSaat = 30);
 
 // ---- Pentadbiran ----
 public sealed record Pengguna(
@@ -41,7 +42,9 @@ public sealed record Syarikat(string Id, string Nama, string? NoLesen, bool Akti
 
 public sealed record SyarikatMasuk(string Id, string Nama, string? NoLesen, bool Aktif);
 
-public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj);
+public sealed record ModKenderaan(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif = true, int Susunan = 100);
+
+public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalaiKmj, bool Aktif, int Susunan);
 
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
     int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada);
@@ -49,7 +52,15 @@ public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? 
 public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif);
 
 public sealed record Parameter(string Kunci, int Nilai, int Minimum, int Maksimum, string Unit, string Keterangan,
+    DateTimeOffset DikemasKiniPada, string DikemasKiniOleh, int Skala = 0, IReadOnlyDictionary<string, string>? Pilihan = null,
+    string? Kumpulan = null, string? NamaKumpulan = null, decimal NilaiPapar = 0, decimal MinimumPapar = 0, decimal MaksimumPapar = 0);
+
+public sealed record KategoriKod(string Kod, string Nama, string? Keterangan, bool BolehTambah);
+
+public sealed record ItemKod(string Kategori, string Kod, string Nama, string? Keterangan, int Susunan, bool Aktif,
     DateTimeOffset DikemasKiniPada, string DikemasKiniOleh);
+
+public sealed record KodMasuk(string Kod, string Nama, string? Keterangan, int Susunan, bool Aktif);
 
 public sealed record RekodAudit(long Id, DateTimeOffset Masa, string Pelaku, string Tindakan, string? Sasaran, string? Butiran, string? AlamatIp);
 
@@ -151,7 +162,36 @@ public sealed class PmhsApiClient(HttpClient http)
     public async Task<IReadOnlyList<Parameter>> SenaraiParameterAsync(CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<Parameter>>("api/pentadbiran/parameter", ct) ?? [];
 
-    public Task<Hasil<bool>> SimpanParameterAsync(string kunci, int nilai, CancellationToken ct = default) =>
+    public Task<Hasil<bool>> SimpanModAsync(bool baru, ModKenderaanMasuk m, CancellationToken ct = default) =>
+        baru
+            ? HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/mod-kenderaan", m, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/mod-kenderaan/{Uri.EscapeDataString(m.Kod)}", m, ct);
+
+    public async Task<int> SelangMuatSemulaAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var d = await http.GetFromJsonAsync<Dictionary<string, int>>("api/rujukan/paparan", ct);
+            return d?.GetValueOrDefault("selangMuatSemulaSaat", 30) ?? 30;
+        }
+        catch (HttpRequestException)
+        {
+            return 30;
+        }
+    }
+
+    public async Task<IReadOnlyList<ItemKod>> SemuaKodAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<ItemKod>>("api/rujukan/kod", ct) ?? [];
+
+    public async Task<IReadOnlyList<KategoriKod>> SenaraiKategoriKodAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<KategoriKod>>("api/pentadbiran/kategori-kod", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanKodAsync(string kategori, bool baru, KodMasuk k, CancellationToken ct = default) =>
+        baru
+            ? HantarAsync<bool>(HttpMethod.Post, $"api/pentadbiran/kod/{Uri.EscapeDataString(kategori)}", k, ct)
+            : HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/kod/{Uri.EscapeDataString(kategori)}/{Uri.EscapeDataString(k.Kod)}", k, ct);
+
+    public Task<Hasil<bool>> SimpanParameterAsync(string kunci, decimal nilai, CancellationToken ct = default) =>
         HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/parameter/{Uri.EscapeDataString(kunci)}", new { nilai }, ct);
 
     public Task<HalamanAudit?> AuditAsync(string? pelaku, string? tindakan, string? sasaran, int halaman, CancellationToken ct = default) =>

@@ -86,7 +86,8 @@ public static class TelematikEndpoints
 
     /// <summary>
     /// First alert rule for the dashboard: speed above the vehicle's limit raises one LAJU_BERLEBIHAN alert,
-    /// then stays quiet for that vehicle for amaran.tempoh_senyap_laju_minit.
+    /// then stays quiet for that vehicle for amaran.tempoh_senyap_laju_minit. It is KRITIKAL when the speed is
+    /// amaran.laju_kritikal_lebih_kmj or more above the limit.
     /// Limit order: the vehicle's own limit, then its mode's default, then amaran.had_laju_tanpa_daftar_kmj.
     /// GUESS: a single fix over the limit is enough. The SF-TB prototype waits 10 s of sustained speed to
     /// absorb GPS spikes; that belongs to the Q2 trigger engine together with harsh events and geofences.
@@ -111,7 +112,7 @@ public static class TelematikEndpoints
             )
             INSERT INTO telematik.amaran (masa, no_pendaftaran, syarikat_id, jenis, tahap, mesej, lokasi, nilai, had)
             SELECT c.masa, c.no_pendaftaran, c.syarikat_id, 'LAJU_BERLEBIHAN',
-                   CASE WHEN c.kelajuan >= c.had + 30 THEN 'KRITIKAL' ELSE 'TINGGI' END,
+                   CASE WHEN c.kelajuan >= c.had + @LebihKritikal THEN 'KRITIKAL' ELSE 'TINGGI' END,
                    format('Laju berlebihan: %s km/j (had %s km/j)', round(c.kelajuan::numeric), round(c.had::numeric)),
                    ST_SetSRID(ST_MakePoint(c.lon, c.lat), 4326)::geography, c.kelajuan, c.had
             FROM calon c
@@ -131,6 +132,7 @@ public static class TelematikEndpoints
             Lon = laju.Select(k => k.Longitud).ToArray(),
             HadTanpaDaftar = p.GetValueOrDefault(KunciParameter.HadLajuTanpaDaftarKmj, 90),
             Senyap = p.GetValueOrDefault(KunciParameter.TempohSenyapLajuMinit, 5),
+            LebihKritikal = p.GetValueOrDefault(KunciParameter.LajuKritikalLebihKmj, 30),
         }, tx, cancellationToken: ct));
     }
 

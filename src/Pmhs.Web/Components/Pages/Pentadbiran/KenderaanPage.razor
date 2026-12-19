@@ -44,7 +44,7 @@ else
                 Mod
                 <InputSelect @bind-Value="Borang.ModKod" required>
                     <option value="">— Pilih —</option>
-                    @foreach (var m in mod)
+                    @foreach (var m in mod.Where(m => m.Aktif || m.Kod == Borang.ModKod))
                     {
                         <option value="@m.Kod">@m.Nama (had lalai @m.HadLajuLalaiKmj km/j)</option>
                     }

@@ -61,4 +61,8 @@ public static class TindakanAudit
     public const string KenderaanDikemasKini = "KENDERAAN_DIKEMAS_KINI";
     public const string ParameterDikemasKini = "PARAMETER_DIKEMAS_KINI";
     public const string AmaranDiakui = "AMARAN_DIAKUI";
+    public const string ModKenderaanDicipta = "MOD_KENDERAAN_DICIPTA";
+    public const string ModKenderaanDikemasKini = "MOD_KENDERAAN_DIKEMAS_KINI";
+    public const string KodDicipta = "KOD_DICIPTA";
+    public const string KodDikemasKini = "KOD_DIKEMAS_KINI";
 }

@@ -6,29 +6,58 @@
 <PageTitle>Parameter sistem · PMHS 2.0</PageTitle>
 
 <h1>Parameter sistem</h1>
-<p>Nilai berikut berkuat kuasa serta-merta tanpa pelancaran semula. Setiap perubahan direkodkan dalam jejak audit.</p>
+<p>Peraturan dan ambang yang boleh diubah tanpa pelancaran semula. Nilai baharu berkuat kuasa pada permintaan seterusnya dan setiap perubahan direkodkan dalam jejak audit.</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
+<nav class="tab-kumpulan" aria-label="Kumpulan parameter">
+    @foreach (var k in kumpulan)
+    {
+        <a href="#k-@k.Key">@k.First().NamaKumpulan</a>
+    }
+</nav>
+
 <form method="post" @formname="parameter" @onsubmit="SimpanAsync" data-enhance="false">
     <AntiforgeryToken />
-    <div class="jadual-skrol">
-        <table>
-            <thead><tr><th>Parameter</th><th>Nilai</th><th>Julat</th><th>Dikemas kini</th><th></th></tr></thead>
-            <tbody>
-                @foreach (var p in senarai)
-                {
-                    <tr>
-                        <td><strong>@p.Keterangan</strong><br /><code class="kecil">@p.Kunci</code></td>
-                        <td><input type="number" name="nilai-@p.Kunci" value="@p.Nilai" min="@p.Minimum" max="@p.Maksimum" class="pendek" /> @p.Unit</td>
-                        <td>@p.Minimum – @p.Maksimum</td>
-                        <td>@Label.Masa(p.DikemasKiniPada)<br /><span class="kecil">@p.DikemasKiniOleh</span></td>
-                        <td><button type="submit" name="kunci" value="@p.Kunci">Simpan</button></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    @foreach (var k in kumpulan)
+    {
+        <section class="panel" id="k-@k.Key">
+            <h2>@k.First().NamaKumpulan</h2>
+            <div class="jadual-skrol">
+                <table>
+                    <thead><tr><th>Parameter</th><th>Nilai</th><th>Julat</th><th>Dikemas kini</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in k)
+                        {
+                            <tr>
+                                <td><strong>@p.Keterangan</strong><br /><code class="kecil">@p.Kunci</code></td>
+                                <td>
+                                    @if (p.Pilihan is { Count: > 0 })
+                                    {
+                                        <select name="nilai-@p.Kunci">
+                                            @foreach (var (nilai, label) in p.Pilihan.OrderBy(x => int.Parse(x.Key, System.Globalization.CultureInfo.InvariantCulture)))
+                                            {
+                                                <option value="@nilai" selected="@(nilai == p.Nilai.ToString(System.Globalization.CultureInfo.InvariantCulture))">@label</option>
+                                            }
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <input type="number" name="nilai-@p.Kunci" value="@Format(p.NilaiPapar, p.Skala)"
+                                               min="@Format(p.MinimumPapar, p.Skala)" max="@Format(p.MaksimumPapar, p.Skala)" step="@Langkah(p.Skala)" class="pendek" />
+                                        @p.Unit
+                                    }
+                                </td>
+                                <td>@(p.Pilihan is { Count: > 0 } ? "pilihan" : $"{Format(p.MinimumPapar, p.Skala)} – {Format(p.MaksimumPapar, p.Skala)}")</td>
+                                <td>@Label.Masa(p.DikemasKiniPada)<br /><span class="kecil">@p.DikemasKiniOleh</span></td>
+                                <td><button type="submit" name="kunci" value="@p.Kunci">Simpan</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 </form>
 <p class="bantuan">GUESS: nilai permulaan ialah cadangan pasukan pembangunan dan perlu disahkan oleh BPPP.</p>
 
@@ -36,24 +65,30 @@
     [SupplyParameterFromQuery] public string? Mesej { get; set; }
     [CascadingParameter] public HttpContext? HttpContext { get; set; }
 
-    private IReadOnlyList<Parameter> senarai = [];
+    private IReadOnlyList<IGrouping<string, Parameter>> kumpulan = [];
     private IReadOnlyList<string>? ralat;
 
-    protected override async Task OnInitializedAsync() => senarai = await Api.SenaraiParameterAsync();
+    protected override async Task OnInitializedAsync() =>
+        kumpulan = (await Api.SenaraiParameterAsync()).GroupBy(p => p.Kumpulan ?? p.Kunci.Split('.')[0]).ToList();
+
+    private static string Format(decimal d, int skala) => d.ToString("F" + skala, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Langkah(int skala) => skala == 0 ? "1" : "0." + new string('0', skala - 1) + "1";
 
     private async Task SimpanAsync()
     {
         var form = HttpContext!.Request.Form;
         var kunci = form["kunci"].ToString();
-        if (!int.TryParse(form[$"nilai-{kunci}"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var nilai))
+        if (!decimal.TryParse(form[$"nilai-{kunci}"], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var nilai))
         {
-            ralat = ["Nilai mesti nombor bulat."];
+            ralat = ["Nilai mesti nombor."];
             return;
         }
         var h = await Api.SimpanParameterAsync(kunci, nilai);
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/parameter?mesej={Uri.EscapeDataString($"Parameter {kunci} disimpan.")}");
+            var k = kunci.Split('.')[0];
+            Nav.NavigateTo($"/pentadbiran/parameter?mesej={Uri.EscapeDataString($"Parameter {kunci} disimpan.")}#k-{k}");
             return;
         }
         ralat = h.Ralat;
