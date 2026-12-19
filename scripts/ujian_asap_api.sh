@@ -109,4 +109,19 @@ if command -v docker > /dev/null && docker compose ps mosquitto --status running
     || { echo "FAIL MQTT fix not ingested"; exit 1; }
   echo "OK   MQTT fix ingested through the broker"
 fi
+# SF-PDP: driver repository with agency stubs, public QR check without personal data, external API v1.
+AGENSI=$(token pmhs-agensi-ujian pmhs-agensi-dev-secret)
+KP="99$(date +%s | tail -c 10)3"
+expect 201 "admin registers a driver (agency stubs fill licences)" -H "Authorization: Bearer $PENTADBIR" -H 'Content-Type: application/json' \
+  -d "{\"noKp\":\"$KP\",\"nama\":\"Pemandu Asap\",\"noTelefon\":null,\"syarikatId\":null,\"status\":\"AKTIF\"}" "$API/api/pemandu"
+PID=$(python3 -c 'import json; print(json.load(open("/tmp/pmhs-smoke-body"))["id"])')
+expect 200 "officer reads the driver profile"     -H "Authorization: Bearer $PEMANTAU" "$API/api/pemandu/$PID"
+KOD=$(python3 -c 'import json; print(json.load(open("/tmp/pmhs-smoke-body"))["kodQr"])')
+expect 200 "public QR check needs no token"       "$API/api/awam/pemandu/$KOD"
+grep -q "$KP" /tmp/pmhs-smoke-body && { echo "FAIL public QR check leaks the IC number"; exit 1; }
+expect 200 "agency system reads driver status (API luaran v1)" -H "Authorization: Bearer $AGENSI" "$API/api/luaran/v1/pemandu/$KP"
+grep -q '"lesenPsv":{"status":"SAH"' /tmp/pmhs-smoke-body || { echo "FAIL licence status from MySIKAP stub"; cat /tmp/pmhs-smoke-body; exit 1; }
+expect 403 "officer cannot use the agency API"    -H "Authorization: Bearer $PEMANTAU" "$API/api/luaran/v1/pemandu/$KP"
+expect 200 "OpenAPI document for API luaran v1"   "$API/api/openapi/luaran-v1.json"
+
 echo "API smoke test passed"

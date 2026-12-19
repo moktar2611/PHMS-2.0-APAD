@@ -209,7 +209,7 @@ public static class PengendaliEndpoints
         if (DateTimeOffset.UtcNow > hingga)
             return TypedResults.Problem(statusCode: StatusCodes.Status410Gone, title: "Tempoh lihat semula telah tamat. Buat carian baharu.");
         var r = await repo.RingkasanAsync(conn, c.Value.PemanduId.Value, p, [], ct);
-        return TypedResults.Ok(new HasilCarian(id, true, c.Value.CajSen, false, hingga, r));
+        return TypedResults.Ok(new HasilCarian(id, true, c.Value.CajSen, c.Value.CajSen > 0, hingga, r)); // CajBaharu: this search was charged
     }
 
     private static async Task<IResult> SejarahCarian(ClaimsPrincipal user, string? bulan, NpgsqlDataSource db, CancellationToken ct)
