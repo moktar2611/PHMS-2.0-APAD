@@ -1,0 +1,83 @@
+@page "/"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+
+<PageTitle>Papan Pemuka · PMHS 2.0</PageTitle>
+
+<h1>Papan Pemuka</h1>
+
+@if (ralat is not null)
+{
+    <p role="alert">@ralat</p>
+}
+else if (profil is null)
+{
+    <p>Memuatkan…</p>
+}
+else
+{
+    <section>
+        <h2>Akaun saya</h2>
+        <dl>
+            <dt>Nama pengguna</dt><dd data-testid="nama">@profil.Nama</dd>
+            <dt>Peranan</dt><dd data-testid="peranan">@string.Join(", ", profil.Peranan.Where(p => !p.StartsWith("default-roles", StringComparison.Ordinal) && p is not "offline_access" and not "uma_authorization"))</dd>
+            <dt>Syarikat</dt><dd data-testid="syarikat">@(profil.SyarikatId ?? "Semua (pegawai APAD)")</dd>
+        </dl>
+    </section>
+
+    <section>
+        <h2>Kedudukan kenderaan terkini</h2>
+        @if (kedudukan is null)
+        {
+            <p>Peranan anda tidak membenarkan paparan telematik.</p>
+        }
+        else if (kedudukan.Count == 0)
+        {
+            <p>Tiada data dalam 24 jam lepas.</p>
+        }
+        else
+        {
+            <table data-testid="kedudukan">
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Masa</th><th>Lat, Long</th><th>Kelajuan (km/j)</th></tr></thead>
+                <tbody>
+                    @foreach (var k in kedudukan)
+                    {
+                        <tr>
+                            <td>@k.NoPendaftaran</td>
+                            <td>@k.SyarikatId</td>
+                            <td>@k.Masa.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@k.Latitud.ToString("F5"), @k.Longitud.ToString("F5")</td>
+                            <td>@(k.KelajuanKmj?.ToString("F1") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private ProfilSaya? profil;
+    private IReadOnlyList<KedudukanTerkini>? kedudukan;
+    private string? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profil = await Api.SayaAsync();
+            try
+            {
+                kedudukan = await Api.KedudukanTerkiniAsync();
+            }
+            catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                kedudukan = null;
+            }
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            ralat = "Sesi anda telah tamat. Sila log keluar dan log masuk semula.";
+        }
+    }
+}

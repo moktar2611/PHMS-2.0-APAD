@@ -1,0 +1,57 @@
+# Local development infrastructure for PMHS 2.0.
+# Dev-only credentials. Production secrets come from OpenBao on MyGovCloud, never from this file.
+name: pmhs
+
+services:
+  postgres:
+    # PostgreSQL 17 with PostGIS and TimescaleDB preinstalled.
+    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg17}
+    environment:
+      POSTGRES_DB: pmhs
+      POSTGRES_USER: pmhs
+      POSTGRES_PASSWORD: pmhs-dev-only
+    ports: ["5432:5432"]
+    volumes: [pgdata:/home/postgres/pgdata/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pmhs -d pmhs"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak-db:
+    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg17}
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak-dev-only
+    volumes: [kcdata:/home/postgres/pgdata/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: ${PMHS_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8}
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak-dev-only
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-dev-only
+      KC_HEALTH_ENABLED: "true"
+    ports: ["8080:8080"]
+    volumes: [./keycloak:/opt/keycloak/data/import:ro]
+    depends_on:
+      keycloak-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  pgdata:
+  kcdata:

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pmhs.Api/Pmhs.Api.csproj" />
+    <Project Path="src/Pmhs.Web/Pmhs.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pmhs.Api.Tests/Pmhs.Api.Tests.csproj" />
+  </Folder>
+</Solution>

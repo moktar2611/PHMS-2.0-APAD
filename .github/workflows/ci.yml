@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore
+      - name: Fail on vulnerable packages
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vuln.txt
+          ! grep -q "has the following vulnerable packages" vuln.txt
+      - run: dotnet format --verify-no-changes --no-restore --severity warn
+      - run: dotnet build --no-restore -c Release
+      # Integration tests start a PostgreSQL + PostGIS + TimescaleDB container through Testcontainers.
+      - run: dotnet test --no-build -c Release --logger "trx;LogFileName=results.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+
+  e2e:
+    name: End-to-end (Keycloak login with 2FA)
+    runs-on: ubuntu-24.04
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Start PostgreSQL and Keycloak
+        run: docker compose up -d --wait
+      - run: dotnet build -c Release
+      - name: Start API and portal
+        run: |
+          nohup dotnet run --no-build -c Release --project src/Pmhs.Api --launch-profile http > api.log 2>&1 &
+          nohup dotnet run --no-build -c Release --project src/Pmhs.Web --launch-profile http > web.log 2>&1 &
+          for url in http://localhost:5100/health/ready http://localhost:5200/not-found; do
+            for i in $(seq 60); do curl -s -o /dev/null "$url" && break; sleep 2; done
+          done
+      - name: API smoke test
+        run: scripts/ujian_asap_api.sh
+      - name: Browser login with TOTP enrolment, wrong OTP and re-login
+        run: |
+          python3 scripts/ujian_log_masuk.py operator1 'Pmhs#Dev2026!' WXY1234 BKK9 SYK002
+          python3 scripts/ujian_log_masuk.py bppp1 'Pmhs#Dev2026!' BKK9
+          python3 scripts/ujian_log_masuk.py pentadbir 'Pmhs#Dev2026!' pentadbir-sistem
+      - name: Logs
+        if: failure()
+        run: |
+          cat api.log web.log
+          docker compose logs keycloak | tail -200
+
+  images:
+    name: Container images
+    runs-on: ubuntu-24.04
+    needs: build-test
+    strategy:
+      matrix:
+        app: [Api, Web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Pmhs.${{ matrix.app }} image
+        run: docker build -f src/Pmhs.${{ matrix.app }}/Dockerfile -t pmhs-${{ matrix.app }}:${{ github.sha }} .

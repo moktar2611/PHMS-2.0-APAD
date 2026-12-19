@@ -1,0 +1,82 @@
+using System.Security.Claims;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Npgsql;
+using Pmhs.Api.Auth;
+using Pmhs.Api.Migrations;
+using Pmhs.Api.Telematik;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Pmhs")
+    ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set.");
+
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        var kc = builder.Configuration.GetSection("Keycloak");
+        o.Authority = kc["Authority"];
+        o.Audience = kc["Audience"];
+        o.RequireHttpsMetadata = kc.GetValue("RequireHttpsMetadata", true);
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters.NameClaimType = "preferred_username";
+        o.TokenValidationParameters.RoleClaimType = "roles";
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(Polisi.Pentadbiran, p => p.RequireRole(Peranan.PentadbirSistem))
+    .AddPolicy(Polisi.PemantauanTelematik, p => p.RequireRole(
+        Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiBat, Peranan.PegawaiUppl, Peranan.PengendaliSyarikat))
+    .AddPolicy(Polisi.HantarTelematik, p => p.RequireRole(Peranan.SistemTelematik));
+
+builder.Services.AddHealthChecks()
+    .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+
+if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+{
+    PenghijrahanPangkalanData.Jalankan(connectionString, app.Logger);
+}
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
+
+app.MapGet("/api/saya", (ClaimsPrincipal user) => new
+{
+    nama = user.Identity?.Name,
+    peranan = user.SenaraiPeranan(),
+    syarikatId = user.SyarikatId(),
+});
+
+app.MapGet("/api/pentadbiran/ping", () => new { ok = true })
+    .RequireAuthorization(Polisi.Pentadbiran);
+
+app.MapTelematik();
+
+app.Run();
+
+public partial class Program;
+
+internal sealed class DateTimeOffsetHandler : SqlMapper.TypeHandler<DateTimeOffset>
+{
+    public override void SetValue(System.Data.IDbDataParameter parameter, DateTimeOffset value) => parameter.Value = value.UtcDateTime;
+    public override DateTimeOffset Parse(object value) => value switch
+    {
+        DateTime dt => new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc)),
+        DateTimeOffset dto => dto,
+        _ => throw new InvalidCastException($"Cannot convert {value.GetType()} to DateTimeOffset"),
+    };
+}
