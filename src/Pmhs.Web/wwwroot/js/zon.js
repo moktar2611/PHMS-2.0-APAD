@@ -26,7 +26,7 @@
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
 
     var bucu = [], melukis = false;
-    var warna = ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#0b3d6b"];
+    var warna = ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#1545b3"];
 
     function draf() {
         var f = [];

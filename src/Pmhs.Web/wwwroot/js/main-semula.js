@@ -160,14 +160,14 @@
         if (zon && zon.features && zon.features.length) {
             map.addSource("zon", { type: "geojson", data: zon });
             map.addLayer({ id: "zon-isi", type: "fill", source: "zon", paint: {
-                "fill-color": ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#0b3d6b"], "fill-opacity": 0.12 } });
+                "fill-color": ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#1545b3"], "fill-opacity": 0.12 } });
             map.addLayer({ id: "zon-garis", type: "line", source: "zon", paint: {
-                "line-color": ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#0b3d6b"], "line-width": 1.5 } });
+                "line-color": ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#1545b3"], "line-width": 1.5 } });
         }
 
         map.addSource("jejak", { type: "geojson", data: { type: "Feature", properties: {},
             geometry: { type: "LineString", coordinates: sampel.map(function (s) { return [s.longitud, s.latitud]; }) } } });
-        map.addLayer({ id: "jejak", type: "line", source: "jejak", paint: { "line-color": "#0b3d6b", "line-width": 3, "line-opacity": 0.7 } });
+        map.addLayer({ id: "jejak", type: "line", source: "jejak", paint: { "line-color": "#1545b3", "line-width": 3, "line-opacity": 0.7 } });
 
         map.addSource("berdekatan", { type: "geojson", data: { type: "FeatureCollection", features: (data.berdekatan || []).map(function (k) {
             return titik(k.longitud, k.latitud, { label: k.noPendaftaran + " · " + Math.round(k.jarakM) + " m" });

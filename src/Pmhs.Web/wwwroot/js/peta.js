@@ -108,7 +108,7 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (fc) {
                 if (!fc || !fc.features.length) return;
-                var warna = ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#0b3d6b"];
+                var warna = ["match", ["get", "jenis"], "LARANGAN", "#c62828", "PERMIT", "#2e7d32", "#1545b3"];
                 map.addSource("zon", { type: "geojson", data: fc });
                 var atas = map.getLayer("kenderaan") ? "kenderaan" : undefined;
                 map.addLayer({ id: "zon-isi", type: "fill", source: "zon", paint: { "fill-color": warna, "fill-opacity": 0.12 } }, atas);

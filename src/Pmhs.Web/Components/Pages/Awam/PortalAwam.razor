@@ -3,15 +3,24 @@
 
 <PageTitle>Portal Awam · PMHS 2.0</PageTitle>
 
-<div class="awam">
-    <h1>Portal Awam PMHS 2.0</h1>
-    <p>Semak pemandu kenderaan perdagangan dan salurkan aduan mutu perkhidmatan kepada APAD.</p>
+<div class="awam-utama">
+    <section class="sepanduk">
+        <h1>Portal Awam PMHS 2.0</h1>
+        <p>Rancang perjalanan pengangkutan awam, semak pemandu kenderaan perdagangan dan salurkan aduan mutu perkhidmatan kepada APAD.</p>
+        <span class="slogan">Mudah · Selamat · Efisien</span>
+    </section>
 
-    <nav class="awam-nav tiada-cetak" aria-label="Menu awam">
-        <a class="butang" href="/awam/aduan">Buat aduan</a>
-        <a class="butang" href="/awam/aduan/status">Semak status aduan</a>
+    <h2 class="tajuk-tengah">PERKHIDMATAN AWAM</h2>
+    <nav aria-label="Menu awam">
+        <ul class="jubin-grid">
+            <li><a class="jubin" href="/perancang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c0 .9.4 1.7 1 2.2V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.8c.6-.5 1-1.3 1-2.2V6c0-3.5-3.6-4-8-4S4 2.5 4 6v10Zm3.5 1A1.5 1.5 0 1 1 9 15.5 1.5 1.5 0 0 1 7.5 17Zm9 0a1.5 1.5 0 1 1 1.5-1.5 1.5 1.5 0 0 1-1.5 1.5ZM18 11H6V6h12v5Z" /></svg><span>Perancang perjalanan<small>Bas, berjalan kaki dan teksi</small></span></a></li>
+            <li><a class="jubin" href="/perancang/hentian"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.5 2.1-.8 1.3L11 13V7h2v5.4Z" /></svg><span>Papan ketibaan<small>Masa bas tiba di hentian</small></span></a></li>
+            <li><a class="jubin" href="/awam/aduan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8l11-11-3.8-3.8-11 11ZM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8L20.7 7Z" /></svg><span>Buat aduan<small>Pemandu atau perkhidmatan</small></span></a></li>
+            <li><a class="jubin" href="/awam/aduan/status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.4l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" /></svg><span>Semak status aduan<small>Guna nombor rujukan</small></span></a></li>
+        </ul>
     </nav>
 
+    <div class="dua-lajur">
     <section class="panel">
         <h2>Semak pemandu</h2>
         <p>Imbas kod QR pada kad pemandu di dalam kenderaan menggunakan kamera telefon anda. Kod QR membawa anda terus ke maklumat asas
@@ -33,6 +42,7 @@
             </article>
         }
     </section>
+    </div>
 </div>
 
 @code {

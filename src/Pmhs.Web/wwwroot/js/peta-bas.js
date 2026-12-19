@@ -22,13 +22,13 @@
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
 
         var warnaTitik = ["match", ["get", "kelas"],
-            "terminal", "#0b3d6b", "dilawati", "#2e7d32", "dilangkau", "#c62828", "asal", "#0b3d6b", "destinasi", "#c62828",
+            "terminal", "#1545b3", "dilawati", "#2e7d32", "dilangkau", "#c62828", "asal", "#1545b3", "destinasi", "#c62828",
             "kenderaan", "#ef6c00", "#1565c0"];
 
         map.on("load", function () {
             map.addSource("data", { type: "geojson", data: data });
             map.addLayer({ id: "laluan", type: "line", source: "data", filter: ["==", ["get", "kelas"], "laluan"],
-                paint: { "line-color": "#0b3d6b", "line-width": 4, "line-opacity": 0.6 } });
+                paint: { "line-color": "#1545b3", "line-width": 4, "line-opacity": 0.6 } });
             map.addLayer({ id: "jejak", type: "line", source: "data", filter: ["==", ["get", "kelas"], "jejak"],
                 paint: { "line-color": "#ef6c00", "line-width": 3, "line-dasharray": [2, 1] } });
             map.addLayer({ id: "titik", type: "circle", source: "data", filter: ["==", ["geometry-type"], "Point"],

@@ -1,0 +1,38 @@
+@* APAD-style announcement strip under the masthead. Shows active public announcements (Pentadbiran > Pengumuman). *@
+@using Microsoft.Extensions.Caching.Memory
+@inject PmhsApiClient Api
+@inject IMemoryCache Cache
+@inject ILogger<JaluranPengumuman> Log
+
+@if (senarai.Count > 0)
+{
+    <section class="jaluran-pengumuman tiada-cetak" aria-label="Pengumuman">
+        <a class="pg-label" href="/awam">Pengumuman</a>
+        <div class="pg-teks">
+            @foreach (var p in senarai.Take(3))
+            {
+                <a href="/awam" title="@p.Isi">@p.Tajuk</a>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private const string Kunci = "pmhs.pengumuman-jaluran";
+    private IReadOnlyList<Pengumuman> senarai = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Cache.TryGetValue(Kunci, out IReadOnlyList<Pengumuman>? ada) && ada is not null) { senarai = ada; return; }
+        try
+        {
+            senarai = await Api.PengumumanAwamAsync();
+            Cache.Set(Kunci, senarai, TimeSpan.FromMinutes(2));
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            // The strip is decoration: never break a page because the API is down.
+            Log.LogWarning(e, "Jaluran pengumuman tidak dapat dimuatkan");
+        }
+    }
+}
