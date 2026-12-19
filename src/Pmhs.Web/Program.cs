@@ -45,6 +45,8 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<LabelKod>();
 builder.Services.AddTransient<AccessTokenHandler>();
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
         c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"] ?? throw new InvalidOperationException("PmhsApi:BaseUrl is not set.")))

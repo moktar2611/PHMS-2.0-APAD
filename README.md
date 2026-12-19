@@ -119,7 +119,7 @@ trigger engine the same way.
 
 | Alert | Rule |
 |---|---|
-| `LAJU_BERLEBIHAN` | above the limit for 10 s; a zone's lower limit wins; `KRITIKAL` at limit + 30 km/h |
+| `LAJU_BERLEBIHAN` | above the limit for 10 s; a zone's lower limit wins; `KRITIKAL` at limit + `amaran.laju_kritikal_lebih_kmj` (30 km/h) |
 | `BREK_KASAR`, `PECUTAN_KASAR`, `BELOKAN_KASAR` | speed change or lateral g between fixes at most 5 s apart (400 / 300 / 400 mg) |
 | `HENTAMAN_DISYAKI` | deceleration ≥ 1000 mg, opens a recording from GPS history |
 | `HENTAMAN`, `SOS`, `GANGGUAN_PERANTI` | provider events; `COLLISION` opens a recording and fetches the device's samples |
@@ -190,6 +190,25 @@ SF-PDP guesses that need APAD confirmation (marked GUESS in code and screens): s
 score weights and risk bands, which fields the public sees, that an operator cannot take over a driver still
 registered to another operator, the complaint categories and status flow, BAT read access to driver profiles, the
 `sistem-agensi` role name, and the card design.
+## Shared settings (reuse in later modules)
+
+Nothing a business officer may want to change is hardcoded. Later modules plug into the same mechanism:
+
+- **Numeric rules and thresholds**: insert a row in `tadbir.parameter` in the module's migration. The key prefix
+  (`dana.`, `pelancongan.`) is the group; add a `tadbir.kumpulan_parameter` row to give the group a name and order.
+  `nilai` stays an integer; set `skala` (0 to 4) for decimals, e.g. `skala = 2` stores RM12.50 as 1250. Set
+  `pilihan` (`{"0":"Tidak","1":"Ya"}`) for a choice shown as a drop-down. Read with `ParameterSistem.BacaTetapanAsync`
+  (`Integer`, `Perpuluhan`, `Ya`) or the older `BacaAsync`. It appears in *Parameter sistem* with no UI work.
+- **Code lists and labels**: add a `tadbir.kategori_kod` row and seed `tadbir.senarai_kod`. Use `boleh_tambah = false`
+  when the code drives logic (only labels, order and status are editable) and `true` for pure pick-lists. Read with
+  `GET /api/rujukan/kod/{kategori}`; show labels in Razor with `<NamaKod Kategori="..." Kod="..." Lalai="..." />`.
+  Edited in *Senarai kod*.
+- **Vehicle modes**: rows in `teras.mod_kenderaan`, edited in *Mod kenderaan*; inactive modes can't be chosen for new vehicles.
+- **Live pages**: put `data-langsung-selang="@selang"` on a root element and `data-langsung="name"` on each block,
+  then load `js/langsung.js`. Blocks are refreshed from the same URL at the interval set by
+  `papan_pemuka.selang_muat_semula_saat`, pausing while the tab is hidden or the user is typing.
+
+Every change is audited in `tadbir.log_audit`.
 
 ## Phase 1 Q3: Mod Bas (SF-BAS) and Mod Barangan (SF-BRG)
 
@@ -268,3 +287,4 @@ a reason are not "not run"; GTFS import uses the most common stop pattern per ro
   shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
   fatigue across vehicles; on-demand (BOD) bookings; ISBSF/SBST fund formula (Phase 2).
 - Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).
+- Push updates to the dashboard (WebSocket/SSE). Screens poll every `papan_pemuka.selang_muat_semula_saat` seconds (30).

@@ -267,3 +267,20 @@ CREATE FUNCTION bas.jarak_laluan_km(p_laluan integer) RETURNS real LANGUAGE sql 
          FROM bas.laluan_hentian lh JOIN bas.hentian h ON h.id = lh.hentian_id WHERE lh.laluan_id = p_laluan)
     ) / 1000)::numeric, 2)::real
 $$;
+
+-- Names for this module's parameter groups in Parameter sistem (shared settings, V0002a).
+INSERT INTO tadbir.kumpulan_parameter (kod, nama, susunan) VALUES
+    ('bas',     'Mod bas',            60),
+    ('brg',     'Mod barangan',       70),
+    ('dokumen', 'Dokumen kenderaan',  80);
+
+-- Labels for this module's alert types in the shared jenis_amaran code list (editable in Senarai kod).
+INSERT INTO tadbir.senarai_kod (kategori, kod, nama, susunan) VALUES
+    ('jenis_amaran', 'LEWAT_BERTOLAK',              'Bas lewat bertolak',          200),
+    ('jenis_amaran', 'PERJALANAN_TIDAK_DIJALANKAN', 'Perjalanan tidak dijalankan', 210),
+    ('jenis_amaran', 'SISIHAN_LALUAN',              'Sisihan laluan',              220),
+    ('jenis_amaran', 'HENTIAN_DILANGKAU',           'Hentian dilangkau',           230),
+    ('jenis_amaran', 'LEBIH_MUATAN',                'Lebih muatan (BDM)',          240),
+    ('jenis_amaran', 'LEWAT_TIBA',                  'Penghantaran lewat tiba',     250),
+    ('jenis_amaran', 'PUSPAKOM_TAMAT',              'PUSPAKOM tamat / gagal',      260),
+    ('jenis_amaran', 'PERMIT_TAMAT',                'Permit tamat',                270);
