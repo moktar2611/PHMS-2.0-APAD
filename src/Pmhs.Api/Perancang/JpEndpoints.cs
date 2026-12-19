@@ -420,8 +420,16 @@ public static class JpEndpoints
             VALUES (@Jenis, @tajuk, @isi, @tajukEn, @isiEn, @laluan, @hentian, @Mula, @Tamat, @oleh) RETURNING id
             """, new
         {
-            n.Jenis, tajuk = n.Tajuk.Trim(), isi = n.Isi.Trim(), tajukEn = Kosong(n.TajukEn), isiEn = Kosong(n.IsiEn), laluan, hentian,
-            Mula = n.Mula.UtcDateTime, Tamat = n.Tamat?.UtcDateTime, oleh = JejakAudit.Pelaku(user),
+            n.Jenis,
+            tajuk = n.Tajuk.Trim(),
+            isi = n.Isi.Trim(),
+            tajukEn = Kosong(n.TajukEn),
+            isiEn = Kosong(n.IsiEn),
+            laluan,
+            hentian,
+            Mula = n.Mula.UtcDateTime,
+            Tamat = n.Tamat?.UtcDateTime,
+            oleh = JejakAudit.Pelaku(user),
         }, tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAudit.NotisJpDicipta, n.Tajuk.Trim(), new { id, n.Jenis, n.KodLaluan, n.KodHentian, n.Mula, n.Tamat }, ct, conn, tx);
         await tx.CommitAsync(ct);
@@ -440,8 +448,16 @@ public static class JpEndpoints
             WHERE id = @id
             """, new
         {
-            id, n.Jenis, tajuk = n.Tajuk.Trim(), isi = n.Isi.Trim(), tajukEn = Kosong(n.TajukEn), isiEn = Kosong(n.IsiEn), laluan, hentian,
-            Mula = n.Mula.UtcDateTime, Tamat = n.Tamat?.UtcDateTime,
+            id,
+            n.Jenis,
+            tajuk = n.Tajuk.Trim(),
+            isi = n.Isi.Trim(),
+            tajukEn = Kosong(n.TajukEn),
+            isiEn = Kosong(n.IsiEn),
+            laluan,
+            hentian,
+            Mula = n.Mula.UtcDateTime,
+            Tamat = n.Tamat?.UtcDateTime,
         }, tx, cancellationToken: ct));
         if (c == 0) return TypedResults.NotFound();
         await audit.RekodAsync(TindakanAudit.NotisJpDikemasKini, n.Tajuk.Trim(), new { id, n.Jenis, n.Mula, n.Tamat }, ct, conn, tx);

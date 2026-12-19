@@ -240,3 +240,10 @@ img.tandatangan { max-width: 16rem; max-height: 6rem; border: 1px solid var(--ga
 .mesej.masuk { align-self: flex-start; }
 .mesej.keluar { align-self: flex-end; background: #e3edf7; border-color: #b6cde4; }
 .mesej .kecil { display: block; margin-top: .15rem; }
+.jp-suapan .titik { margin-right: .35rem; }
+html.kontras-tinggi .jp-nav a, html.kontras-tinggi .tab a, html.kontras-tinggi .jp-cip a.cip { background: #000; color: #ffeb3b; border: 1px solid #ffeb3b; }
+html.kontras-tinggi .jp-nav a.aktif, html.kontras-tinggi .jp-cip a.cip.aktif { background: #ffeb3b; color: #000; }
+html.kontras-tinggi .jp-alat a.aktif { color: #fff; }
+html.kontras-tinggi button.sekunder, html.kontras-tinggi button.sekunder.kecil { background: #000; color: #ffeb3b; border: 1px solid #ffeb3b; }
+html.kontras-tinggi button.sekunder[aria-pressed=true] { background: #ffeb3b; color: #000; }
+html.kontras-tinggi .bar { background: #000; border-bottom: 1px solid #ffeb3b; }

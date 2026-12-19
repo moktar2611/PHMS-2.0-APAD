@@ -243,8 +243,19 @@ public static class AplikasiPemanduEndpoints
             ON CONFLICT (uuid_klien) DO NOTHING RETURNING id
             """, new
         {
-            s.UuidKlien, pemandu = d.Id, syarikat = d.SyarikatId, no, s.Jenis, tarikh, masa = s.MasaKlien.UtcDateTime, itemJson, lulus, png, cincang,
-            lat = s.Latitud, lon = s.Longitud,
+            s.UuidKlien,
+            pemandu = d.Id,
+            syarikat = d.SyarikatId,
+            no,
+            s.Jenis,
+            tarikh,
+            masa = s.MasaKlien.UtcDateTime,
+            itemJson,
+            lulus,
+            png,
+            cincang,
+            lat = s.Latitud,
+            lon = s.Longitud,
         }, tx, cancellationToken: ct));
         if (id is null)
         {
@@ -294,7 +305,16 @@ public static class AplikasiPemanduEndpoints
             RETURNING id
             """, new
         {
-            masa = masa.UtcDateTime, no, syarikat, jenis, tahap, mesej, lat, lon, rujukan, rakaman,
+            masa = masa.UtcDateTime,
+            no,
+            syarikat,
+            jenis,
+            tahap,
+            mesej,
+            lat,
+            lon,
+            rujukan,
+            rakaman,
             butiran = butiran is null ? null : JsonSerializer.Serialize(butiran, JsonSerializerOptions.Web),
         }, tx, cancellationToken: ct));
 
@@ -357,8 +377,16 @@ public static class AplikasiPemanduEndpoints
             RETURNING id
             """, new
         {
-            s.UuidKlien, p = d.Id, syarikat = d.SyarikatId, no = k?.No, masa = masa.UtcDateTime, lat, lon,
-            catatan = Kosong(s.Catatan) is { } cc ? cc[..Math.Min(cc.Length, 500)] : null, amaran, rakaman,
+            s.UuidKlien,
+            p = d.Id,
+            syarikat = d.SyarikatId,
+            no = k?.No,
+            masa = masa.UtcDateTime,
+            lat,
+            lon,
+            catatan = Kosong(s.Catatan) is { } cc ? cc[..Math.Min(cc.Length, 500)] : null,
+            amaran,
+            rakaman,
         }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return TypedResults.Created($"/api/aplikasi-pemandu/v1/sos/{id}", new { id, amaranId = amaran, rakamanId = rakaman, ulangan = false });

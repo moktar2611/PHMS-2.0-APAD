@@ -160,7 +160,7 @@
                         <h2>@T("Notis perjalanan")</h2>
                         @foreach (var n in hasil.Notis)
                         {
-                            <p><span class="status amaran">@n.NamaJenis</span> @if (n.KodLaluan is not null) { <strong>@T("Laluan") @n.KodLaluan:</strong> } @Tajuk(n). @Isi(n)</p>
+                            <p><span class="status amaran">@n.NamaJenis</span> @if (n.KodLaluan is not null) { <strong>@T("Laluan") @n.KodLaluan:</strong> } &nbsp;@Tajuk(n). @Isi(n)</p>
                         }
                     </div>
                 }

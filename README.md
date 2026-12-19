@@ -377,6 +377,60 @@ vehicle; platforms push (not PMHS pulling); the vehicle stays with the first com
 `sistem-ehailing`; boundary source (JUPEM / PLANMalaysia). Not done: official boundaries, real iSPKP eVP check, pull
 mode for platforms, airport coupon (TLT) fares, self-drive rental (KSPS) contracts.
 
+## Phase 2 Q3: Journey Planner and mobile apps
+
+Migration `V0009` adds schemas `jp` (places `jp.poi`, travel notices `jp.notis`) and `apl` (driver app: signed daily
+checks, SOS, messages, reward points), `bas.hentian.mesra_oku`, parameter groups **Journey Planner** (`jp.*`) and
+**Aplikasi pemandu** (`apl.*`), code lists and the realm role `pemandu` with the public client `pmhs-aplikasi-pemandu`.
+
+| Screen | Path | Who |
+|---|---|---|
+| Public journey planner (BM/EN, text size, high contrast, "my location", taxi estimate, notices, map) | `/perancang` | anyone, no login |
+| Stop departure board with live ETA, nearby stops, wheelchair access | `/perancang/hentian` | anyone |
+| Trip timeline, stop by stop | `/perancang/perjalanan/{id}` | anyone |
+| Places (POI) and travel notices | `/perancang/urus` | admin, BPPP |
+| Driver app oversight: readiness today, signed checks (with signature), SOS (handle), messages, points | `/aplikasi-pemandu` | admin, officers; operator for own company |
+
+APIs:
+
+- **Journey Planner API v1** `/api/jp/v1` (anonymous, rate limited by `Awam:HadJpSeminit`, OpenAPI
+  `/api/openapi/jp-v1.json`): `cari`, `mod`, `hentian/utama`, `hentian/berdekatan`, `hentian/{kod}/ketibaan`,
+  `perancang`, `perjalanan/{id}`, `notis`, `status`. The planner (`PerancangPerjalanan`, pure, unit tested) is a
+  round-based (RAPTOR-style) search over today's and tomorrow's trips generated from the BOP, with walking to/from and
+  between stops; ETA = schedule + the bus's last observed delay (same rule as GTFS-RT). Taxi estimates reuse the
+  Phase 2 Q2 tariff calculator. Which modes appear is the code list `mod_awam_jp`.
+- **Driver app API v1** `/api/aplikasi-pemandu/v1` (role `pemandu`; the Keycloak username is the driver's 12-digit
+  IC and must exist in the driver database): `saya`, `tetapan`, `tugasan`, `semakan/item`, `semakan`, `sos`,
+  `mesej`, `mesej/dibaca`, `kemudahan` (places + goods restricted zones), `ganjaran`. Every POST carries a client UUID,
+  so the offline queue can resend safely. Checks store the PNG signature and a SHA-256 hash of the signed content; a
+  failed vehicle check raises `SEMAKAN_KENDERAAN_GAGAL`, and `TANPA_SEMAKAN_HARIAN` is raised when a driver with a trip
+  today has not checked in. SOS creates a KRITIKAL alert and an incident record (`punca = APLIKASI`).
+- **Points** (job `PerkhidmatanAplikasi`): complete daily checks, an alert-free day (alert types in code list
+  `jenis_amaran_ganjaran`, only for drivers above `apl.skor_minimum_ganjaran`), on-time trips. All values are `apl.*`.
+
+Mobile apps (Flutter, `mobile/`, see `mobile/README.md`): `pmhs_awam` (public: planner, departures, nearby,
+notices, complaint with QR scan) and `pmhs_pemandu` (driver: home with licence/score/points/assignments, daily check
+with handwritten signature, SOS on every screen with one confirmation, messages, nearby facilities map, offline queue,
+sign-in through Keycloak with PKCE and OTP), sharing `pmhs_teras`. Both are BM/EN with larger text and high contrast.
+
+Settings APAD can change without a release: walking distance/speed/detour, transfer radius and minimum time, max
+transfers, search window, number of suggestions, board window, "late" threshold, nearby radius, live-data age, taxi
+estimate on/off and road factor/speed (`jp.*`); facilities radius, signature size, offline age, alert on/off and level
+for failed/missing checks, points per reason, minimum score for points (`apl.*`); checklist items, POI categories and
+driver facility categories, notice types, public modes (Senarai kod); places and notices (`/perancang/urus`).
+
+Demo: `python3 scripts/data_demo_jp_apl.py` after `data_demo_pdp.py` and `data_demo_bas_brg.py` (and
+`data_demo_teksi_eh.py` for taxi estimates). It adds route T200 crossing T100, a live bus 4 minutes late, places, a
+diversion notice and, for driver 880512145523, signed checks, messages, SOS and points. `scripts/token_pemandu_dev.py`
+signs that driver in like the app does (dev only). Screenshots: `jp-*.png`, `apl-*.png`, `mob-*.png`.
+
+GUESSes to confirm with APAD: driver login = PMHS account with IC as username (not MyDigital ID); role name
+`pemandu`; handwritten PNG signature + SHA-256 is enough (no PKI / digital certificate); all `jp.*` and `apl.*`
+values; public modes = stopping and express buses; checklist items; points rules and that there is no redemption yet;
+taxi estimate method; one driver session per phone kept by refresh token. Not done: rail and other operators' GTFS
+feeds, traffic-aware ETA (no routing engine), push notifications (FCM/HMS), app store publishing and signing, e-wallet,
+weather, vehicle sensor status, document scanning, APAD tile server (OSM public tiles are dev only).
+
 ## Security model
 
 - **Login**: authorization code + PKCE through Keycloak. The realm's browser flow (`pmhs-browser`) makes the OTP step
