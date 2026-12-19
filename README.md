@@ -284,6 +284,54 @@ verifies and approves); one claim per contract per month; claim number format; T
 vehicle; MOTAC check every 24 h; BP/TPP codes. Not done: a state (negeri) filter on the repository (no state
 boundaries stored yet), real MOTAC connector, payment link to iGFMAS.
 
+## Phase 2 Q2: Mod Teksi & Kereta Sewa (SF-TEK) and Mod E-Hailing (SF-EH)
+
+Migration `V0007` adds schemas `teksi` and `ehailing`, state/district boundaries (`teras.kawasan`, PostGIS
+MultiPolygon, function `teras.kawasan_bagi(lon, lat)`), permit categories TB, TE, TLT (taxi), KS, KSPS (hire car) and
+EH (e-hailing vehicle), taxi tariffs and `tek.*` / `eh.*` parameters.
+
+| Screen | Path | Who edits |
+|---|---|---|
+| Taxi and hire-car repository: permit, driver + PSV, live GPS, today's alerts | `/teksi` | read only |
+| Taxi trips: meter vs GPS distance, fare vs tariff, flags, route map | `/teksi/perjalanan` | read only |
+| Tariffs per category (and per state), fare calculator | `/teksi/tarif` | admin, BPPP |
+| GPS records and trips per state / district, boundary import (GeoJSON) | `/teksi/kawasan` | import: admin |
+| Notices to operators, operator acknowledges | `/teksi/notifikasi` | send: admin, BPPP; acknowledge: operator |
+| E-hailing drivers, vehicles and eVP, per platform | `/ehailing` | read only (data comes from the platforms) |
+| E-hailing trips with route | `/ehailing/perjalanan` | read only |
+| Platform integration status (last data, 24 h counts, errors), register a platform | `/ehailing/platform` | register: admin |
+
+How it works:
+
+- **Taxi meter trips** arrive through the telematics provider (`POST /api/teksi/perjalanan`, role `sistem-telematik`).
+  Each trip gets a GPS distance from the vehicle's track in the hub, the expected fare from the tariff
+  (`KalkulatorTambang`: flag fall + km after the included km + waiting minutes + night surcharge), the state and district
+  at start and end, and the driver (IC on the trip, else the open assignment). Flags: `TAMBANG_BERLEBIHAN` (fare more
+  than `tek.toleransi_tambang_peratus` above the tariff), `JARAK_TIDAK_SEPADAN` (meter km vs GPS km beyond
+  `tek.toleransi_jarak_peratus` and `tek.toleransi_jarak_minimum_m`), `PEMANDU_TIDAK_SAH` (PSV not valid on the trip
+  date). Hire cars (KS/KSPS) get no tariff check.
+- **E-hailing platform API v1** (`/api/ehailing/v1`, OpenAPI `/api/openapi/ehailing-v1.json`): each platform (EHO)
+  has its own OAuth client with role `sistem-ehailing`, linked to its company by an administrator. It pushes driver,
+  vehicle and eVP profiles (`/pemandu`), live positions (`/kedudukan`, into the same trigger engine as telematics) and
+  completed hires with route, distance and fare (`/perjalanan`). Driver agency data (PSV, AADK, PDRM) is refreshed
+  through the existing SF-PDP connectors. `EVP_TIDAK_SAH` is raised on a trip and once a day per vehicle by the document
+  check. PSV and eVP alerts do **not** lower the driver score (decision of 19/12/2026).
+- **Areas**: the report counts trips by start location and GPS fixes inside each boundary. The bundled boundaries are
+  DEMO boxes only; import official ones as a GeoJSON FeatureCollection (properties `kod`, `jenis`, `nama`, `negeri`).
+
+Demo: `python3 scripts/data_demo_teksi_eh.py` (works on a fresh database). It loads DEMO boundaries, two taxi/hire-car
+companies with GPS tracks and meter trips (one overcharged, one meter distance mismatch, one driver with an expired PSV),
+registers two e-hailing platforms and runs `scripts/simulasi_ehailing.py`, which plays a platform: five drivers (eVP
+expired, suspended, expiring soon; one PSV expired), positions and seven hires. `simulasi_ehailing.py --ulang 30` keeps
+sending positions. Screenshots: `tek-*.png`, `eh-*.png`.
+
+GUESSes to confirm with APAD: permit codes; tariff values (SPAD 2015 Klang Valley rates: TB RM3.00 + RM1.25/km after
+1 km + 42 sen/min, TE RM6.00 + RM2.50/km + 50 sen/min, +50% from 00:00 to 06:00) and rounding up to the next sen;
+tolerances (10% fare, 25% / 1 km distance); eVP reported by the platform rather than read from iSPKP; one eVP per
+vehicle; platforms push (not PMHS pulling); the vehicle stays with the first company that registers it; role name
+`sistem-ehailing`; boundary source (JUPEM / PLANMalaysia). Not done: official boundaries, real iSPKP eVP check, pull
+mode for platforms, airport coupon (TLT) fares, self-drive rental (KSPS) contracts.
+
 ## Security model
 
 - **Login**: authorization code + PKCE through Keycloak. The realm's browser flow (`pmhs-browser`) makes the OTP step
