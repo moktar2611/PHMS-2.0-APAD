@@ -51,6 +51,8 @@ python3 scripts/simulasi_telematik.py                         # SF-TB demo: over
 dotnet test                                                   # unit + integration (Testcontainers starts its own database)
 scripts/ujian_asap_api.sh                                     # API smoke test against the running stack
 python3 scripts/ujian_log_masuk.py operator1 'Pmhs#Dev2026!' WXY1234 BKK9   # browser login with 2FA (fresh realm only)
+python3 scripts/ujian_e2e_penuh.py                            # after the 5 data_demo_* scripts: every portal page per role,
+                                                              # company isolation, driver-app token scope (resets TOTP itself)
 ```
 
 `docker compose down -v` resets Keycloak and the database, which the login test needs because it enrols TOTP.
@@ -441,6 +443,19 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   Only administrators can change that attribute.
 - **Machine access**: telematics providers use client-credentials service accounts with the `sistem-telematik` role.
   Clients ending in `-ujian` and all secrets in this repo are for development and CI only and must not reach production.
+- **Driver-app tokens**: the driver app is a public client, so the API keeps only the `pemandu` role (and drops
+  `syarikat_id`) on tokens whose `azp` is `Keycloak:KlienAplikasiPemandu`. A staff account signed in through the app
+  cannot reach officer or admin endpoints.
+- **Config guard**: dev values live in `appsettings.Development.json` only. Outside Development, the API and portal refuse
+  to start with any `dev-secret`/`dev-only` value, plain-HTTP Keycloak metadata, or (API) an MQTT broker without TLS and
+  credentials. `Keselamatan:BenarkanNilaiDev=true` overrides this for a throwaway demo server only.
+- **Portal**: the auth cookie is `Secure` outside Development; `ProksiTerbalik:Aktif` + `ProksiTerbalik:AlamatDipercayai`
+  enable X-Forwarded-For/Proto from the load balancer; baseline headers (nosniff, `X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy). A full script CSP is still to do.
+- **Uploads**: GTFS import caps the upload at 50 MB and everything it unzips at 300 MB (zip bomb guard).
+- **MQTT in production**: `mosquitto/mosquitto-produksi.conf` and `mosquitto/acl` (TLS, no anonymous access, one account per
+  provider named after its provider code, publish only under `pmhs/telematik/<own code>/#`).
+- Review notes and open items: [docs/semakan-keselamatan.md](docs/semakan-keselamatan.md).
 
 ## Not done yet
 
@@ -451,7 +466,7 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
 - SF-ADM items not in M2 yet: backup and restore screens, database maintenance, integration/API supervision,
   announcements. Welcome emails need an SMTP relay; until then the
   administrator hands over the temporary password.
-- Forwarded-headers config so the audit trail records the user's IP rather than Kong's once the gateway is in place.
+- API audit trail IP behind Kong (the portal has forwarded-headers support; the API still logs the gateway's IP).
 - SF-PDP: real agency connectors (need JPJ/PDRM/AADK/iSPKP specs and access), driver photos (object store), CAPTCHA
   on public forms (e.g. ALTCHA, MIT), encryption of IC numbers at rest, PMHS 1.0 driver data migration, using the
   device's driver id (`kedudukan.pemandu_rujukan`) to attribute alerts automatically.
@@ -461,5 +476,4 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
 - SF-BAS/SF-BRG: real PUSPAKOM and iSPKP permit connectors; a routing engine (OSRM or Valhalla) for ETA and route
   shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
   fatigue across vehicles; on-demand (BOD) bookings.
-- Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).
 - Push updates to the dashboard (WebSocket/SSE). Screens poll every `papan_pemuka.selang_muat_semula_saat` seconds (30).

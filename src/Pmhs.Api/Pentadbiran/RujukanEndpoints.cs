@@ -205,7 +205,7 @@ public static partial class RujukanEndpoints
         return sedia is null ? TypedResults.Created($"/api/pentadbiran/mod-kenderaan/{m.Kod}", m) : TypedResults.Ok(m);
     }
 
-    private static async Task<IResult> SenaraiKategoriPermit(NpgsqlDataSource db, CancellationToken ct)
+    internal static async Task<IResult> SenaraiKategoriPermit(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         return TypedResults.Ok(await conn.QueryAsync<KategoriPermit>(new CommandDefinition(

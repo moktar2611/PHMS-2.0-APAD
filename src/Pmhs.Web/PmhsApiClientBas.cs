@@ -67,7 +67,7 @@ public sealed partial class PmhsApiClient
     private static string Hari(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public async Task<IReadOnlyList<KategoriPermit>> KategoriPermitAsync(CancellationToken ct = default) =>
-        await http.GetFromJsonAsync<List<KategoriPermit>>("api/pentadbiran/kategori-permit", ct) ?? [];
+        await http.GetFromJsonAsync<List<KategoriPermit>>("api/rujukan/kategori-permit", ct) ?? [];
 
     // ---- hentian / laluan / BOP ----
     public async Task<IReadOnlyList<Hentian>> SenaraiHentianAsync(string? carian = null, CancellationToken ct = default) =>
