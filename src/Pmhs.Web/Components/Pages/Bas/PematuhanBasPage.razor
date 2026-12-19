@@ -1,0 +1,87 @@
+@page "/bas/pematuhan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+
+<PageTitle>Pematuhan perkhidmatan bas · PMHS 2.0</PageTitle>
+
+<h1>Pematuhan perkhidmatan bas</h1>
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Dari <input type="date" name="dari" value="@Iso(dari)" /></label>
+        <label>Hingga <input type="date" name="hingga" value="@Iso(hingga)" /></label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Papar</button>
+    </form>
+
+    @if (laporan is null || laporan.Laluan.Count == 0)
+    {
+        <p>Tiada perjalanan dalam tempoh ini.</p>
+    }
+    else
+    {
+        var l = laporan.Laluan;
+        <div class="kad-kpi">
+            <div class="kad"><span>Perjalanan dirancang</span><span class="nilai">@l.Sum(x => x.Dirancang)</span></div>
+            <div class="kad bergerak"><span>Dijalankan</span><span class="nilai">@l.Sum(x => x.Dijalankan)</span></div>
+            <div class="kad amaran"><span>Tidak dijalankan</span><span class="nilai">@l.Sum(x => x.TidakDijalankan)</span></div>
+            <div class="kad"><span>Km sebenar</span><span class="nilai">@l.Sum(x => x.JarakSebenarKm).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+            <div class="kad"><span>Penumpang</span><span class="nilai">@l.Sum(x => x.Penumpang).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+        </div>
+        <div class="jadual-skrol">
+            <table>
+                <thead>
+                    <tr><th>Laluan</th><th>Syarikat</th><th>Permit</th><th>Dirancang</th><th>Dijalankan</th><th>Tidak dijalankan</th><th>Dibatalkan</th>
+                        <th>% tepat masa</th><th>% patuh</th><th>Km rancang</th><th>Km sebenar</th><th>Penumpang</th><th>Kutipan</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var x in l)
+                    {
+                        <tr>
+                            <td><a href="/bas/laluan/@x.LaluanId">@x.Kod</a> <span class="kecil">@x.Nama</span></td>
+                            <td>@x.SyarikatId</td>
+                            <td>@x.KategoriPermit</td>
+                            <td>@x.Dirancang</td>
+                            <td>@x.Dijalankan</td>
+                            <td>@x.TidakDijalankan</td>
+                            <td>@x.Dibatalkan</td>
+                            <td>@Peratus(x.PeratusTepatMasa)</td>
+                            <td>@Peratus(x.PeratusPatuh)</td>
+                            <td>@x.JarakRancangKm.ToString("N1", CultureInfo.InvariantCulture)</td>
+                            <td>@x.JarakSebenarKm.ToString("N1", CultureInfo.InvariantCulture)</td>
+                            <td>@x.Penumpang.ToString("N0", CultureInfo.InvariantCulture)</td>
+                            <td>@Label.Ringgit(x.KutipanTambangSen)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Ringkasan ini menyimpan data yang diperlukan untuk pengiraan dana ISBSF/SBST pada Fasa 2: perjalanan dirancang lawan
+        dijalankan, km perkhidmatan sebenar, penumpang dan kutipan tambang bagi setiap laluan. GUESS: formula dana (kadar per km, potongan bagi
+        perjalanan tidak dijalankan) belum ditetapkan dan akan dibina dalam modul Dana.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Dari { get; set; }
+    [SupplyParameterFromQuery] public string? Hingga { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+
+    private LaporanPematuhan? laporan;
+    private DateOnly dari, hingga;
+
+    private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Peratus(double? p) => p is null ? "-" : $"{p:0.0}%";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var kini = Label.HariIni();
+        dari = DateOnly.TryParse(Dari, CultureInfo.InvariantCulture, out var d) ? d : new DateOnly(kini.Year, kini.Month, 1);
+        hingga = DateOnly.TryParse(Hingga, CultureInfo.InvariantCulture, out var h) ? h : kini;
+        laporan = await Api.PematuhanBasAsync(dari, hingga, Syarikat);
+    }
+}

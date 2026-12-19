@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 using Pmhs.Api.Auth;
+using Pmhs.Api.Barangan;
+using Pmhs.Api.Bas;
 using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
@@ -20,6 +22,7 @@ var connectionString = builder.Configuration.GetConnectionString("Pmhs")
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
 SqlMapper.AddTypeHandler(new DateOnlyHandler());
+SqlMapper.AddTypeHandler(new TimeOnlyHandler());
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -47,7 +50,11 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.UrusPenugasan, p => p.RequireAssertion(c =>
         c.User.IsInRole(Peranan.PentadbirSistem) || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)))
     .AddPolicy(Polisi.UrusAduan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp, Peranan.PegawaiUppl))
-    .AddPolicy(Polisi.SistemAgensi, p => p.RequireRole(Peranan.SistemAgensi));
+    .AddPolicy(Polisi.SistemAgensi, p => p.RequireRole(Peranan.SistemAgensi))
+    .AddPolicy(Polisi.UrusHentian, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
+    .AddPolicy(Polisi.UrusOperasi, p => p.RequireAssertion(c =>
+        c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
+        || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -85,6 +92,13 @@ builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPdr
 builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IAadk>());
 builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IGerbangBayaran>());
 builder.Services.AddScoped<RepositoriPemandu>();
+
+// Mod Bas (SF-BAS) and Mod Barangan (SF-BRG): trip generation and evaluation, delivery ETA, document checks.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PenilaiOperasi>();
+builder.Services.AddHostedService<PerkhidmatanOperasi>();
+builder.Services.AddSingleton<IPuspakom, StubPuspakom>();
+builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPuspakom>());
 
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
@@ -141,6 +155,9 @@ app.MapPengendali();
 app.MapAduan();
 app.MapAwam();
 app.MapLuaran();
+app.MapBas();
+app.MapGtfs();
+app.MapBarangan();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();
@@ -171,5 +188,21 @@ internal sealed class DateOnlyHandler : SqlMapper.TypeHandler<DateOnly>
         DateOnly d => d,
         DateTime dt => DateOnly.FromDateTime(dt),
         _ => throw new InvalidCastException($"Cannot convert {value.GetType()} to DateOnly"),
+    };
+}
+
+internal sealed class TimeOnlyHandler : SqlMapper.TypeHandler<TimeOnly>
+{
+    public override void SetValue(System.Data.IDbDataParameter parameter, TimeOnly value)
+    {
+        parameter.DbType = System.Data.DbType.Time;
+        parameter.Value = value;
+    }
+
+    public override TimeOnly Parse(object value) => value switch
+    {
+        TimeOnly t => t,
+        TimeSpan ts => TimeOnly.FromTimeSpan(ts),
+        _ => throw new InvalidCastException($"Cannot convert {value.GetType()} to TimeOnly"),
     };
 }

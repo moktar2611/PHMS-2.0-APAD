@@ -1,0 +1,67 @@
+@page "/bas/gtfs"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+
+<PageTitle>GTFS · PMHS 2.0</PageTitle>
+
+<h1>Data terbuka GTFS</h1>
+<Notis Mesej="@Mesej" />
+
+<section class="panel">
+    <h2>Muat turun</h2>
+    <p>Jadual dan kedudukan bas diterbitkan dalam format GTFS supaya boleh digunakan oleh aplikasi perancang perjalanan (Journey Planner, Fasa 2)
+        dan pihak ketiga. Pautan ini terbuka kepada awam (dengan had kadar).</p>
+    <ul>
+        <li><a href="/bas/data/gtfs.zip">GTFS statik (gtfs.zip)</a>: agensi, hentian, laluan, perjalanan, kalendar, masa hentian, bentuk laluan.</li>
+        <li><a href="/bas/data/gtfs-rt/kedudukan-kenderaan?format=json">GTFS-Realtime: kedudukan kenderaan</a> (JSON; tanpa <code>format</code> untuk protobuf)</li>
+        <li><a href="/bas/data/gtfs-rt/kemas-kini-perjalanan?format=json">GTFS-Realtime: kemas kini perjalanan</a> (lewat/awal di setiap hentian)</li>
+    </ul>
+    <p class="bantuan">Alamat API terus: <code>/api/bas/gtfs.zip</code>, <code>/api/bas/gtfs-rt/kedudukan-kenderaan</code>,
+        <code>/api/bas/gtfs-rt/kemas-kini-perjalanan</code>. Tambah <code>?syarikat=ID</code> untuk satu pengendali.</p>
+</section>
+
+<AuthorizeView Roles="@Label.UrusOperasi" Context="pengguna">
+    <section class="panel">
+        <h2>Import GTFS pengendali</h2>
+        <form method="post" action="/bas/data/gtfs/import" enctype="multipart/form-data" class="borang sebaris" data-enhance="false">
+            <AntiforgeryToken />
+            @if (!pengguna.User.IsInRole(Label.PengendaliSyarikat))
+            {
+                <label>Syarikat (ID) <input name="syarikat" required placeholder="cth. SYK001" /></label>
+            }
+            <label>
+                Kategori permit
+                <select name="kategori" required>
+                    @foreach (var k in kategori.Where(k => k.Kumpulan == "BAS"))
+                    {
+                        <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                    }
+                </select>
+            </label>
+            <label>Fail GTFS (.zip) <input type="file" name="fail" accept=".zip,application/zip" required /></label>
+            <div class="tindakan"><button type="submit">Import</button></div>
+        </form>
+        <p class="bantuan">Fail yang diperlukan: stops.txt, routes.txt, trips.txt, stop_times.txt, calendar.txt (shapes.txt pilihan).
+            Setiap laluan + arah menjadi satu laluan PMHS menggunakan corak hentian yang paling kerap; perjalanan dengan corak lain disenaraikan
+            sebagai dilangkau. Kod hentian diberi awalan ID syarikat. Belum disokong: calendar_dates.txt (cuti/pengecualian), frequencies.txt.</p>
+        @if (!string.IsNullOrEmpty(Dilangkau))
+        {
+            <h3>Dilangkau</h3>
+            <ul>
+                @foreach (var d in Dilangkau.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <li>@d</li>
+                }
+            </ul>
+        }
+    </section>
+</AuthorizeView>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Dilangkau { get; set; }
+
+    private IReadOnlyList<KategoriPermit> kategori = [];
+
+    protected override async Task OnInitializedAsync() => kategori = await Api.KategoriPermitAsync();
+}

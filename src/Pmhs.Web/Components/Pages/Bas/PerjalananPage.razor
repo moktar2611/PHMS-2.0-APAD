@@ -1,0 +1,145 @@
+@page "/bas/perjalanan"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Perjalanan bas · PMHS 2.0</PageTitle>
+
+<h1>Perjalanan bas harian</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<div class="kad-kpi">
+    <div class="kad"><span>Jumlah perjalanan</span><span class="nilai">@senarai.Count</span></div>
+    <div class="kad bergerak"><span>Sedang berjalan</span><span class="nilai">@senarai.Count(p => p.Status == "BERJALAN")</span></div>
+    <div class="kad"><span>Selesai</span><span class="nilai">@senarai.Count(p => p.Status == "SELESAI")</span></div>
+    <div class="kad amaran"><span>Tidak dijalankan</span><span class="nilai">@senarai.Count(p => p.Status == "TIDAK_DIJALANKAN")</span></div>
+    <div class="kad berhenti"><span>Tepat masa</span><span class="nilai">@PeratusTepat</span></div>
+</div>
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Tarikh <input type="date" name="tarikh" value="@TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" /></label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <label>
+            Laluan
+            <select name="laluan">
+                <option value="">Semua</option>
+                @foreach (var l in laluan)
+                {
+                    <option value="@l.Id" selected="@(l.Id == Laluan)">@l.Kod · @l.Nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            Status
+            <select name="status">
+                <option value="">Semua</option>
+                @foreach (var s in new[] { "DIJADUALKAN", "BERJALAN", "SELESAI", "TIDAK_DIJALANKAN", "DIBATALKAN" })
+                {
+                    <option value="@s" selected="@(s == Status)">@Label.StatusPerjalanan(s)</option>
+                }
+            </select>
+        </label>
+        <button type="submit">Tapis</button>
+    </form>
+
+    <AuthorizeView Roles="@Label.UrusOperasi" Context="urus">
+        <EditForm Model="Jana" FormName="jana" OnSubmit="JanaAsync" Enhance="false" class="borang sebaris">
+            <input type="hidden" name="Jana.Tarikh" value="@TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+            <button type="submit">Jana perjalanan @Label.Tarikh(TarikhDipilih) daripada BOP</button>
+            <span class="bantuan">Sistem menjana hari ini dan esok secara automatik setiap minit. Gunakan butang ini untuk tarikh lain.</span>
+        </EditForm>
+    </AuthorizeView>
+
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada perjalanan pada tarikh ini.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead>
+                    <tr><th>Rancang</th><th>Laluan</th><th>BOP</th><th>Kenderaan</th><th>Pemandu</th><th>Status</th><th>Bertolak</th><th>Lewat</th>
+                        <th>Hentian</th><th>Jarak (km)</th><th>Patuh</th><th>Penumpang</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in senarai)
+                    {
+                        <tr>
+                            <td><a href="/bas/perjalanan/@p.Id">@Label.Jam(p.RancangBertolak)</a></td>
+                            <td>@p.KodLaluan</td>
+                            <td class="kecil">@p.KodJadual</td>
+                            <td>@(p.NoPendaftaran ?? "-")</td>
+                            <td>@(p.NamaPemandu ?? "-")</td>
+                            <td><span class="@Label.KelasPerjalanan(p.Status)">@Label.StatusPerjalanan(p.Status)</span></td>
+                            <td>@Label.Jam(p.SebenarBertolak)</td>
+                            <td>@Label.Beza(p.LewatBertolakSaat)</td>
+                            <td>@p.HentianDilawati / @p.HentianJumlah</td>
+                            <td>@(p.JarakSebenarKm?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                            <td>@Label.YaTidak(p.Patuh)</td>
+                            <td>@(p.Penumpang?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Perjalanan dinilai setiap minit daripada data telematik: bertolak apabila bas meninggalkan hentian pertama, hentian dikira
+        dilawati apabila bas masuk radius hentian. GUESS: tepat masa = bertolak antara 1 minit awal hingga 5 minit lewat; patuh = sekurang-kurangnya
+        90% hentian dilawati (parameter <code>bas.*</code>).</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Tarikh { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public int? Laluan { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+    [SupplyParameterFromForm(FormName = "jana", Name = "Jana")] public BorangJana? JanaMasuk { get; set; }
+
+    private BorangJana Jana = new();
+    private IReadOnlyList<PerjalananRingkas> senarai = [];
+    private IReadOnlyList<LaluanRingkas> laluan = [];
+    private IReadOnlyList<string>? ralat;
+
+    private DateOnly TarikhDipilih => DateOnly.TryParse(Tarikh, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : Label.HariIni();
+
+    private string PeratusTepat
+    {
+        get
+        {
+            var dinilai = senarai.Count(p => p.TepatMasa is not null);
+            return dinilai == 0 ? "-" : $"{100.0 * senarai.Count(p => p.TepatMasa == true) / dinilai:0}%";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (JanaMasuk is not null) Jana = JanaMasuk;
+        laluan = await Api.SenaraiLaluanAsync(Syarikat);
+        senarai = await Api.SenaraiPerjalananAsync(TarikhDipilih, Syarikat, Laluan, Status);
+    }
+
+    private async Task JanaAsync()
+    {
+        var tarikh = Jana.Tarikh ?? TarikhDipilih;
+        var h = await Api.JanaPerjalananAsync(tarikh);
+        if (h.Berjaya)
+        {
+            var bil = h.Nilai.TryGetProperty("dijana", out var d) ? d.GetInt32() : 0;
+            var t = tarikh.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            Nav.NavigateTo($"/bas/perjalanan?tarikh={t}&mesej={Uri.EscapeDataString($"{bil} perjalanan baharu dijana.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangJana
+    {
+        public DateOnly? Tarikh { get; set; }
+    }
+}

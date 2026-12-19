@@ -1,0 +1,107 @@
+@page "/barangan/pematuhan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Permit &amp; PUSPAKOM · PMHS 2.0</PageTitle>
+
+<h1>Pematuhan permit &amp; PUSPAKOM kenderaan</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<div class="kad-kpi">
+    <div class="kad"><span>Kenderaan</span><span class="nilai">@senarai.Count</span></div>
+    <div class="kad amaran"><span>Permit tamat</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "TAMAT")</span></div>
+    <div class="kad amaran"><span>PUSPAKOM tamat / gagal</span><span class="nilai">@senarai.Count(k => k.StatusPuspakom is "TAMAT" or "GAGAL")</span></div>
+    <div class="kad berhenti"><span>Hampir tamat (30 hari)</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "HAMPIR_TAMAT" || k.StatusPuspakom == "HAMPIR_TAMAT")</span></div>
+</div>
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>
+            Kumpulan
+            <select name="kumpulan">
+                <option value="">Bas &amp; barangan</option>
+                <option value="BAS" selected="@(Kumpulan == "BAS")">Bas</option>
+                <option value="BARANGAN" selected="@(Kumpulan == "BARANGAN")">Barangan</option>
+            </select>
+        </label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada kenderaan bas atau barangan.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead>
+                    <tr><th>No. pendaftaran</th><th>Syarikat</th><th>Permit</th><th>Luput permit</th><th>Status permit</th><th>BTM / BDM (kg)</th>
+                        <th>Kapasiti</th><th>PUSPAKOM luput</th><th>Status PUSPAKOM</th><th>Penghantaran</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var k in senarai)
+                    {
+                        <tr>
+                            <td>@k.NoPendaftaran</td>
+                            <td>@(k.NamaSyarikat ?? k.SyarikatId)</td>
+                            <td>@(k.KategoriPermit ?? "-") <span class="kecil">@k.NoPermit</span></td>
+                            <td>@Label.Tarikh(k.PermitLuput)</td>
+                            <td><span class="@Label.KelasDokumen(k.StatusPermit)">@Label.StatusDokumen(k.StatusPermit)</span></td>
+                            <td>@Kg(k.BtmKg) / @Kg(k.BdmKg)</td>
+                            <td>@(k.KapasitiPenumpang?.ToString(CultureInfo.InvariantCulture) ?? "-")</td>
+                            <td>@Label.Tarikh(k.PuspakomLuput)<br /><span class="kecil">disemak @Label.Masa(k.PuspakomDisemakPada)</span></td>
+                            <td><span class="@Label.KelasDokumen(k.StatusPuspakom)">@Label.StatusDokumen(k.StatusPuspakom)</span></td>
+                            <td>@(k.PenghantaranSemasa ?? "-")</td>
+                            <td>
+                                <AuthorizeView Roles="@Label.UrusHentian" Context="u">
+                                    <form method="post" @formname="@($"puspakom-{k.NoPendaftaran}")" @onsubmit="() => SemakAsync(k.NoPendaftaran)" data-enhance="false">
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="kecil">Semak PUSPAKOM</button>
+                                    </form>
+                                </AuthorizeView>
+                                <AuthorizeView Roles="@Label.PentadbirSistem" Context="a">
+                                    <a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran" class="kecil">Kemas kini</a>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Kenderaan yang bergerak dengan permit atau PUSPAKOM tamat/gagal menjana amaran sekali sehari. Status PUSPAKOM dikemas kini melalui
+        sambungan PUSPAKOM (kini STUB: digit akhir no. pendaftaran 0 = tiada rekod, 1 = tamat, 2 = gagal). Permit diambil daripada iSPKP apabila
+        sambungan sebenar tersedia; buat masa ini dimasukkan secara manual oleh pentadbir. GUESS: amaran 30 hari sebelum tamat (parameter
+        <code>dokumen.hari_amaran_tamat</code>).</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Kumpulan { get; set; }
+
+    private IReadOnlyList<KenderaanPematuhan> senarai = [];
+    private IReadOnlyList<string>? ralat;
+
+    private static string Kg(int? kg) => kg?.ToString("N0", CultureInfo.InvariantCulture) ?? "-";
+
+    protected override async Task OnInitializedAsync() => senarai = await Api.PematuhanKenderaanAsync(Syarikat, Kumpulan);
+
+    private async Task SemakAsync(string no)
+    {
+        var h = await Api.SemakPuspakomAsync(no);
+        if (h.Berjaya)
+        {
+            var keputusan = h.Nilai.TryGetProperty("keputusan", out var k) ? k.GetString() : "-";
+            Nav.NavigateTo($"/barangan/pematuhan?mesej={Uri.EscapeDataString($"PUSPAKOM {no}: {keputusan}.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+}

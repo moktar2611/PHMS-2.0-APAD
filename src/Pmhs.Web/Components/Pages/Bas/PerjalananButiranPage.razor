@@ -1,0 +1,245 @@
+@page "/bas/perjalanan/{Id:long}"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+@inject IConfiguration Config
+
+<PageTitle>Perjalanan @(p?.KodJadual) · PMHS 2.0</PageTitle>
+
+@if (p is null || butiran is null)
+{
+    <p><a href="/bas/perjalanan">&larr; Perjalanan</a></p>
+    <h1>Perjalanan tidak dijumpai</h1>
+}
+else
+{
+    <p><a href="/bas/perjalanan?tarikh=@p.Tarikh.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">&larr; Perjalanan @Label.Tarikh(p.Tarikh)</a></p>
+    <h1>@p.KodLaluan · @Label.Jam(p.RancangBertolak) <span class="@Label.KelasPerjalanan(p.Status)">@Label.StatusPerjalanan(p.Status)</span></h1>
+    <p class="kecil"><a href="/bas/laluan/@p.LaluanId">@p.NamaLaluan</a> · BOP @p.KodJadual · Permit @p.KategoriPermit · @p.SyarikatId</p>
+    <Notis Mesej="@Mesej" />
+    <SenaraiRalat Ralat="ralat" />
+
+    <div class="kad-kpi">
+        <div class="kad"><span>Bertolak (rancang / sebenar)</span><span class="nilai">@Label.Jam(p.RancangBertolak) / @Label.Jam(p.SebenarBertolak)</span></div>
+        <div class="kad @(p.LewatBertolakSaat > 300 ? "amaran" : "")"><span>Lewat bertolak</span><span class="nilai">@Label.Beza(p.LewatBertolakSaat)</span></div>
+        <div class="kad"><span>Hentian dilawati</span><span class="nilai">@p.HentianDilawati / @p.HentianJumlah</span></div>
+        <div class="kad"><span>Jarak (rancang / sebenar)</span><span class="nilai">@Km(p.JarakRancangKm) / @Km(p.JarakSebenarKm)</span></div>
+        <div class="kad @(p.Patuh == false ? "amaran" : "")"><span>Tepat masa · patuh</span><span class="nilai">@Label.YaTidak(p.TepatMasa) · @Label.YaTidak(p.Patuh)</span></div>
+    </div>
+
+    <div id="peta-perjalanan" class="peta" role="region" aria-label="Peta laluan, hentian dan jejak bas" data-geojson="@geo"
+         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+    <p class="bantuan">Garis biru: laluan. Garis putus-putus: jejak GPS sebenar. Hijau: hentian dilawati; merah: dilangkau.
+        @if (p.NoPendaftaran is not null && p.SebenarBertolak is not null)
+        {
+            <a href="@PautanMainSemula">Main semula jejak penuh &rarr;</a>
+        }
+    </p>
+
+    <section class="panel">
+        <h2>Hentian (rancang lawan sebenar)</h2>
+        <table>
+            <thead><tr><th>#</th><th>Hentian</th><th>Rancang</th><th>Sebenar</th><th>Beza</th></tr></thead>
+            <tbody>
+                @foreach (var h in butiran.Hentian)
+                {
+                    <tr>
+                        <td>@h.Urutan</td>
+                        <td>@h.Kod · @h.Nama</td>
+                        <td>@Label.Jam(h.Rancang)</td>
+                        <td>@(h.Sebenar is null ? (p.Status is "SELESAI" or "TIDAK_DIJALANKAN" ? "Dilangkau" : "-") : Label.Jam(h.Sebenar))</td>
+                        <td>@Label.Beza(h.BezaSaat)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <div class="dua-lajur">
+        <section class="panel">
+            <h2>Kenderaan &amp; pemandu</h2>
+            <p>Kenderaan: <strong>@(p.NoPendaftaran ?? "belum ditetapkan")</strong> · Pemandu: <strong>@(p.NamaPemandu ?? "-")</strong></p>
+            <AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
+                @if (p.Status is "DIJADUALKAN" or "BERJALAN")
+                {
+                    <EditForm Model="Tugas" FormName="tugasan" OnSubmit="TugaskanAsync" Enhance="false" class="borang">
+                        <label>No. pendaftaran <InputText @bind-Value="Tugas.NoPendaftaran" placeholder="cth. WXY1234" /></label>
+                        <label>
+                            Pemandu
+                            <InputSelect @bind-Value="Tugas.PemanduId">
+                                <option value="">— Ikut penugasan kenderaan —</option>
+                                @foreach (var d in pemandu)
+                                {
+                                    <option value="@d.Id">@d.Nama@(d.KenderaanSemasa is null ? "" : $" ({d.KenderaanSemasa})")</option>
+                                }
+                            </InputSelect>
+                        </label>
+                        <div class="tindakan"><button type="submit">Simpan tugasan</button></div>
+                    </EditForm>
+                    <p class="bantuan">Jika pemandu tidak dipilih, sistem mengambil pemandu yang ditugaskan pada kenderaan semasa bertolak (Pangkalan Data Pemandu).</p>
+                }
+            </AuthorizeView>
+        </section>
+
+        <section class="panel">
+            <h2>Penumpang &amp; kutipan tambang</h2>
+            <p>Penumpang: <strong>@(p.Penumpang?.ToString(CultureInfo.InvariantCulture) ?? "-")</strong>
+                @(p.SumberPenumpang is null ? "" : $"({(p.SumberPenumpang == "ETM" ? "mesin tiket ETM" : "manual")})") ·
+                Kutipan: <strong>@(p.KutipanTambangSen is { } k ? Label.Ringgit(k) : "-")</strong></p>
+            <AuthorizeView Roles="@Label.UrusOperasi" Context="u2">
+                @if (p.Status is not "DIBATALKAN")
+                {
+                    <EditForm Model="Penumpang" FormName="penumpang" OnSubmit="RekodPenumpangAsync" Enhance="false" class="borang sebaris">
+                        <label>Penumpang <InputNumber @bind-Value="Penumpang.Bilangan" min="0" max="500" class="pendek" required /></label>
+                        <label>Kutipan (RM) <InputNumber @bind-Value="Penumpang.KutipanRm" min="0" step="0.01" class="pendek" /></label>
+                        <div class="tindakan"><button type="submit">Rekod</button></div>
+                    </EditForm>
+                    <p class="bantuan">Data penumpang dan kutipan diperlukan untuk tuntutan dana ISBSF/SBST (Fasa 2). Mesin tiket (ETM) boleh menghantar
+                        terus melalui API <code>POST /api/bas/penumpang</code>.</p>
+                }
+            </AuthorizeView>
+        </section>
+    </div>
+
+    <AuthorizeView Roles="@Label.UrusOperasi" Context="u3">
+        @if (p.Status == "DIJADUALKAN")
+        {
+            <section class="panel">
+                <h2>Batal perjalanan</h2>
+                <EditForm Model="Batal" FormName="batal" OnSubmit="BatalAsync" Enhance="false" class="borang sebaris">
+                    <label>Sebab <InputText @bind-Value="Batal.Sebab" required placeholder="cth. kerosakan kenderaan" /></label>
+                    <div class="tindakan"><button type="submit" class="bahaya">Batalkan perjalanan</button></div>
+                </EditForm>
+                <p class="bantuan">Perjalanan yang dibatalkan dengan sebab tidak dikira sebagai "tidak dijalankan", tetapi tetap dilaporkan kepada APAD.</p>
+            </section>
+        }
+    </AuthorizeView>
+    @if (p.SebabBatal is not null)
+    {
+        <p class="notis">Dibatalkan: @p.SebabBatal</p>
+    }
+    <p class="kecil">Kali terakhir dinilai: @Label.Masa(p.DinilaiPada)</p>
+
+    <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+    <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+    <script src="@Assets["js/peta-bas.js"]"></script>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+    [SupplyParameterFromForm(FormName = "tugasan", Name = "Tugas")] public BorangTugas? TugasMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "penumpang", Name = "Penumpang")] public BorangPenumpang? PenumpangMasukBorang { get; set; }
+    [SupplyParameterFromForm(FormName = "batal", Name = "Batal")] public BorangBatal? BatalMasukBorang { get; set; }
+
+    private PerjalananButiran? butiran;
+    private PerjalananRingkas? p;
+    private IReadOnlyList<PemanduSenarai> pemandu = [];
+    private BorangTugas Tugas = new();
+    private BorangPenumpang Penumpang = new();
+    private BorangBatal Batal = new();
+    private IReadOnlyList<string>? ralat;
+    private string geo = "{}";
+
+    private static string Km(double? km) => km?.ToString("0.0", CultureInfo.InvariantCulture) ?? "-";
+
+    private string PautanMainSemula
+    {
+        get
+        {
+            var dari = p!.SebenarBertolak!.Value.AddMinutes(-10);
+            var hingga = p.SebenarTiba?.AddMinutes(10) ?? DateTimeOffset.UtcNow;
+            return "/telematik/main-semula" + PmhsApiClient.Pertanyaan(("no", p.NoPendaftaran), ("dari", Label.MasaInput(dari)), ("hingga", Label.MasaInput(hingga)));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (TugasMasuk is not null) Tugas = TugasMasuk;
+        if (PenumpangMasukBorang is not null) Penumpang = PenumpangMasukBorang;
+        if (BatalMasukBorang is not null) Batal = BatalMasukBorang;
+        butiran = await Api.PerjalananAsync(Id);
+        p = butiran?.Perjalanan;
+        if (p is null) return;
+
+        if (TugasMasuk is null) Tugas = new BorangTugas { NoPendaftaran = p.NoPendaftaran, PemanduId = p.PemanduId };
+        if (PenumpangMasukBorang is null) Penumpang = new BorangPenumpang { Bilangan = p.Penumpang, KutipanRm = p.KutipanTambangSen / 100m };
+
+        var user = (await Auth!).User;
+        if (user.IsInRole(Label.PengendaliSyarikat)) pemandu = (await Api.PemanduSyarikatSayaAsync()).Where(d => d.Status == "AKTIF").ToList();
+        else if (user.IsInRole(Label.PentadbirSistem) || user.IsInRole("pegawai-bppp"))
+        {
+            pemandu = (await Api.SenaraiPemanduAsync(null, p.SyarikatId, "AKTIF", 1))?.Pemandu ?? [];
+        }
+
+        var g = new PetaGeo().GarisGeoJson(butiran!.BentukGeoJson, "laluan");
+        if (string.IsNullOrWhiteSpace(butiran.BentukGeoJson)) g.Garis(butiran.Hentian.Select(h => (h.Latitud, h.Longitud)), "laluan");
+        if (p.NoPendaftaran is not null && p.SebenarBertolak is { } mula)
+        {
+            var akhir = p.SebenarTiba ?? DateTimeOffset.UtcNow;
+            if (akhir - mula > TimeSpan.FromHours(23)) akhir = mula.AddHours(23);
+            var jejak = await Api.MainSemulaAsync("api/telematik/jejak" + PmhsApiClient.Pertanyaan(("no", p.NoPendaftaran),
+                ("dari", mula.AddMinutes(-10).ToString("o", CultureInfo.InvariantCulture)), ("hingga", akhir.ToString("o", CultureInfo.InvariantCulture))));
+            if (jejak.Nilai is { } j)
+            {
+                g.Garis(j.Sampel.Select(s => (s.Latitud, s.Longitud)), "jejak");
+                if (j.Sampel.Count > 0) g.Titik(j.Sampel[^1].Latitud, j.Sampel[^1].Longitud, p.NoPendaftaran, "kenderaan", Label.Masa(j.Sampel[^1].Masa));
+            }
+        }
+        var selesai = p.Status is "SELESAI" or "TIDAK_DIJALANKAN";
+        foreach (var h in butiran.Hentian)
+        {
+            var kelas = h.Sebenar is not null ? "dilawati" : selesai ? "dilangkau" : "hentian";
+            g.Titik(h.Latitud, h.Longitud, $"{h.Urutan}. {h.Kod}", kelas, $"{h.Nama} · rancang {Label.Jam(h.Rancang)} · sebenar {Label.Jam(h.Sebenar)}");
+        }
+        geo = g.ToString();
+    }
+
+    private async Task TugaskanAsync()
+    {
+        var h = await Api.TugaskanPerjalananAsync(Id, string.IsNullOrWhiteSpace(Tugas.NoPendaftaran) ? null : Tugas.NoPendaftaran, Tugas.PemanduId);
+        Selesai(h, "Tugasan disimpan.");
+    }
+
+    private async Task RekodPenumpangAsync()
+    {
+        var sen = Penumpang.KutipanRm is { } rm ? (long)Math.Round(rm * 100m) : (long?)null;
+        var h = await Api.RekodPenumpangAsync(Id, Penumpang.Bilangan ?? 0, sen);
+        Selesai(h, "Data penumpang direkodkan.");
+    }
+
+    private async Task BatalAsync()
+    {
+        var h = await Api.BatalPerjalananAsync(Id, Batal.Sebab ?? "");
+        Selesai(h, "Perjalanan dibatalkan.");
+    }
+
+    private void Selesai(Hasil<bool> h, string mesej)
+    {
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/bas/perjalanan/{Id}?mesej={Uri.EscapeDataString(mesej)}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangTugas
+    {
+        public string? NoPendaftaran { get; set; }
+        public Guid? PemanduId { get; set; }
+    }
+
+    public sealed class BorangPenumpang
+    {
+        public int? Bilangan { get; set; }
+        public decimal? KutipanRm { get; set; }
+    }
+
+    public sealed class BorangBatal
+    {
+        public string? Sebab { get; set; }
+    }
+}

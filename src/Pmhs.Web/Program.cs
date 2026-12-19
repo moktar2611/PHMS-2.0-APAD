@@ -103,6 +103,40 @@ app.MapGet("/pemandu/data/{id:guid}/kad-qr.svg", async (Guid id, PmhsApiClient a
     return Results.Content(body, status == System.Net.HttpStatusCode.OK ? "image/svg+xml" : "text/plain", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Mod Bas GTFS feeds, passed through with the signed-in user's token (the API serves them to anyone, rate-limited).
+app.MapGet("/bas/data/gtfs.zip", async (string? syarikat, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, _) = await api.BaitAsync("api/bas/gtfs.zip" + PmhsApiClient.Pertanyaan(("syarikat", syarikat)), ct);
+    return status == System.Net.HttpStatusCode.OK
+        ? Results.File(body, "application/zip", "pmhs-gtfs.zip")
+        : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
+app.MapGet("/bas/data/gtfs-rt/{suapan:regex(^(kedudukan-kenderaan|kemas-kini-perjalanan)$)}",
+    async (string suapan, string? syarikat, string? format, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, jenis) = await api.BaitAsync($"api/bas/gtfs-rt/{suapan}" + PmhsApiClient.Pertanyaan(("syarikat", syarikat), ("format", format)), ct);
+    return status == System.Net.HttpStatusCode.OK
+        ? Results.Bytes(body, jenis ?? "application/octet-stream")
+        : Results.Content(System.Text.Encoding.UTF8.GetString(body), "text/plain", statusCode: (int)status);
+}).RequireAuthorization();
+
+// GTFS import form on /bas/gtfs (multipart, antiforgery-checked). Redirects back with the result in the query string.
+app.MapPost("/bas/data/gtfs/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string? syarikat,
+    [Microsoft.AspNetCore.Mvc.FromForm] string? kategori, PmhsApiClient api, CancellationToken ct) =>
+{
+    await using var aliran = fail.OpenReadStream();
+    var h = await api.ImportGtfsAsync(aliran, fail.FileName, syarikat, kategori, ct);
+    if (!h.Berjaya || h.Nilai is null)
+    {
+        return Results.Redirect("/bas/gtfs?mesej=" + Uri.EscapeDataString("Import gagal: " + string.Join(" ", h.Ralat)));
+    }
+    var r = h.Nilai;
+    var mesej = $"Import selesai: {r.Laluan} laluan, {r.Jadual} jadual BOP, {r.HentianBaharu} hentian baharu ({r.HentianSedia} sedia ada).";
+    var dilangkau = string.Join('|', r.Dilangkau.Take(20));
+    return Results.Redirect("/bas/gtfs" + PmhsApiClient.Pertanyaan(("mesej", mesej), ("dilangkau", dilangkau == "" ? null : dilangkau)));
+}).RequireAuthorization(p => p.RequireRole(Label.UrusOperasi.Split(',')));
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))

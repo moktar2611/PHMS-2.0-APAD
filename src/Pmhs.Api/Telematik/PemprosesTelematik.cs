@@ -100,7 +100,7 @@ public static class PemprosesTelematik
         return new HasilKedudukan(kedudukan.Count, amaran);
     }
 
-    private sealed record InfoKenderaan(string No, string? ModKod, float Had);
+    private sealed record InfoKenderaan(string No, string? ModKod, float Had, int? BdmKg, bool Berbahaya);
 
     // A class with setters rather than a positional record: Dapper applies the DateTimeOffset type handler and
     // int[] conversion to properties only.
@@ -127,7 +127,15 @@ public static class PemprosesTelematik
         var nombor = kedudukan.Select(k => k.NoPendaftaran).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
         var info = (await conn.QueryAsync<InfoKenderaan>(new CommandDefinition("""
-            SELECT u.no AS No, k.mod_kod AS ModKod, COALESCE(k.had_laju_kmj, m.had_laju_lalai_kmj, @HadTanpaDaftar)::real AS Had
+            SELECT u.no AS No, k.mod_kod AS ModKod, COALESCE(k.had_laju_kmj, m.had_laju_lalai_kmj, @HadTanpaDaftar)::real AS Had,
+                   k.bdm_kg AS BdmKg,
+                   -- Dangerous goods on board: a delivery in progress, or one planned to leave within the hour / up to
+                           -- 12 h ago that the operations round has not marked as started yet (it runs once a minute).
+                           -- GUESS: the window; APAD may prefer only deliveries the operator started explicitly.
+                   EXISTS (SELECT 1 FROM barangan.penghantaran p
+                           WHERE p.no_pendaftaran = u.no AND p.jenis_muatan = 'BERBAHAYA'
+                             AND (p.status = 'DALAM_PERJALANAN'
+                                  OR (p.status = 'DIRANCANG' AND p.rancang_bertolak BETWEEN now() - interval '12 hours' AND now() + interval '1 hour'))) AS Berbahaya
             FROM unnest(@No::text[]) AS u(no)
             LEFT JOIN teras.kenderaan k ON k.no_pendaftaran = u.no AND k.aktif
             LEFT JOIN teras.mod_kenderaan m ON m.kod = k.mod_kod
@@ -138,22 +146,30 @@ public static class PemprosesTelematik
             SELECT id AS Id, nama AS Nama, jenis AS Jenis, had_laju_kmj::int AS HadLajuKmj FROM telematik.zon_geofence WHERE aktif
             """, transaction: tx, cancellationToken: ct))).ToDictionary(z => z.Id);
 
-        // Zones containing each fix, for the vehicle's mode, in one round trip.
+        // Zones containing each fix, for the vehicle's mode, in one round trip. Since Mod Barangan (V0005) a zone can
+        // also be limited to heavy vehicles (BDM), to vehicles carrying dangerous goods, and to local time windows.
         var zonIkutIndeks = new Dictionary<int, List<ZonInfo>>();
         if (semuaZon.Count > 0)
         {
             var padanan = await conn.QueryAsync<(int I, int Zon)>(new CommandDefinition("""
                 SELECT f.i, z.id
-                FROM unnest(@I::int[], @Lon::float8[], @Lat::float8[], @Mod::text[]) AS f(i, lon, lat, mod)
+                FROM unnest(@I::int[], @Lon::float8[], @Lat::float8[], @Mod::text[], @Bdm::int[], @Bahaya::bool[], @Masa::timestamptz[])
+                     AS f(i, lon, lat, mod, bdm, bahaya, masa)
                 JOIN telematik.zon_geofence z
                   ON z.aktif AND ST_Covers(z.sempadan, ST_SetSRID(ST_MakePoint(f.lon, f.lat), 4326))
                  AND (z.mod_kod IS NULL OR f.mod = ANY (z.mod_kod))
+                 AND (z.bdm_minimum_kg IS NULL OR f.bdm >= z.bdm_minimum_kg)
+                 AND (NOT z.muatan_berbahaya_sahaja OR f.bahaya)
+                 AND telematik.zon_berkuat_kuasa(z.waktu_mula, z.waktu_tamat, z.hari, z.tarikh_mula, z.tarikh_tamat, f.masa)
                 """, new
             {
                 I = Enumerable.Range(0, kedudukan.Count).ToArray(),
                 Lon = kedudukan.Select(k => k.Longitud).ToArray(),
                 Lat = kedudukan.Select(k => k.Latitud).ToArray(),
                 Mod = kedudukan.Select(k => info.GetValueOrDefault(k.NoPendaftaran)?.ModKod).ToArray(),
+                Bdm = kedudukan.Select(k => info.GetValueOrDefault(k.NoPendaftaran)?.BdmKg).ToArray(),
+                Bahaya = kedudukan.Select(k => info.GetValueOrDefault(k.NoPendaftaran)?.Berbahaya ?? false).ToArray(),
+                Masa = kedudukan.Select(k => k.Masa.UtcDateTime).ToArray(),
             }, tx, cancellationToken: ct));
             foreach (var (i, zon) in padanan)
             {

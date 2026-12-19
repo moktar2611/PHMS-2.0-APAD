@@ -1,0 +1,113 @@
+@page "/bas/laluan"
+@attribute [Authorize]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Laluan bas · PMHS 2.0</PageTitle>
+
+<h1>Laluan bas</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<AuthorizeView Roles="@Label.UrusOperasi">
+    <Authorized Context="pengguna">
+        <section class="panel">
+            <h2>Laluan baharu</h2>
+            <EditForm Model="Borang" FormName="laluan" OnSubmit="CiptaAsync" Enhance="false" class="borang sebaris">
+                @if (!pengguna.User.IsInRole(Label.PengendaliSyarikat))
+                {
+                    <label>Syarikat (ID) <InputText @bind-Value="Borang.SyarikatId" required placeholder="cth. SYK001" /></label>
+                }
+                <label>Kod laluan <InputText @bind-Value="Borang.Kod" required placeholder="cth. E1" class="pendek" /></label>
+                <label>Nama <InputText @bind-Value="Borang.Nama" required placeholder="cth. TBS - Ipoh (Ekspres)" /></label>
+                <label>
+                    Kategori permit
+                    <InputSelect @bind-Value="Borang.KategoriPermit" required>
+                        <option value="">— Pilih —</option>
+                        @foreach (var k in kategori.Where(k => k.Kumpulan == "BAS"))
+                        {
+                            <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                        }
+                    </InputSelect>
+                </label>
+                <div class="tindakan"><button type="submit">Cipta</button></div>
+            </EditForm>
+            <p class="bantuan">Selepas mencipta laluan, tambah urutan hentian dan Borang Operasi Perkhidmatan (BOP) pada halaman laluan.
+                Laluan juga boleh diimport daripada fail <a href="/bas/gtfs">GTFS</a>.</p>
+        </section>
+    </Authorized>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Senarai laluan (@senarai.Count)</h2>
+    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+        <form method="get" class="penapis" data-enhance="false">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" /></label>
+            <button type="submit">Tapis</button>
+        </form>
+    </AuthorizeView>
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada laluan.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table>
+                <thead><tr><th>Kod</th><th>Nama</th><th>Syarikat</th><th>Kategori</th><th>Hentian</th><th>Jadual BOP</th><th>Jarak</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var l in senarai)
+                    {
+                        <tr>
+                            <td><a href="/bas/laluan/@l.Id">@l.Kod</a></td>
+                            <td>@l.Nama</td>
+                            <td>@(l.NamaSyarikat ?? l.SyarikatId)</td>
+                            <td>@l.KategoriPermit</td>
+                            <td>@l.BilanganHentian</td>
+                            <td>@l.BilanganJadual</td>
+                            <td>@(l.JarakKm is { } j ? $"{j:0.0} km" : "-")</td>
+                            <td>@(l.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromForm(FormName = "laluan", Name = "Borang")] public BorangLaluan? BorangMasuk { get; set; }
+
+    private BorangLaluan Borang = new();
+    private IReadOnlyList<LaluanRingkas> senarai = [];
+    private IReadOnlyList<KategoriPermit> kategori = [];
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        kategori = await Api.KategoriPermitAsync();
+        senarai = await Api.SenaraiLaluanAsync(Syarikat);
+    }
+
+    private async Task CiptaAsync()
+    {
+        var h = await Api.CiptaLaluanAsync(new LaluanMasuk(Borang.SyarikatId ?? "", Borang.Kod ?? "", Borang.Nama ?? "", Borang.KategoriPermit ?? "", null, true));
+        if (h.Berjaya && h.Nilai.TryGetProperty("id", out var id))
+        {
+            Nav.NavigateTo($"/bas/laluan/{id.GetInt32()}?mesej={Uri.EscapeDataString("Laluan dicipta. Tambah hentian dan jadual BOP.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    public sealed class BorangLaluan
+    {
+        public string? SyarikatId { get; set; }
+        public string? Kod { get; set; }
+        public string? Nama { get; set; }
+        public string? KategoriPermit { get; set; }
+    }
+}

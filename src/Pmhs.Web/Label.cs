@@ -128,8 +128,112 @@ public static class Label
         "KELUAR_ZON_PERMIT" => "Luar zon permit",
         "KELETIHAN" => "Keletihan pemandu",
         "GANGGUAN_PERANTI" => "Gangguan peranti",
+        "LEWAT_BERTOLAK" => "Bas lewat bertolak",
+        "PERJALANAN_TIDAK_DIJALANKAN" => "Perjalanan tidak dijalankan",
+        "SISIHAN_LALUAN" => "Sisihan laluan",
+        "HENTIAN_DILANGKAU" => "Hentian dilangkau",
+        "LEBIH_MUATAN" => "Lebih muatan (BDM)",
+        "LEWAT_TIBA" => "Penghantaran lewat tiba",
+        "PUSPAKOM_TAMAT" => "PUSPAKOM tamat / gagal",
+        "PERMIT_TAMAT" => "Permit tamat",
         _ => kod,
     };
+
+    /// <summary>Roles that may edit routes, BOP, trips and deliveries (API policy UrusOperasi); operators only their own.</summary>
+    public const string UrusOperasi = "pentadbir-sistem,pegawai-bppp,pengendali-syarikat";
+
+    /// <summary>Roles that keep shared bus stops and refresh PUSPAKOM (API policy UrusHentian). GUESS.</summary>
+    public const string UrusHentian = "pentadbir-sistem,pegawai-bppp";
+
+    public static string StatusPerjalanan(string kod) => kod switch
+    {
+        "DIJADUALKAN" => "Dijadualkan",
+        "BERJALAN" => "Sedang berjalan",
+        "SELESAI" => "Selesai",
+        "TIDAK_DIJALANKAN" => "Tidak dijalankan",
+        "DIBATALKAN" => "Dibatalkan",
+        _ => kod,
+    };
+
+    public static string KelasPerjalanan(string kod) => kod switch
+    {
+        "SELESAI" => "status baik",
+        "BERJALAN" => "status status-bergerak",
+        "TIDAK_DIJALANKAN" => "status buruk",
+        "DIBATALKAN" => "status amaran",
+        _ => "status",
+    };
+
+    public static string StatusPenghantaran(string kod) => kod switch
+    {
+        "DIRANCANG" => "Dirancang",
+        "DALAM_PERJALANAN" => "Dalam perjalanan",
+        "TIBA" => "Tiba",
+        "DIBATALKAN" => "Dibatalkan",
+        _ => kod,
+    };
+
+    public static readonly IReadOnlyList<(string Kod, string Nama)> JenisMuatan =
+    [
+        ("AM", "Am"),
+        ("BERBAHAYA", "Berbahaya"),
+        ("MUDAH_ROSAK", "Mudah rosak / sejuk beku"),
+        ("PUKAL", "Pukal (pasir, batu, bijirin)"),
+        ("KONTENA", "Kontena"),
+        ("KENDERAAN", "Kenderaan"),
+        ("LAIN", "Lain-lain"),
+    ];
+
+    public static string Muatan(string kod) => JenisMuatan.FirstOrDefault(m => m.Kod == kod).Nama ?? kod;
+
+    public static string StatusDokumen(string kod) => kod switch
+    {
+        "SAH" => "Sah",
+        "HAMPIR_TAMAT" => "Hampir tamat",
+        "TAMAT" => "Tamat",
+        "GAGAL" => "Gagal pemeriksaan",
+        "TIADA_REKOD" => "Tiada rekod",
+        _ => kod,
+    };
+
+    public static string KelasDokumen(string kod) => kod switch
+    {
+        "SAH" => "status baik",
+        "HAMPIR_TAMAT" => "status amaran",
+        "TIADA_REKOD" => "status",
+        _ => "status buruk",
+    };
+
+    public static readonly string[] NamaHari = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"];
+
+    /// <summary>"Isn-Jum", "Setiap hari" or a list, for ISO weekdays 1..7.</summary>
+    public static string Hari(IReadOnlyCollection<short>? hari)
+    {
+        if (hari is null || hari.Count == 0) return "Setiap hari";
+        if (hari.Count == 7) return "Setiap hari";
+        var s = hari.Order().ToArray();
+        if (s.SequenceEqual(new short[] { 1, 2, 3, 4, 5 })) return "Isnin - Jumaat";
+        if (s.SequenceEqual(new short[] { 6, 7 })) return "Hujung minggu";
+        return string.Join(", ", s.Select(h => NamaHari[h - 1][..3]));
+    }
+
+    /// <summary>"+3 min", "-1 min", "tepat" for a delay in seconds.</summary>
+    public static string Beza(int? saat) => saat switch
+    {
+        null => "-",
+        var s when Math.Abs(s.Value) < 60 => "tepat",
+        var s => string.Create(CultureInfo.InvariantCulture, $"{(s > 0 ? "+" : "-")}{Math.Abs(s.Value) / 60} min"),
+    };
+
+    public static string YaTidak(bool? b) => b switch { true => "Ya", false => "Tidak", null => "-" };
+
+    public static string Ringgit(long sen) => string.Create(CultureInfo.InvariantCulture, $"RM {sen / 100m:N2}");
+
+    public static string Jam(DateTimeOffset? t) =>
+        t is null ? "-" : t.Value.ToOffset(Myt).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Today's date in Malaysia.</summary>
+    public static DateOnly HariIni() => DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(Myt).DateTime);
 
     public static string JenisZon(string kod) => kod switch
     {
@@ -199,6 +303,21 @@ public static class Label
         ("PENGUMUMAN_DICIPTA", "Pengumuman dicipta"),
         ("PENGUMUMAN_DIKEMAS_KINI", "Pengumuman dikemas kini"),
         ("UJI_CAPAIAN_INTEGRASI", "Ujian capaian integrasi"),
+        ("HENTIAN_DICIPTA", "Hentian bas dicipta"),
+        ("HENTIAN_DIKEMAS_KINI", "Hentian bas dikemas kini"),
+        ("LALUAN_DICIPTA", "Laluan bas dicipta"),
+        ("LALUAN_DIKEMAS_KINI", "Laluan bas dikemas kini"),
+        ("HENTIAN_LALUAN_DISIMPAN", "Hentian laluan disimpan"),
+        ("JADUAL_BOP_DICIPTA", "Perjalanan BOP dicipta"),
+        ("JADUAL_BOP_DIKEMAS_KINI", "Perjalanan BOP dikemas kini"),
+        ("PERJALANAN_DIJANA", "Perjalanan harian dijana"),
+        ("PERJALANAN_DITUGASKAN", "Bas/pemandu perjalanan ditukar"),
+        ("PERJALANAN_DIBATALKAN", "Perjalanan dibatalkan"),
+        ("PENUMPANG_DIREKOD", "Penumpang dan tambang direkod"),
+        ("GTFS_DIIMPORT", "GTFS diimport"),
+        ("PENGHANTARAN_DICIPTA", "Penghantaran barangan dicipta"),
+        ("PENGHANTARAN_DIKEMAS_KINI", "Status penghantaran ditukar"),
+        ("PUSPAKOM_DISEMAK", "Status PUSPAKOM disemak"),
     ];
 
     public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;

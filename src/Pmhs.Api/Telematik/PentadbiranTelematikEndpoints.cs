@@ -19,10 +19,22 @@ public sealed record Zon
     public double LuasKm2 { get; init; }
     public DateTimeOffset DiciptaPada { get; init; }
     public DateTimeOffset DikemasKiniPada { get; init; }
+    public int? BdmMinimumKg { get; init; }
+    public bool MuatanBerbahayaSahaja { get; init; }
+    public string? WaktuMula { get; init; }
+    public string? WaktuTamat { get; init; }
+    public short[]? Hari { get; init; }
+    public DateOnly? TarikhMula { get; init; }
+    public DateOnly? TarikhTamat { get; init; }
 }
 
-/// <summary>GeoJson: a GeoJSON Polygon or MultiPolygon geometry in WGS84 (longitude, latitude).</summary>
-public sealed record ZonMasuk(string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, string GeoJson, bool Aktif = true);
+/// <summary>GeoJson: a GeoJSON Polygon or MultiPolygon geometry in WGS84 (longitude, latitude).
+/// <para>Mod Barangan rules (all optional): BdmMinimumKg limits the zone to heavy vehicles; MuatanBerbahayaSahaja to vehicles on a
+/// dangerous-goods delivery; WaktuMula/WaktuTamat ("HH:mm", Malaysia time, may wrap midnight), Hari (ISO 1-7) and
+/// TarikhMula/TarikhTamat limit when it is in force (peak-hour or festive lorry bans).</para></summary>
+public sealed record ZonMasuk(string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, string GeoJson, bool Aktif = true,
+    int? BdmMinimumKg = null, bool MuatanBerbahayaSahaja = false, string? WaktuMula = null, string? WaktuTamat = null,
+    short[]? Hari = null, DateOnly? TarikhMula = null, DateOnly? TarikhTamat = null);
 
 public sealed record PenyediaMasuk(
     string Kod, string Nama, string? KlienId, string? UrlTarik, string? UrlToken, string? KlienTarik, int SelangTarikSaat = 30, bool Aktif = true);
@@ -48,7 +60,10 @@ public static partial class PentadbiranTelematikEndpoints
     private const string PilihZon = """
         SELECT id AS Id, nama AS Nama, jenis AS Jenis, mod_kod AS ModKod, had_laju_kmj::int AS HadLajuKmj, aktif AS Aktif,
                ST_AsGeoJSON(sempadan, 6) AS GeoJson, round((ST_Area(sempadan::geography) / 1e6)::numeric, 3)::float8 AS LuasKm2,
-               dicipta_pada AS DiciptaPada, dikemas_kini_pada AS DikemasKiniPada
+               dicipta_pada AS DiciptaPada, dikemas_kini_pada AS DikemasKiniPada,
+               bdm_minimum_kg AS BdmMinimumKg, muatan_berbahaya_sahaja AS MuatanBerbahayaSahaja,
+               to_char(waktu_mula, 'HH24:MI') AS WaktuMula, to_char(waktu_tamat, 'HH24:MI') AS WaktuTamat, hari AS Hari,
+               tarikh_mula AS TarikhMula, tarikh_tamat AS TarikhTamat
         FROM telematik.zon_geofence
 
         """;
@@ -65,6 +80,15 @@ public static partial class PentadbiranTelematikEndpoints
         if ((z.Nama?.Trim().Length ?? 0) is < 2 or > 200) ralat["nama"] = ["Nama zon mesti 2 hingga 200 aksara."];
         if (!JenisZon.Semua.Contains(z.Jenis ?? "")) ralat["jenis"] = ["Jenis zon mesti LARANGAN, PERMIT atau PEMANTAUAN."];
         if (z.HadLajuKmj is < 10 or > 200) ralat["hadLajuKmj"] = ["Had laju zon mesti antara 10 dan 200 km/j."];
+        if (z.BdmMinimumKg is < 500 or > 80000) ralat["bdmMinimumKg"] = ["BDM minimum mesti antara 500 dan 80,000 kg."];
+        var mula = Waktu(z.WaktuMula);
+        var tamat = Waktu(z.WaktuTamat);
+        if ((z.WaktuMula is not null && mula is null) || (z.WaktuTamat is not null && tamat is null))
+            ralat["waktuMula"] = ["Waktu mesti dalam format JJ:MM (24 jam)."];
+        else if ((mula is null) != (tamat is null) || (mula is not null && mula == tamat))
+            ralat["waktuMula"] = ["Isi kedua-dua waktu mula dan tamat (berbeza), atau kosongkan kedua-duanya."];
+        if (z.Hari is { } hari && (hari.Length == 0 || hari.Any(h => h is < 1 or > 7))) ralat["hari"] = ["Hari mesti 1 (Isnin) hingga 7 (Ahad)."];
+        if (z.TarikhMula is { } tm && z.TarikhTamat is { } tt && tt < tm) ralat["tarikhTamat"] = ["Tarikh tamat mesti selepas tarikh mula."];
         if (z.ModKod is { Length: > 0 })
         {
             var sah = (await conn.QueryAsync<string>(new CommandDefinition("SELECT kod FROM teras.mod_kenderaan", cancellationToken: ct))).ToHashSet(StringComparer.Ordinal);
@@ -117,7 +141,18 @@ public static partial class PentadbiranTelematikEndpoints
         z.HadLajuKmj,
         z.GeoJson,
         z.Aktif,
+        z.BdmMinimumKg,
+        z.MuatanBerbahayaSahaja,
+        WaktuMula = Waktu(z.WaktuMula),
+        WaktuTamat = Waktu(z.WaktuTamat),
+        Hari = z.Hari is { Length: > 0 } ? z.Hari.Distinct().Order().ToArray() : null,
+        z.TarikhMula,
+        z.TarikhTamat,
     };
+
+    private static TimeOnly? Waktu(string? s) =>
+        TimeOnly.TryParseExact(s?.Trim(), ["HH:mm", "H:mm", "HH:mm:ss"], System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var t) ? t : null;
 
     private static async Task<IResult> CiptaZon(ZonMasuk masuk, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
@@ -127,8 +162,10 @@ public static partial class PentadbiranTelematikEndpoints
 
         await using var tx = await conn.BeginTransactionAsync(ct);
         var id = await conn.ExecuteScalarAsync<int>(new CommandDefinition("""
-            INSERT INTO telematik.zon_geofence (nama, jenis, mod_kod, had_laju_kmj, sempadan, aktif)
-            VALUES (@Nama, @Jenis, @ModKod, @HadLajuKmj, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(@GeoJson), 4326)), @Aktif)
+            INSERT INTO telematik.zon_geofence (nama, jenis, mod_kod, had_laju_kmj, sempadan, aktif,
+                bdm_minimum_kg, muatan_berbahaya_sahaja, waktu_mula, waktu_tamat, hari, tarikh_mula, tarikh_tamat)
+            VALUES (@Nama, @Jenis, @ModKod, @HadLajuKmj, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(@GeoJson), 4326)), @Aktif,
+                @BdmMinimumKg, @MuatanBerbahayaSahaja, @WaktuMula, @WaktuTamat, @Hari, @TarikhMula, @TarikhTamat)
             RETURNING id
             """, ParamZon(masuk), tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAudit.ZonDicipta, id.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -150,7 +187,10 @@ public static partial class PentadbiranTelematikEndpoints
 
         await conn.ExecuteAsync(new CommandDefinition("""
             UPDATE telematik.zon_geofence SET nama = @Nama, jenis = @Jenis, mod_kod = @ModKod, had_laju_kmj = @HadLajuKmj,
-                   sempadan = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(@GeoJson), 4326)), aktif = @Aktif, dikemas_kini_pada = now()
+                   sempadan = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(@GeoJson), 4326)), aktif = @Aktif,
+                   bdm_minimum_kg = @BdmMinimumKg, muatan_berbahaya_sahaja = @MuatanBerbahayaSahaja, waktu_mula = @WaktuMula,
+                   waktu_tamat = @WaktuTamat, hari = @Hari, tarikh_mula = @TarikhMula, tarikh_tamat = @TarikhTamat,
+                   dikemas_kini_pada = now()
             WHERE id = @Id
             """, ParamZon(masuk, id), tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAudit.ZonDikemasKini, id.ToString(System.Globalization.CultureInfo.InvariantCulture),

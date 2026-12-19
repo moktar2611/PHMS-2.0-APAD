@@ -191,6 +191,52 @@ score weights and risk bands, which fields the public sees, that an operator can
 registered to another operator, the complaint categories and status flow, BAT read access to driver profiles, the
 `sistem-agensi` role name, and the card design.
 
+## Phase 1 Q3: Mod Bas (SF-BAS) and Mod Barangan (SF-BRG)
+
+Migration `V0005` adds schemas `bas` and `barangan`, permit categories (`teras.kategori_permit`: BE, BJ, BS, BB, BF,
+BOD for buses, LA, LC for goods), vehicle permit/capacity/BTM/BDM/PUSPAKOM fields, and time/weight/dangerous-goods
+rules on geofence zones.
+
+| Screen | Path | Who edits |
+|---|---|---|
+| Daily trips with planned vs actual, lateness, stops visited, km, passengers | `/bas/perjalanan`, `/bas/perjalanan/{id}` | admin, BPPP, operator (own company) |
+| Routes, stop sequence, BOP timetable (Borang Operasi Perkhidmatan) | `/bas/laluan`, `/bas/laluan/{id}` | admin, BPPP, operator (own company) |
+| Shared stops and terminals (map click to place) | `/bas/hentian` | admin, BPPP |
+| Monthly service compliance per route (data for ISBSF/SBST in Phase 2) | `/bas/pematuhan` | read only |
+| GTFS static + GTFS-Realtime downloads, operator GTFS import | `/bas/gtfs` | import: admin, BPPP, operator |
+| Goods deliveries: overload check, live ETA, start/arrive/cancel | `/barangan/penghantaran` | admin, BPPP, operator (own company) |
+| Permit and PUSPAKOM status of bus and goods vehicles | `/barangan/pematuhan` | PUSPAKOM refresh: admin, BPPP |
+
+How it works:
+
+- **Trips** are generated from the BOP for today and tomorrow every minute (`PerkhidmatanOperasi`, setting
+  `ModBas:SelangSaat`). Each trip is evaluated from telematics fixes (`PenilaiPerjalanan`, pure logic, unit tested):
+  departure = leaving the first stop's radius, stops matched in order, punctuality, compliance, route deviation and
+  actual km. Alerts go into the existing alert table: `LEWAT_BERTOLAK`, `PERJALANAN_TIDAK_DIJALANKAN`,
+  `SISIHAN_LALUAN`, `HENTIAN_DILANGKAU`. The driver is taken from the driver database's vehicle assignment at departure.
+- **Passengers and fares** come from ticket machines (`POST /api/bas/penumpang`, role `sistem-telematik`) or are typed in.
+  With planned/run trips and actual km per route, this is what the ISBSF/SBST fund calculation needs later.
+- **GTFS**: `/api/bas/gtfs.zip`, `/api/bas/gtfs-rt/kedudukan-kenderaan`, `/api/bas/gtfs-rt/kemas-kini-perjalanan`
+  (protobuf, or `?format=json`) are public and rate limited. Bindings are generated from the vendored Apache-2.0
+  `gtfs-realtime.proto` with Google.Protobuf.
+- **Deliveries** start and end automatically when the lorry leaves the origin / enters the destination radius. ETA is
+  recalculated every minute; `LEBIH_MUATAN` (BTM + load > BDM) and `LEWAT_TIBA` alerts. Dangerous-goods deliveries
+  make the lorry subject to zones marked "muatan berbahaya sahaja".
+- **Goods zones**: a zone can apply only above a BDM, only to dangerous goods, in a daily time window (may wrap
+  midnight), on chosen weekdays and between dates (`telematik.zon_berkuat_kuasa`, Malaysia time).
+- **Documents**: `PUSPAKOM_TAMAT` / `PERMIT_TAMAT` alerts once a day when a vehicle with an expired or failed
+  document is moving. PUSPAKOM is a **STUB** (`StubPuspakom`, plate last digit: 0 no record, 1 expired, 2 failed).
+
+Demo: `python3 scripts/data_demo_bas_brg.py` after `scripts/data_demo_pdp.py` (fresh database; results appear after
+about a minute). Screenshots: `bas-*.png`, `brg-*.png` in the project's screenshot folder.
+
+GUESSes to confirm with APAD: meaning of the permit codes; parameters `bas.*`, `brg.*`, `dokumen.hari_amaran_tamat`
+(on time = 1 min early to 5 min late, not run after 30 min, compliant = 90% of stops, deviation 300 m for 3 min,
+arrival radius 300 m, ETA road factor 1.3 and 60 km/h fallback, late arrival 30 min, 30-day expiry warning); stop
+radius 50 m (terminal 150 m); stops kept centrally by APAD; operators can't edit other operators' routes; a planned
+dangerous-goods delivery counts as on board from 1 h before to 12 h after its planned departure; cancelled trips with
+a reason are not "not run"; GTFS import uses the most common stop pattern per route and direction.
+
 ## Security model
 
 - **Login**: authorization code + PKCE through Keycloak. The realm's browser flow (`pmhs-browser`) makes the OTP step
@@ -218,4 +264,7 @@ registered to another operator, the complaint categories and status flow, BAT re
 - SF-TB: driver-level fatigue and the "BOP" item (wait for the driver database, SF-PDP); asking a device to start a
   recording (needs a provider command API); HMAC-signed webhooks (OAuth used instead); per-provider MQTT
   credentials and topic ACLs on the production broker; the map's own tile server.
+- SF-BAS/SF-BRG: real PUSPAKOM and iSPKP permit connectors; a routing engine (OSRM or Valhalla) for ETA and route
+  shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
+  fatigue across vehicles; on-demand (BOD) bookings; ISBSF/SBST fund formula (Phase 2).
 - Push updates to the dashboard (WebSocket/SSE). The map polls every `Peta:SelangMuatSemulaSaat` seconds (30).
