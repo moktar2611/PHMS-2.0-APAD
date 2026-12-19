@@ -98,7 +98,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/mod-kenderaan", "/pentadbiran/parameter", "/pentadbiran/pengguna", "/pentadbiran/pengguna/baru",
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
-    "/telematik/main-semula", "/telematik/rakaman",
+    "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian"]
 
@@ -156,6 +156,16 @@ def main():
 
     _, kenderaan = minta("GET", f"{API}/api/telematik/kedudukan-terkini", op)
     semak(not lain(kenderaan), "operator sees only own vehicles on the live map")
+    s, peta = minta("GET", f"{API}/api/peta-langsung", op)
+    semak(s == 200 and not lain(peta.get("kenderaan", []), "syarikat") and [x["kod"] for x in peta.get("syarikat", [])] == ["SYK001"],
+          f"live tracking map snapshot holds only SYK001 (status {s})")
+    # Fresh officer token: the one from the start may have expired during the page crawl.
+    _, semua = minta("GET", f"{API}/api/telematik/kedudukan-terkini", token_klien("pmhs-pemantau-ujian", "pmhs-pemantau-dev-secret"))
+    asing = [k["noPendaftaran"] for k in (semua if isinstance(semua, list) else []) if k.get("syarikatId") != "SYK001"]
+    semak(bool(asing), "demo data has vehicles of other companies to probe the live map with")
+    if asing:
+        s, _ = minta("GET", f"{API}/api/peta-langsung/kenderaan/{asing[0]}", op)
+        semak(s == 404, f"operator cannot open another company's vehicle {asing[0]} on the live map ({s})")
     for url in ["/api/bas/perjalanan", "/api/dana/tuntutan", "/api/aplikasi-pemandu/urus/sos", "/api/aplikasi-pemandu/urus/kesediaan",
                 "/api/barangan/penghantaran", "/api/teksi/perjalanan", "/api/amaran?syarikat=SYK002"]:
         s, d = minta("GET", API + url, op)

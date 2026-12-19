@@ -148,19 +148,24 @@ public static class TelematikEndpoints
         return Results.Content(json, "application/geo+json");
     }
 
-    /// <summary>Track history of one vehicle (jejak sejarah), at most 24 hours. Default: the last hour.</summary>
+    /// <summary>
+    /// Track history of one vehicle (jejak sejarah). Default: the last hour. The longest range is the admin setting
+    /// peta_langsung.julat_main_semula_maks_jam (V0012, default 24 hours).
+    /// </summary>
     private static async Task<IResult> Jejak(string no, DateTimeOffset? dari, DateTimeOffset? hingga, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         if (!PapanPemukaEndpoints.SkopSyarikat(user, null, out var skop)) return TypedResults.Forbid();
         no = RujukanEndpoints.NormalkanNoPendaftaran(no);
         var h = hingga ?? DateTimeOffset.UtcNow;
         var d = dari ?? h.AddHours(-1);
-        if (d >= h || h - d > TimeSpan.FromHours(24))
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["dari"] = ["Julat masa mesti antara 1 saat dan 24 jam."] });
-        }
 
         await using var conn = await db.OpenConnectionAsync(ct);
+        var maksJam = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(PetaLangsung.KunciPetaLangsung.JulatMainSemulaMaksJam, 24);
+        if (d >= h || h - d > TimeSpan.FromHours(maksJam))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["dari"] = [$"Julat masa mesti antara 1 saat dan {maksJam} jam."] });
+        }
+
         var sampel = await SampelGpsAsync(conn, no, skop, d, h, ct);
         if (sampel.Syarikat is null && skop is not null) return TypedResults.NotFound();
         var amaran = await AmaranDalamTempohAsync(conn, no, skop, d, h, ct);
@@ -176,7 +181,7 @@ public static class TelematikEndpoints
             WHERE no_pendaftaran = @No AND masa BETWEEN @Dari AND @Hingga
               AND (@Syarikat::text IS NULL OR syarikat_id = @Syarikat)
             ORDER BY masa, diterima_pada DESC
-            LIMIT 20000
+            LIMIT 50000
             """, new { No = no, Dari = dari.UtcDateTime, Hingga = hingga.UtcDateTime, Syarikat = skop }, cancellationToken: ct))).ToList();
         return (rows.Select(r => new Sampel(r.Masa, r.Lat, r.Lon, r.Laju, r.Arah, null, null, null, null)).ToList(),
             rows.Count > 0 ? rows[^1].Syarikat : null);

@@ -79,6 +79,13 @@ builder.Services.AddHttpClient(nameof(PembaharuiSesi), c => c.Timeout = TimeSpan
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
         c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"] ?? throw new InvalidOperationException("PmhsApi:BaseUrl is not set.")))
     .AddHttpMessageHandler<AccessTokenHandler>();
+// Live map stream (Server-Sent Events) relayed from the API: no overall timeout, the API ends it when the token expires.
+builder.Services.AddHttpClient(PetaLangsungProksi.NamaKlien, c =>
+    {
+        c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"]!);
+        c.Timeout = Timeout.InfiniteTimeSpan;
+    })
+    .AddHttpMessageHandler<AccessTokenHandler>();
 
 var app = builder.Build();
 
@@ -223,6 +230,21 @@ app.MapGet("/aplikasi-pemandu/data/semakan/{id:long}/tandatangan.png", async (lo
 {
     var (status, body, _) = await api.BaitAsync($"api/aplikasi-pemandu/urus/semakan/{id}/tandatangan.png", ct);
     return status == System.Net.HttpStatusCode.OK ? Results.File(body, "image/png") : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
+// Peta penjejakan langsung: snapshot (also the polling fallback), live stream and vehicle details, with the user's token.
+app.MapGet("/peta-langsung/data", async (PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/peta-langsung", ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
+}).RequireAuthorization();
+
+app.MapGet("/peta-langsung/strim", PetaLangsungProksi.StrimAsync).RequireAuthorization();
+
+app.MapGet("/peta-langsung/kenderaan/{no}", async (string no, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body) = await api.MentahAsync("api/peta-langsung/kenderaan/" + Uri.EscapeDataString(no), ct);
+    return Results.Content(body, "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 // In-app notifications: the bell script polls this with the signed-in user's token (X-Pmhs-Tinjau marks it as a background

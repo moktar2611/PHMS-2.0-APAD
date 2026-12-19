@@ -71,7 +71,10 @@ else
 
     <section class="grid-papan">
         <div class="panel peta-panel">
-            <h2>Peta masa nyata</h2>
+            <div class="tajuk-panel">
+                <h2>Peta masa nyata</h2>
+                <a href="/telematik/peta-langsung" data-enhance-nav="false">Buka peta penjejakan langsung →</a>
+            </div>
             <div id="peta" class="peta" role="region" aria-label="Peta kedudukan kenderaan"
                  data-sumber="@($"papan-pemuka/data{(string.IsNullOrEmpty(Syarikat) ? "" : "?syarikat=" + Uri.EscapeDataString(Syarikat))}")"
                  data-zon="telematik/data/zon"
@@ -137,7 +140,7 @@ else
                         @foreach (var k in kenderaan.Take(500))
                         {
                             <tr>
-                                <td>@k.NoPendaftaran @if (!k.Berdaftar) { <span class="label-kecil" title="Belum didaftarkan dalam Modul Pentadbiran">belum daftar</span> }</td>
+                                <td><a href="@($"/telematik/peta-langsung?no={Uri.EscapeDataString(k.NoPendaftaran)}")" data-enhance-nav="false" title="Jejak secara langsung">@k.NoPendaftaran</a> @if (!k.Berdaftar) { <span class="label-kecil" title="Belum didaftarkan dalam Modul Pentadbiran">belum daftar</span> }</td>
                                 <td>@k.SyarikatId</td>
                                 <td><span class="status status-@k.Status.ToLowerInvariant()">@Label.Status(k.Status)</span></td>
                                 <td>@(k.KelajuanKmj?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>

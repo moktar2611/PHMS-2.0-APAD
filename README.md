@@ -511,3 +511,26 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   `pg_notify('pmhs_notifikasi')` for a future SSE/WebSocket push. Push to phones (FCM/HMS) is not done.
 - **Session**: the portal now renews the 5-minute API token with the refresh token (`PembaharuiSesi`), and background polls
   (`X-Pmhs-Tinjau`, `X-Langsung`) do not count as activity, so an idle tab is still signed out after `Sesi:MinitTerbiar` (30).
+
+## Live GPS tracking map (Peta penjejakan langsung)
+
+`/telematik/peta-langsung` (all monitoring roles; company users see only their company) shows every vehicle moving in near
+real time: filters by mode, company, state and status, plate search, a follow-vehicle mode, a breadcrumb trail of the
+recent track, a details panel (speed against limit, heading, last signal, state/district, assigned driver, running bus
+trip with its route shape, permit, alerts), history playback of any vehicle for any range, geofence and alert overlays,
+and clustering when zoomed out.
+
+- **Server push**: `GET /api/peta-langsung/strim` is a Server-Sent Events stream: a `snapshot` first, then `kedudukan`
+  and `amaran` batches. `PenyiarLangsung` (hosted service) looks for fixes *received* since its last look every
+  `peta_langsung.selang_tolak_saat` while at least one browser is connected, so every ingestion channel and every API
+  instance feeds every stream. The stream ends when the caller's token expires; the browser's EventSource reconnects
+  through the portal (`/peta-langsung/strim`), which renews the token, so revoked or idle sessions stop within one token
+  lifetime. If streaming fails (a proxy that buffers), the page polls `/peta-langsung/data` every
+  `peta_langsung.selang_tinjau_saat`.
+- **Other endpoints**: `GET /api/peta-langsung` (snapshot), `GET /api/peta-langsung/kenderaan/{no}` (details, 404 for
+  another company's vehicle). Playback uses `GET /api/telematik/jejak`, whose longest range is now
+  `peta_langsung.julat_main_semula_maks_jam`.
+- **Settings** (Parameter sistem, group "Peta penjejakan langsung", migration V0012): push and poll intervals, trail
+  minutes and points, clustering on/off, cluster zoom and radius, smooth movement, follow zoom, playback range.
+- **Demo**: after the demo data scripts, `python3 scripts/simulasi_peta_langsung.py --tambah 60` keeps a fleet moving.
+- Nginx/Kong in front of the portal must not buffer `text/event-stream` (both services send `X-Accel-Buffering: no`).
