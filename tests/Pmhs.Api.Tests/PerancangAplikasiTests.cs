@@ -235,7 +235,7 @@ public sealed class PerancangAplikasiTests(ApiFactory factory) : IClassFixture<A
 
         // Switching taxi estimates off is a setting.
         await Ok(await Admin().PutAsJsonAsync("/api/pentadbiran/parameter/jp.anggaran_teksi", new { nilai = 0 }));
-        Assert.Empty((await Awam().GetFromJsonAsync<HasilPerancang>(url, Json))!.Teksi);
+        Assert.All((await Awam().GetFromJsonAsync<HasilPerancang>(url, Json))!.Teksi, t => Assert.Equal(JenisKaki.Ehailing, t.Kategori));
         await Ok(await Admin().PutAsJsonAsync("/api/pentadbiran/parameter/jp.anggaran_teksi", new { nilai = 1 }));
 
         // The mode filter can exclude the only route.

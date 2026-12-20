@@ -60,13 +60,13 @@
                 fetch("/perancang/data/cari?q=" + encodeURIComponent(q))
                     .then(function (r) { return r.ok ? r.json() : []; })
                     .then(function (d) {
-                        hasil = input.dataset.cari === "hentian" ? d.filter(function (x) { return x.jenis === "HENTIAN"; }) : d;
+                        hasil = input.dataset.cari === "hentian" ? d.filter(function (x) { return x.jenis === "HENTIAN" || x.jenis === "STESEN"; }) : d;
                         senarai.innerHTML = "";
                         hasil.forEach(function (x) {
                             var li = document.createElement("li");
                             li.setAttribute("role", "option");
                             li.tabIndex = -1;
-                            li.textContent = (x.jenis === "HENTIAN" ? "🚏 " : "📍 ") + x.nama;
+                            li.textContent = (x.jenis === "HENTIAN" ? "🚏 " : x.jenis === "STESEN" ? "🚉 " : "📍 ") + x.nama;
                             var k = document.createElement("span");
                             k.className = "kecil";
                             k.textContent = " " + (x.kategori || "");

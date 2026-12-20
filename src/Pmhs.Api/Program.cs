@@ -13,6 +13,7 @@ using Pmhs.Api.Dana;
 using Pmhs.Api.Ehailing;
 using Pmhs.Api.Integrasi;
 using Pmhs.Api.Migrations;
+using Pmhs.Api.Perancang.Gtfs;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
@@ -146,6 +147,11 @@ builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 builder.Services.AddSingleton<PenyemakLuput>();
 builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
 
+// Journey Planner for every mode: imported GTFS timetables (rail, Rapid bus, ferry), cached in memory, refreshed daily.
+builder.Services.AddSingleton<RangkaianGtfs>();
+builder.Services.AddHttpClient<PemuatGtfs>(c => c.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddHostedService<PerkhidmatanGtfs>();
+
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
 var hadJp = builder.Configuration.GetValue("Awam:HadJpSeminit", 120);
@@ -238,6 +244,7 @@ app.MapPelancongan();
 app.MapTeksi();
 app.MapEhailing();
 app.MapJp();
+app.MapRangkaianJp();
 app.MapAplikasiPemandu();
 app.MapPengurusanAplikasi();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();

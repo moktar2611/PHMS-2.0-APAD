@@ -67,6 +67,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Telematik:RahsiaPenyedia:palsu", "rahsia-ujian");
         builder.UseSetting("Pelancongan:SemakTobtabAktif", "false");
         builder.UseSetting("AplikasiPemandu:Aktif", "false");
+        builder.UseSetting("Gtfs:Aktif", "false");
         builder.UseSetting("Notifikasi:Aktif", "false"); // tests run the expiry check by hand with a chosen date
         builder.UseSetting("Mqtt:Hos", "");
         builder.UseSetting("Awam:HadPermintaanSeminit", "100000"); // appsettings.Development.json points at a local broker

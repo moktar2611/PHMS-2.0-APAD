@@ -193,6 +193,29 @@ app.MapPost("/bas/data/gtfs/import", async (IFormFile fail, [Microsoft.AspNetCor
     return Results.Redirect("/bas/gtfs" + PmhsApiClient.Pertanyaan(("mesej", mesej), ("dilangkau", dilangkau == "" ? null : dilangkau)));
 }).RequireAuthorization(p => p.RequireRole(Label.UrusOperasi.Split(',')));
 
+// Journey Planner GTFS feed import on /perancang/rangkaian: an uploaded zip, or (no file) a download from the feed's URL.
+app.MapPost("/perancang/data/rangkaian/{id:int}/import", async (int id, HttpRequest req, PmhsApiClient api, CancellationToken ct) =>
+{
+    var borang = await req.ReadFormAsync(ct);
+    var fail = borang.Files.GetFile("fail");
+    HasilImportRangkaian h;
+    if (fail is { Length: > 0 })
+    {
+        await using var aliran = fail.OpenReadStream();
+        h = await api.ImportSuapanAsync(id, aliran, fail.FileName, ct);
+    }
+    else
+    {
+        h = await api.ImportSuapanAsync(id, null, null, ct);
+    }
+    var mesej = h.Berjaya
+        ? (h.TiadaPerubahan ? h.Mesej : $"Import berjaya: {h.Hentian} hentian, {h.Laluan} laluan, {h.Perjalanan} perjalanan. {h.Mesej}")
+        : "Import gagal: " + h.Mesej;
+    return Results.Redirect("/perancang/rangkaian?mesej=" + Uri.EscapeDataString(mesej));
+}).RequireAuthorization(p => p.RequireRole(Label.UrusHentian.Split(',')))
+  .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(1L << 30))
+  .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = 1L << 30 });
+
 // States/districts GeoJSON import on /teksi/kawasan (multipart, antiforgery-checked), passed to the API as JSON.
 app.MapPost("/teksi/data/kawasan/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string? sumber, PmhsApiClient api, CancellationToken ct) =>
 {

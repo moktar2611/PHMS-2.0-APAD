@@ -28,7 +28,10 @@
         map.on("load", function () {
             map.addSource("data", { type: "geojson", data: data });
             map.addLayer({ id: "laluan", type: "line", source: "data", filter: ["==", ["get", "kelas"], "laluan"],
-                paint: { "line-color": "#1545b3", "line-width": 4, "line-opacity": 0.6 } });
+                paint: { "line-color": ["coalesce", ["get", "warna"], "#1545b3"], "line-width": 4, "line-opacity": 0.7 } });
+            // Taxi / e-hailing legs of a journey: thin solid line in the leg's colour.
+            map.addLayer({ id: "kereta", type: "line", source: "data", filter: ["==", ["get", "kelas"], "kereta"],
+                paint: { "line-color": ["coalesce", ["get", "warna"], "#c99700"], "line-width": 3 } });
             map.addLayer({ id: "jejak", type: "line", source: "data", filter: ["==", ["get", "kelas"], "jejak"],
                 paint: { "line-color": "#ef6c00", "line-width": 3, "line-dasharray": [2, 1] } });
             map.addLayer({ id: "titik", type: "circle", source: "data", filter: ["==", ["geometry-type"], "Point"],
