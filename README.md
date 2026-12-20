@@ -511,3 +511,28 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   `pg_notify('pmhs_notifikasi')` for a future SSE/WebSocket push. Push to phones (FCM/HMS) is not done.
 - **Session**: the portal now renews the 5-minute API token with the refresh token (`PembaharuiSesi`), and background polls
   (`X-Pmhs-Tinjau`, `X-Langsung`) do not count as activity, so an idle tab is still signed out after `Sesi:MinitTerbiar` (30).
+
+## Pembantu AI: on-premise open-source LLM
+
+| Screen | Path | Who (default, admin-editable) |
+|---|---|---|
+| Chat assistant in Bahasa Melayu, streamed, with references from the knowledge base; own conversation history | `/pembantu-ai` | admin, BPPP, BAT, UPPL |
+| Incident root-cause summary for one alert (link in the Amaran list) | `/pembantu-ai/insiden/{id}` | admin, BPPP, BAT, UPPL |
+| Complaint triage suggestion (category, priority, summary, first action) | panel on `/aduan/{id}` | admin, BPPP, UPPL |
+| Model server status, per-feature switch/roles/model/temperature/tokens/prompt, test prompt, knowledge base, usage | `/pentadbiran/pembantu-ai` | `pentadbir-sistem` |
+
+- **On premise and open source only.** The API talks to any OpenAI-compatible server: vLLM on a GPU node in production,
+  Ollama for development (`docker compose --profile llm up -d` pulls `qwen2.5:7b`, Apache-2.0). The server address is
+  deployment configuration (`Llm:UrlAsas`, `Llm:ModelLalai`, optional `Llm:KunciApi` from OpenBao), deliberately not an admin
+  setting. No text leaves the PMHS network. Sizing and the production recipe are in [docs/pembantu-ai.md](docs/pembantu-ai.md).
+- **Grounded answers.** The chat searches admin documents (`ai.dokumen`, split into passages) and the public FAQ with
+  PostgreSQL full-text search and gives the best passages to the model, which cites them as [1], [2]. No embedding model needed.
+- **Privacy.** IC numbers, phone numbers and e-mail addresses are masked before text reaches the model (`llm.samar_data_peribadi`);
+  incident data carries no driver identity; complaint text is fenced and treated as data. The call log (`ai.log_panggilan`)
+  keeps counts and timings only, never text. Conversations belong to their user and expire (`llm.simpan_perbualan_hari`).
+- **Suggestions, not decisions.** The model has no tools and cannot change data. Triage output is validated against the
+  complaint categories and never applied automatically.
+- **Dynamic.** Feature switches, roles, model, prompts in `ai.kegunaan`; numbers in Parameter sistem group `llm.` (main switch,
+  default temperature and length, timeout, per-user per-minute and per-day limits, history length, passages per question,
+  masking, retention). Admin changes are audited.
+- **Dev without a GPU:** `python3 scripts/llm_palsu.py` answers on Ollama's port with canned text (used by CI e2e).

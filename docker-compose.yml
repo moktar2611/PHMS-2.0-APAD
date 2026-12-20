@@ -64,6 +64,33 @@ services:
       timeout: 5s
       retries: 20
 
+  # Pembantu AI: on-premise open-source LLM for development (Ollama, MIT licence), started only with
+  #   docker compose --profile llm up -d
+  # The API reads it at Llm:UrlAsas (appsettings.Development.json: http://localhost:11434, model qwen2.5:7b, Apache-2.0).
+  # On a laptop without a GPU use a smaller model (PMHS_LLM_MODEL=qwen2.5:1.5b, and set Llm__ModelLalai to match).
+  # Production runs vLLM on a GPU node instead; see docs/pembantu-ai.md.
+  ollama:
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: ["llm"]
+    ports: ["11434:11434"]
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Downloads the development model once into the ollama volume, then exits.
+  ollama-tarik:
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: ["llm"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${PMHS_LLM_MODEL:-qwen2.5:7b}"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
 volumes:
   pgdata:
   kcdata:
+  ollama:

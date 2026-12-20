@@ -1,6 +1,7 @@
 @page "/amaran"
 @attribute [Authorize]
 @inject PmhsApiClient Api
+@inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
 <PageTitle>Amaran · PMHS 2.0</PageTitle>
@@ -35,7 +36,7 @@ else
     else
     {
         <table data-testid="senarai-amaran">
-            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Main semula</th><th>Status</th></tr></thead>
+            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Main semula</th>@if (ai) { <th>Pembantu AI</th> }<th>Status</th></tr></thead>
             <tbody>
                 @foreach (var a in senarai)
                 {
@@ -47,6 +48,10 @@ else
                         <td><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></td>
                         <td>@a.Mesej @if (a.Sumber != "PMHS") { <span class="label-kecil" title="Dikesan oleh peranti penyedia">@a.Sumber</span> }</td>
                         <td><a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak ±5 minit" : "Playback hentaman")</a></td>
+                        @if (ai)
+                        {
+                            <td><a href="/pembantu-ai/insiden/@a.Id"><Ikon Nama="ai" /> Ringkasan punca</a></td>
+                        }
                         <td>
                             @if (a.DiakuiPada is null)
                             {
@@ -75,6 +80,7 @@ else
     private IReadOnlyList<string>? ralat;
     private bool dilarang;
     private int selang = 30;
+    private bool ai;
 
     protected override async Task OnInitializedAsync()
     {
@@ -82,6 +88,7 @@ else
         {
             senarai = await Api.AmaranAsync(Semua);
             selang = await Api.SelangMuatSemulaAsync();
+            ai = (await Ai.StatusAsync()).Boleh(PmhsAiClient.KodInsiden);
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {

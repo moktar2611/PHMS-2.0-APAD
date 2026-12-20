@@ -16,6 +16,7 @@ using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
+using Pmhs.Api.PembantuAi;
 using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Perancang;
 using Pmhs.Api.PetiNotifikasi;
@@ -146,6 +147,15 @@ builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 builder.Services.AddSingleton<PenyemakLuput>();
 builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
 
+// Pembantu AI: on-premise open-source LLM behind an OpenAI-compatible API (vLLM in production, Ollama in development).
+// Per-call timeouts come from llm.tamat_masa_saat, so the HttpClient itself does not time out.
+var llm = new TetapanLlm();
+builder.Configuration.GetSection("Llm").Bind(llm);
+builder.Services.AddSingleton(llm);
+builder.Services.AddHttpClient<IKlienLlm, KlienLlm>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<PengawalAi>();
+builder.Services.AddHostedService<PerkhidmatanPembantuAi>();
+
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
 var hadJp = builder.Configuration.GetValue("Awam:HadJpSeminit", 120);
@@ -210,6 +220,7 @@ pentadbiran.MapPentadbiranKawasan();
 app.MapKodRujukan(pentadbiran);
 app.MapMaklumatAwam(pentadbiran);
 app.MapNotifikasi(pentadbiran);
+pentadbiran.MapPentadbiranAi();
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).
 app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>
@@ -240,6 +251,7 @@ app.MapEhailing();
 app.MapJp();
 app.MapAplikasiPemandu();
 app.MapPengurusanAplikasi();
+app.MapPembantuAi();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

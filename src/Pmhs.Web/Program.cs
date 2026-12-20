@@ -79,6 +79,13 @@ builder.Services.AddHttpClient(nameof(PembaharuiSesi), c => c.Timeout = TimeSpan
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
         c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"] ?? throw new InvalidOperationException("PmhsApi:BaseUrl is not set.")))
     .AddHttpMessageHandler<AccessTokenHandler>();
+// Pembantu AI: model calls may run past the usual 100 s on CPU-only servers; the API's llm.tamat_masa_saat limits them instead.
+builder.Services.AddHttpClient<PmhsAiClient>(c =>
+    {
+        c.BaseAddress = new Uri(builder.Configuration["PmhsApi:BaseUrl"]!);
+        c.Timeout = Timeout.InfiniteTimeSpan;
+    })
+    .AddHttpMessageHandler<AccessTokenHandler>();
 
 var app = builder.Build();
 
@@ -246,6 +253,27 @@ app.MapGet("/notifikasi/buka/{id:long}", async (long id, string? ke, PmhsApiClie
 {
     await api.TandaNotifikasiDibacaAsync(id, ct);
     return Results.LocalRedirect(string.IsNullOrEmpty(ke) ? "/notifikasi" : SafeLocal(ke));
+}).RequireAuthorization();
+
+// Pembantu AI chat: relays the API's event stream with the signed-in user's token. The custom header cannot be sent
+// cross-site without a CORS preflight, which the portal refuses, so another site cannot post questions as the user.
+app.MapPost("/pembantu-ai/data/sembang", async (HttpContext ctx, PmhsAiClient ai, CancellationToken ct) =>
+{
+    if (!ctx.Request.Headers.ContainsKey("X-Pmhs-Ai")) return Results.BadRequest();
+    using var res = await ai.SembangStrimAsync(ctx.Request.Body, ct);
+    ctx.Response.StatusCode = (int)res.StatusCode;
+    ctx.Response.ContentType = res.Content.Headers.ContentType?.ToString() ?? "application/json";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    ctx.Response.Headers["X-Accel-Buffering"] = "no";
+    await using var aliran = await res.Content.ReadAsStreamAsync(ct);
+    var penimbal = new byte[4096];
+    int n;
+    while ((n = await aliran.ReadAsync(penimbal, ct)) > 0)
+    {
+        await ctx.Response.Body.WriteAsync(penimbal.AsMemory(0, n), ct);
+        await ctx.Response.Body.FlushAsync(ct);
+    }
+    return Results.Empty;
 }).RequireAuthorization();
 
 app.MapPost("/log-keluar", () => TypedResults.SignOut(

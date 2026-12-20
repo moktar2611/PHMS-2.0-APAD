@@ -1,6 +1,7 @@
 @page "/aduan/{Id:long}"
 @attribute [Authorize(Roles = Label.UrusAduan)]
 @inject PmhsApiClient Api
+@inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
 <PageTitle>Aduan · PMHS 2.0</PageTitle>
@@ -63,6 +64,43 @@ else
             <p class="bantuan">Maklum balas dipaparkan kepada pengadu di halaman semakan status. Aduan yang ditutup boleh dibuka semula ke "Dalam siasatan".</p>
         </section>
     </div>
+    @if (aiBoleh || triaj is not null)
+    {
+        <section class="panel ai-triaj">
+            <h2><Ikon Nama="ai" /> Cadangan Pembantu AI</h2>
+            @if (triaj is { } t)
+            {
+                @if (t.Sah)
+                {
+                    <dl>
+                        <dt>Kategori dicadangkan</dt><dd>@Label.Kategori(t.Kategori!) @if (t.Kategori != a.Kategori) { <span class="label-kecil">berbeza daripada pilihan pengadu</span> }</dd>
+                        <dt>Keutamaan</dt><dd><span class="ai-keutamaan @t.Keutamaan!.ToLowerInvariant()">@Label.KeutamaanAi(t.Keutamaan)</span></dd>
+                        <dt>Ringkasan</dt><dd>@t.Ringkasan</dd>
+                        <dt>Cadangan tindakan</dt><dd>@t.CadanganTindakan</dd>
+                        <dt>Sebab</dt><dd>@t.Sebab</dd>
+                    </dl>
+                }
+                else
+                {
+                    <p class="notis">Jawapan model tidak dalam format yang dijangka. Jawapan asal:</p>
+                    <pre class="ai-mentah">@t.Mentah</pre>
+                }
+                <p class="kecil">Dijana @Label.Masa(t.DiciptaPada) · model @t.Model</p>
+            }
+            else
+            {
+                <p>AI boleh mencadangkan kategori, keutamaan dan tindakan awal berdasarkan keterangan aduan.</p>
+            }
+            @if (aiBoleh)
+            {
+                <form method="post" @formname="triaj" @onsubmit="TriajAsync" data-enhance="false" data-ai-jana>
+                    <AntiforgeryToken />
+                    <button type="submit" class="sekunder">@(triaj is null ? "Dapatkan cadangan AI" : "Jana semula")</button>
+                </form>
+            }
+            <p class="bantuan">Cadangan sahaja: AI tidak mengubah aduan. Nama, telefon dan e-mel pengadu tidak dihantar kepada model.</p>
+        </section>
+    }
 }
 
 @code {
@@ -73,11 +111,18 @@ else
     private AduanPenuh? a;
     private BorangAduan Borang = new();
     private IReadOnlyList<string>? ralat;
+    private CadanganTriaj? triaj;
+    private bool aiBoleh;
 
     protected override async Task OnInitializedAsync()
     {
         if (BorangMasuk is not null) Borang = BorangMasuk;
         a = await Api.AduanAsync(Id);
+        if (a is not null)
+        {
+            aiBoleh = (await Ai.StatusAsync()).Boleh(PmhsAiClient.KodTriaj);
+            triaj = await Ai.TriajAsync(Id);
+        }
         if (a is not null && BorangMasuk is null)
         {
             Borang = new BorangAduan
@@ -88,6 +133,12 @@ else
                 Catatan = a.CatatanPegawai,
             };
         }
+    }
+
+    private async Task TriajAsync()
+    {
+        var h = await Ai.JanaTriajAsync(Id);
+        if (h.Berjaya) Nav.NavigateTo($"/aduan/{Id}?mesej={Uri.EscapeDataString("Cadangan AI dijana.")}"); else ralat = h.Ralat;
     }
 
     private async Task SimpanAsync()
