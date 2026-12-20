@@ -164,3 +164,24 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
     if (e.target instanceof HTMLFormElement && e.target.hasAttribute('data-tiada-hantar')) e.preventDefault();
 }, true);
+
+// WCAG 2.1 (2.1.1 keyboard): a table wrapper that scrolls sideways must be reachable with the keyboard, so it gets a
+// tab stop and a name taken from the section heading. Runs again after enhanced navigation.
+(function () {
+    function capaiSkrol() {
+        document.querySelectorAll('.jadual-skrol:not([tabindex])').forEach(function (el) {
+            if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) return;
+            var tajuk = el.closest('section, main');
+            var h = tajuk ? tajuk.querySelector('h2, h1') : null;
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('role', 'region');
+            el.setAttribute('aria-label', (h ? h.textContent.trim() + ': ' : '') + 'jadual, tatal ke sisi');
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        capaiSkrol();
+        if (window.Blazor && window.Blazor.addEventListener) window.Blazor.addEventListener('enhancedload', capaiSkrol);
+    });
+    window.addEventListener('load', capaiSkrol);
+    window.addEventListener('resize', capaiSkrol);
+})();

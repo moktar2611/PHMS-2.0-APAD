@@ -232,7 +232,9 @@ public sealed class TeksiEhailingTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(1000, kira.GetProperty("tambangSen").GetInt32());
         var tarif = await Bppp().GetFromJsonAsync<List<TarifTeksi>>("/api/teksi/tarif");
         var negeriTarif = tarif!.Single(t => t.NegeriKod == "UJ-NEGERI");
-        await Ok(await Bppp().DeleteAsync($"/api/teksi/tarif/{negeriTarif.Id}"), HttpStatusCode.NoContent);
+        // In force today, so it is locked (tek.kunci_tarif_lalu): a change needs a new version with a later date.
+        Assert.Equal("SEMASA", negeriTarif.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Bppp().DeleteAsync($"/api/teksi/tarif/{negeriTarif.Id}")).StatusCode);
 
         // Notice about the overcharged trip, acknowledged by the operator only.
         var nr = await Bppp().PostAsJsonAsync("/api/teksi/notifikasi", new NotifikasiTeksiMasuk(teksi, "Tambang melebihi tarif. Sila semak kalibrasi meter.", PerjalananId: t1.Id));

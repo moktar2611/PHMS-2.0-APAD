@@ -34,7 +34,7 @@
                                 <td>
                                     @if (p.Pilihan is { Count: > 0 })
                                     {
-                                        <select name="nilai-@p.Kunci">
+                                        <select name="nilai-@p.Kunci" aria-label="@p.Keterangan">
                                             @foreach (var (nilai, label) in p.Pilihan.OrderBy(x => int.Parse(x.Key, System.Globalization.CultureInfo.InvariantCulture)))
                                             {
                                                 <option value="@nilai" selected="@(nilai == p.Nilai.ToString(System.Globalization.CultureInfo.InvariantCulture))">@label</option>
@@ -43,7 +43,7 @@
                                     }
                                     else
                                     {
-                                        <input type="number" name="nilai-@p.Kunci" value="@Format(p.NilaiPapar, p.Skala)"
+                                        <input type="number" name="nilai-@p.Kunci" aria-label="@p.Keterangan" value="@Format(p.NilaiPapar, p.Skala)"
                                                min="@Format(p.MinimumPapar, p.Skala)" max="@Format(p.MaksimumPapar, p.Skala)" step="@Langkah(p.Skala)" class="pendek" />
                                         @p.Unit
                                     }

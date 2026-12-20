@@ -685,3 +685,6 @@ html.kontras-tinggi .tanya-panel, html.kontras-tinggi .tanya-senarai, html.kontr
 .eksport { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: .5rem 0; }
 .eksport-label { font-size: .85rem; color: #555; }
 .butang.kecil { padding: .2rem .6rem; font-size: .85rem; }
+tr.pudar td { color: var(--teks-lembut, #5f6b7a); }
+/* WCAG 1.4.1: links inside text are underlined, not told apart by colour alone (map attribution included). */
+.maplibregl-ctrl.maplibregl-ctrl-attrib a, .bantuan a, p a { text-decoration: underline; }

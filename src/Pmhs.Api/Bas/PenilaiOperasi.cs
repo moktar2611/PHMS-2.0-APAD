@@ -535,4 +535,5 @@ public static class KunciParameterBas
     public const string FaktorJalanPeratus = "brg.faktor_jalan_peratus";
     public const string LewatTibaMinit = "brg.lewat_tiba_minit";
     public const string HariAmaranTamat = "dokumen.hari_amaran_tamat";
+    public const string HentianImportPerluKelulusan = "bas.hentian_import_perlu_kelulusan";
 }

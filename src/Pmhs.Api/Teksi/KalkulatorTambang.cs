@@ -1,7 +1,24 @@
 namespace Pmhs.Api.Teksi;
 
 /// <summary>A metered tariff row (teksi.tarif).</summary>
-public sealed record Tarif(int TambangPermulaanSen, decimal KmTermasuk, int SenPerKm, int SenPerMinitMenunggu, int SurcajMalamPeratus);
+public sealed record Tarif(int TambangPermulaanSen, decimal KmTermasuk, int SenPerKm, int SenPerMinitMenunggu, int SurcajMalamPeratus)
+{
+    /// <summary>teksi.tarif id of the version used (0 when not read from the table).</summary>
+    public int Id { get; init; }
+}
+
+/// <summary>Row shape for reading a tariff version with Dapper (records with extra columns have no matching constructor).</summary>
+public sealed class BarisTarif
+{
+    public int Id { get; init; }
+    public int TambangPermulaanSen { get; init; }
+    public decimal KmTermasuk { get; init; }
+    public int SenPerKm { get; init; }
+    public int SenPerMinitMenunggu { get; init; }
+    public int SurcajMalamPeratus { get; init; }
+
+    public Tarif Tarif => new(TambangPermulaanSen, KmTermasuk, SenPerKm, SenPerMinitMenunggu, SurcajMalamPeratus) { Id = Id };
+}
 
 /// <summary>Thresholds for the per-trip checks (parameters tek.*).</summary>
 public sealed record TetapanSemakan(int ToleransiTambangPeratus = 10, int ToleransiJarakPeratus = 25, int ToleransiJarakMinimumM = 1000,

@@ -25,10 +25,10 @@
                     {
                         <tr>
                             <td><strong>@k.Kod</strong></td>
-                            <td><input name="nama-@k.Kod" value="@k.Nama" /></td>
-                            <td>@PilihKumpulan($"kumpulan-{k.Kod}", k.Kumpulan)</td>
-                            <td>@PilihMod($"mod-{k.Kod}", k.ModKod)</td>
-                            <td><textarea name="keterangan-@k.Kod" rows="2" maxlength="1000" class="teks-keterangan">@k.Keterangan</textarea>
+                            <td><input name="nama-@k.Kod" value="@k.Nama" aria-label="Nama @k.Kod" /></td>
+                            <td>@PilihKumpulan($"kumpulan-{k.Kod}", k.Kumpulan, $"Kumpulan {k.Kod}")</td>
+                            <td>@PilihMod($"mod-{k.Kod}", k.ModKod, $"Mod kenderaan {k.Kod}")</td>
+                            <td><textarea name="keterangan-@k.Kod" aria-label="Keterangan @k.Kod" rows="2" maxlength="1000" class="teks-keterangan">@k.Keterangan</textarea>
                                 <input type="hidden" name="sumber-@k.Kod" value="@k.SumberUrl" />
                                 @if (k.SumberUrl is not null) { <a class="bantuan" href="@k.SumberUrl" rel="noopener external">Sumber</a> }</td>
                             <td>
@@ -38,11 +38,11 @@
                         </tr>
                     }
                     <tr>
-                        <td><input name="kod-baru" placeholder="cth. BP2" class="pendek" /></td>
-                        <td><input name="nama-baru" placeholder="Nama kategori" /></td>
-                        <td>@PilihKumpulan("kumpulan-baru", "PELANCONGAN")</td>
-                        <td>@PilihMod("mod-baru", null)</td>
-                        <td><textarea name="keterangan-baru" rows="2" maxlength="1000" class="teks-keterangan"></textarea></td>
+                        <td><input name="kod-baru" placeholder="cth. BP2" class="pendek" aria-label="Kod kategori baharu" /></td>
+                        <td><input name="nama-baru" placeholder="Nama kategori" aria-label="Nama kategori baharu" /></td>
+                        <td>@PilihKumpulan("kumpulan-baru", "PELANCONGAN", "Kumpulan kategori baharu")</td>
+                        <td>@PilihMod("mod-baru", null, "Mod kenderaan kategori baharu")</td>
+                        <td><textarea name="keterangan-baru" aria-label="Keterangan kategori baharu" rows="2" maxlength="1000" class="teks-keterangan"></textarea></td>
                         <td><button type="submit" name="tindakan" value="baru">Tambah</button></td>
                     </tr>
                 </tbody>
@@ -69,11 +69,11 @@
         mod = await Api.SenaraiModAsync();
     }
 
-    private RenderFragment PilihKumpulan(string nama, string? nilai) => @<select name="@nama">
+    private RenderFragment PilihKumpulan(string nama, string? nilai, string label) => @<select name="@nama" aria-label="@label">
         @foreach (var g in Kumpulan) { <option value="@g.Kod" selected="@(g.Kod == nilai)">@g.Nama</option> }
     </select>;
 
-    private RenderFragment PilihMod(string nama, string? nilai) => @<select name="@nama">
+    private RenderFragment PilihMod(string nama, string? nilai, string label) => @<select name="@nama" aria-label="@label">
         @foreach (var m in mod.Where(m => m.Aktif || m.Kod == nilai)) { <option value="@m.Kod" selected="@(m.Kod == nilai)">@m.Nama (@m.Kod)</option> }
     </select>;
 

@@ -29,10 +29,11 @@ public sealed record RingkasanPerjalananSewa(int Perjalanan, decimal Km, long Ta
 public sealed record SenaraiPerjalananSewa(RingkasanPerjalananSewa Ringkasan, IReadOnlyList<PerjalananSewa> Perjalanan);
 
 public sealed record TarifTeksi(int Id, string KategoriPermit, string? NamaKategori, string? NegeriKod, string? Negeri, int TambangPermulaanSen,
-    decimal KmTermasuk, int SenPerKm, int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly SahDari, string DikemasKiniOleh, DateTimeOffset DikemasKiniPada);
+    decimal KmTermasuk, int SenPerKm, int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly SahDari, string DikemasKiniOleh, DateTimeOffset DikemasKiniPada,
+    string? Catatan = null, string Status = "");
 
 public sealed record TarifMasuk(string KategoriPermit, string? NegeriKod, int TambangPermulaanSen, decimal KmTermasuk, int SenPerKm,
-    int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly? SahDari);
+    int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly? SahDari, string? Catatan = null);
 
 public sealed record AnggaranTambang(int TambangSen, bool SurcajMalam, int Had);
 

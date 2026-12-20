@@ -145,7 +145,7 @@ public static class DataJp
     {
         var x = await conn.QueryFirstOrDefaultAsync<(int Permulaan, decimal KmTermasuk, int SenPerKm, int SenMinit, short Surcaj)?>(new CommandDefinition("""
             SELECT t.tambang_permulaan_sen, t.km_termasuk, t.sen_per_km, t.sen_per_minit_menunggu, t.surcaj_malam_peratus
-            FROM teksi.tarif t WHERE t.negeri_kod IS NULL AND t.sah_dari <= CURRENT_DATE ORDER BY t.tambang_permulaan_sen, t.sen_per_km LIMIT 1
+            FROM teksi.tarif_semasa t WHERE t.negeri_kod IS NULL ORDER BY t.tambang_permulaan_sen, t.sen_per_km LIMIT 1
             """, cancellationToken: ct));
         return x is { } v ? new Tarif(v.Permulaan, v.KmTermasuk, v.SenPerKm, v.SenMinit, v.Surcaj) : null;
     }

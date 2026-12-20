@@ -312,8 +312,8 @@ public static class JpEndpoints
         var tarif = await conn.QueryAsync<(string Kod, string Nama, int Permulaan, decimal KmTermasuk, int SenPerKm, int SenMinit, short Surcaj)>(
             new CommandDefinition("""
                 SELECT t.kategori_permit, kp.nama, t.tambang_permulaan_sen, t.km_termasuk, t.sen_per_km, t.sen_per_minit_menunggu, t.surcaj_malam_peratus
-                FROM teksi.tarif t JOIN teras.kategori_permit kp ON kp.kod = t.kategori_permit
-                WHERE t.negeri_kod IS NULL AND t.sah_dari <= CURRENT_DATE ORDER BY t.tambang_permulaan_sen
+                FROM teksi.tarif_semasa t JOIN teras.kategori_permit kp ON kp.kod = t.kategori_permit
+                WHERE t.negeri_kod IS NULL ORDER BY t.tambang_permulaan_sen
                 """, cancellationToken: ct));
         return tarif.Select(x => new AnggaranTeksi(x.Kod, x.Nama,
             KalkulatorTambang.Kira(new Tarif(x.Permulaan, x.KmTermasuk, x.SenPerKm, x.SenMinit, x.Surcaj), (decimal)Math.Round(km, 2), 0, mula,

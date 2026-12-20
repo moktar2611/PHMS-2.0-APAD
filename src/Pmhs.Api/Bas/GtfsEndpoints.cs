@@ -12,7 +12,7 @@ using TransitRealtime;
 
 namespace Pmhs.Api.Bas;
 
-public sealed record HasilImportGtfs(int HentianBaharu, int HentianSedia, int Laluan, int Jadual, IReadOnlyList<string> Dilangkau);
+public sealed record HasilImportGtfs(int HentianBaharu, int HentianSedia, int Laluan, int Jadual, IReadOnlyList<string> Dilangkau, int HentianMenunggu = 0);
 
 /// <summary>
 /// GTFS (static) and GTFS-Realtime for Mod Bas (SF-BAS, BF-AS-07). The feeds are public open data for journey planners
@@ -75,7 +75,10 @@ public static class GtfsEndpoints
             var laluan = (await conn.QueryAsync<(int Id, string Syarikat, string Kod, string Nama, string? Bentuk)>(new CommandDefinition("""
                 SELECT l.id, l.syarikat_id, l.kod, l.nama, CASE WHEN l.bentuk IS NULL THEN NULL ELSE 'S' || l.id END
                 FROM bas.laluan l JOIN teras.syarikat s ON s.id = l.syarikat_id
-                WHERE l.aktif AND s.aktif AND (@Skop::text IS NULL OR l.syarikat_id = @Skop) ORDER BY l.syarikat_id, l.kod
+                WHERE l.aktif AND s.aktif AND (@Skop::text IS NULL OR l.syarikat_id = @Skop)
+                  AND NOT EXISTS (SELECT 1 FROM bas.laluan_hentian lh JOIN bas.hentian h ON h.id = lh.hentian_id
+                                  WHERE lh.laluan_id = l.id AND h.status_semakan <> 'LULUS')
+                ORDER BY l.syarikat_id, l.kod
                 """, new { Skop = skop }, cancellationToken: ct))).ToList();
             var idLaluan = laluan.Select(l => l.Id).ToArray();
 
@@ -334,6 +337,9 @@ public static class GtfsEndpoints
             return BasEndpoints.Ralat("kategori", "Kategori permit bas tidak sah.");
 
         var dilangkau = new List<string>();
+        // Optional BPPP approval: new stops from an operator's import stay hidden from the public until approved.
+        var pegawai = user.IsInRole(Peranan.PentadbirSistem) || user.IsInRole(Peranan.PegawaiBppp);
+        var perluLulus = !pegawai && (await ParameterSistem.BacaTetapanAsync(conn, ct)).Integer(KunciParameterBas.HentianImportPerluKelulusan, 0) == 1;
         await using var tx = await conn.BeginTransactionAsync(ct);
 
         // Stops
@@ -354,9 +360,11 @@ public static class GtfsEndpoints
             var nama = (s.GetValueOrDefault("stop_name") ?? kod).Trim();
             if (nama.Length < 2) nama = kod;
             var n = await conn.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO bas.hentian (kod, nama, lokasi) VALUES (@kod, @nama, ST_SetSRID(ST_MakePoint(@lon, @lat), 4326)::geography)
+                INSERT INTO bas.hentian (kod, nama, lokasi, aktif, status_semakan, dicadang_oleh)
+                VALUES (@kod, @nama, ST_SetSRID(ST_MakePoint(@lon, @lat), 4326)::geography, NOT @perluLulus,
+                        CASE WHEN @perluLulus THEN 'MENUNGGU' ELSE 'LULUS' END, @sasaran)
                 ON CONFLICT (kod) DO NOTHING
-                """, new { kod, nama = nama.Length > 200 ? nama[..200] : nama, lat, lon }, tx, cancellationToken: ct));
+                """, new { kod, nama = nama.Length > 200 ? nama[..200] : nama, lat, lon, perluLulus, sasaran }, tx, cancellationToken: ct));
             if (n > 0) baharu++; else sedia++;
             kodHentian[id] = kod;
         }
@@ -464,7 +472,7 @@ public static class GtfsEndpoints
                 """, new { laluanId }, tx, cancellationToken: ct));
         }
 
-        var hasil = new HasilImportGtfs(baharu, sedia, bilLaluan, bilJadual, dilangkau.Take(200).ToList());
+        var hasil = new HasilImportGtfs(baharu, sedia, bilLaluan, bilJadual, dilangkau.Take(200).ToList(), perluLulus ? baharu : 0);
         await audit.RekodAsync(TindakanAuditBas.GtfsDiimport, sasaran, hasil with { Dilangkau = [] }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return TypedResults.Ok(hasil);

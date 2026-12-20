@@ -722,6 +722,17 @@ backup and recovery runbook: [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-
 - Push notifications (V0021) through Firebase Cloud Messaging: the driver app registers its phone and gets the same
   notifications as its inbox; the public app subscribes to topic `pmhs-awam` for public announcements. Off until
   `Push:Fcm:*` and the apps' `--dart-define` values are set; lock-screen text is generic unless `push.butiran=1`.
+- Taxi tariff versions (V0022): each rate change is a new version with its own start date, so a fare can be scheduled
+  ahead and each trip is priced (and linked, `teksi.perjalanan.tarif_id`) by the version in force on the trip date.
+  Versions already in force are locked (`tek.kunci_tarif_lalu`).
+- Driver-level fatigue (V0022, job `KELETIHAN_PEMANDU`): driving time per driver across every vehicle in their
+  assignments; alerts for the daily total (`keletihan.had_memandu_harian_minit`, 10 h GUESS) and for non-stop driving
+  across a vehicle swap (same limit and rest as the per-vehicle check). Both count towards the driver score.
+- Optional BPPP approval of stops created by an operator's GTFS import (`bas.hentian_import_perlu_kelulusan`, off by
+  default): pending stops stay out of the journey planner, public stop search and public GTFS feed until approved on
+  Mod Bas > Hentian.
+- Accessibility: an automated WCAG 2.1 A/AA scan (axe-core) of every portal page for each role found no remaining
+  violations after labelling table form fields, keyboard access to scrolling tables and underlined in-text links.
 - Public holidays (Pentadbiran > Cuti umum, migration V0019): each BOP trip has a holiday rule (as usual, follow the
   Sunday timetable, or not running) used when trips are generated. Only fixed-date federal holidays for 2027 are seeded
   (GUESS, check the gazette); the administrator adds the rest every year.
