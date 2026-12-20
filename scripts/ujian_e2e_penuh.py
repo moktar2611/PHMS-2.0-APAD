@@ -174,7 +174,7 @@ def main():
     except urllib.error.HTTPError as e:
         s = e.code
     semak(s == 400, f"chat relay refuses a post without the X-Pmhs-Ai header ({s})")
-    op = token_pemandu_dev.token_web("operator1", KATA)
+    op = token_pemandu_dev.token_web("operator1", KATA)  # also used by the company isolation checks below
     s, st = minta("GET", f"{API}/api/ai/status", op)
     semak(s == 200 and st.get("kegunaan") == [], f"operator has no AI features by default: {st}")
     s, _ = minta("POST", f"{API}/api/ai/sembang", op, {"mesej": "Hai"})
@@ -183,7 +183,7 @@ def main():
     semak(s == 200 and model.get("sedia"), f"admin sees the model server as ready: {model}")
 
     print("--- company isolation (operator1 = SYK001)")
-    op = token_pemandu_dev.token_web("operator1", KATA)
+    # Reuse the operator1 token from the Pembantu AI checks: a second TOTP login seconds later would replay used codes and trip Keycloak's lockout.
     _, saya = minta("GET", f"{API}/api/saya", op)
     semak(saya.get("syarikatId") == "SYK001", f"operator1 token carries syarikat_id SYK001: {saya}")
     lain = lambda xs, k="syarikatId": [x for x in (xs if isinstance(xs, list) else []) if x.get(k) not in (None, "SYK001")]  # noqa: E731
