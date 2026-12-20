@@ -105,8 +105,14 @@ public static class RangkaianEndpoints
                 VALUES (@kod, @nama, @pengendali, @url, @MuatAuto, @Aktif, @atribusi, @oleh) RETURNING id
                 """, new
             {
-                kod = s.Kod.Trim(), nama = s.Nama.Trim(), pengendali = Kosong(s.Pengendali), url = Kosong(s.Url), s.MuatAuto, s.Aktif,
-                atribusi = Kosong(s.Atribusi), oleh = JejakAudit.Pelaku(user),
+                kod = s.Kod.Trim(),
+                nama = s.Nama.Trim(),
+                pengendali = Kosong(s.Pengendali),
+                url = Kosong(s.Url),
+                s.MuatAuto,
+                s.Aktif,
+                atribusi = Kosong(s.Atribusi),
+                oleh = JejakAudit.Pelaku(user),
             }, tx, cancellationToken: ct));
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
@@ -134,8 +140,15 @@ public static class RangkaianEndpoints
                 WHERE id = @id
                 """, new
             {
-                id, kod = s.Kod.Trim(), nama = s.Nama.Trim(), pengendali = Kosong(s.Pengendali), url = Kosong(s.Url), s.MuatAuto, s.Aktif,
-                atribusi = Kosong(s.Atribusi), oleh = JejakAudit.Pelaku(user),
+                id,
+                kod = s.Kod.Trim(),
+                nama = s.Nama.Trim(),
+                pengendali = Kosong(s.Pengendali),
+                url = Kosong(s.Url),
+                s.MuatAuto,
+                s.Aktif,
+                atribusi = Kosong(s.Atribusi),
+                oleh = JejakAudit.Pelaku(user),
             }, tx, cancellationToken: ct));
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)

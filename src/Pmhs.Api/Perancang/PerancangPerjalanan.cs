@@ -215,16 +215,16 @@ public static class PerancangPerjalanan
         {
             var (a, b) = Sel(hentian[i]);
             for (var da = -1; da <= 1; da++)
-            for (var db = -1; db <= 1; db++)
-            {
-                if (!grid.TryGetValue((a + da, b + db), out var l)) continue;
-                foreach (var k in l)
+                for (var db = -1; db <= 1; db++)
                 {
-                    if (k == i) continue;
-                    var j = JarakJalanM(hentian[i].Latitud, hentian[i].Longitud, hentian[k].Latitud, hentian[k].Longitud, t);
-                    if (j <= t.RadiusTukarM) jiran[i].Add((k, j));
+                    if (!grid.TryGetValue((a + da, b + db), out var l)) continue;
+                    foreach (var k in l)
+                    {
+                        if (k == i) continue;
+                        var j = JarakJalanM(hentian[i].Latitud, hentian[i].Longitud, hentian[k].Latitud, hentian[k].Longitud, t);
+                        if (j <= t.RadiusTukarM) jiran[i].Add((k, j));
+                    }
                 }
-            }
         }
         return new Konteks(hentian, indeks, jiran);
     }
