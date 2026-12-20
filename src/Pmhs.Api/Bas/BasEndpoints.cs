@@ -11,7 +11,10 @@ using Pmhs.Api.Pentadbiran;
 namespace Pmhs.Api.Bas;
 
 public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan,
-    bool MesraOku = false);
+    bool MesraOku = false, string StatusSemakan = "LULUS", string? DicadangOleh = null, string? CatatanSemakan = null);
+
+/// <summary>BPPP decision on a stop an operator created through GTFS import.</summary>
+public sealed record SemakanHentian(bool Lulus, string? Catatan);
 
 public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM = 50, bool Aktif = true,
     bool MesraOku = false);
@@ -145,6 +148,7 @@ public static partial class BasEndpoints
         var hentian = g.MapGroup("").RequireAuthorization(Polisi.UrusHentian);
         hentian.MapPost("/hentian", CiptaHentian);
         hentian.MapPut("/hentian/{id:int}", KemasKiniHentian);
+        hentian.MapPost("/hentian/{id:int}/semakan", SemakHentian);
 
         var urus = g.MapGroup("").RequireAuthorization(Polisi.UrusOperasi);
         urus.MapPost("/laluan", CiptaLaluan);
@@ -176,18 +180,38 @@ public static partial class BasEndpoints
         SELECT h.id AS Id, h.kod AS Kod, h.nama AS Nama, h.jenis AS Jenis, ST_Y(h.lokasi::geometry) AS Latitud, ST_X(h.lokasi::geometry) AS Longitud,
                h.radius_m::int AS RadiusM, h.aktif AS Aktif,
                (SELECT count(DISTINCT lh.laluan_id)::int FROM bas.laluan_hentian lh WHERE lh.hentian_id = h.id) AS BilanganLaluan,
-               h.mesra_oku AS MesraOku
+               h.mesra_oku AS MesraOku, h.status_semakan AS StatusSemakan, h.dicadang_oleh AS DicadangOleh, h.catatan_semakan AS CatatanSemakan
         FROM bas.hentian h
 
         """;
 
-    private static async Task<IResult> SenaraiHentian(string? carian, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> SenaraiHentian(string? carian, string? semakan, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         return TypedResults.Ok(await conn.QueryAsync<Hentian>(new CommandDefinition(PilihHentian + """
             WHERE (@Carian::text IS NULL OR h.kod ILIKE '%' || @Carian || '%' OR h.nama ILIKE '%' || @Carian || '%')
+              AND (@Semakan::text IS NULL OR h.status_semakan = @Semakan)
             ORDER BY h.kod LIMIT 5000
-            """, new { Carian = RujukanEndpoints.Kosong(carian) }, cancellationToken: ct)));
+            """, new { Carian = RujukanEndpoints.Kosong(carian), Semakan = RujukanEndpoints.Kosong(semakan)?.ToUpperInvariant() }, cancellationToken: ct)));
+    }
+
+    private static async Task<IResult> SemakHentian(int id, SemakanHentian masuk, ClaimsPrincipal user, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    {
+        var catatan = RujukanEndpoints.Kosong(masuk.Catatan);
+        if (catatan?.Length > 500) return Ralat("catatan", "Catatan maksimum 500 aksara.");
+        if (!masuk.Lulus && catatan is null) return Ralat("catatan", "Nyatakan sebab hentian ditolak supaya pengendali boleh membetulkannya.");
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        var kod = await conn.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            UPDATE bas.hentian SET status_semakan = CASE WHEN @Lulus THEN 'LULUS' ELSE 'DITOLAK' END, aktif = @Lulus,
+                   disemak_oleh = @oleh, disemak_pada = now(), catatan_semakan = @catatan, dikemas_kini_pada = now()
+            WHERE id = @id AND status_semakan <> 'LULUS'
+            RETURNING kod
+            """, new { id, masuk.Lulus, catatan, oleh = JejakAudit.Pelaku(user) }, tx, cancellationToken: ct));
+        if (kod is null) return TypedResults.NotFound();
+        await audit.RekodAsync(masuk.Lulus ? TindakanAuditBas.HentianDiluluskan : TindakanAuditBas.HentianDitolak, kod, masuk, ct, conn, tx);
+        await tx.CommitAsync(ct);
+        return TypedResults.NoContent();
     }
 
     public static string NormalkanKod(string? kod) => (kod ?? "").Trim().ToUpperInvariant().Replace(' ', '-');
@@ -233,7 +257,8 @@ public static partial class BasEndpoints
                 var n = await conn.ExecuteAsync(new CommandDefinition("""
                     UPDATE bas.hentian SET kod = @Kod, nama = @Nama, jenis = @Jenis,
                            lokasi = ST_SetSRID(ST_MakePoint(@Longitud, @Latitud), 4326)::geography, radius_m = @RadiusM, aktif = @Aktif,
-                           mesra_oku = @MesraOku, dikemas_kini_pada = now()
+                           mesra_oku = @MesraOku, dikemas_kini_pada = now(),
+                           status_semakan = CASE WHEN @Aktif THEN 'LULUS' ELSE status_semakan END
                     WHERE id = @Id
                     """, new { h.Kod, h.Nama, h.Jenis, h.Longitud, h.Latitud, h.RadiusM, h.Aktif, h.MesraOku, Id = id }, tx, cancellationToken: ct));
                 if (n == 0) return TypedResults.NotFound();
@@ -767,6 +792,8 @@ public static class TindakanAuditBas
 {
     public const string HentianDicipta = "HENTIAN_DICIPTA";
     public const string HentianDikemasKini = "HENTIAN_DIKEMAS_KINI";
+    public const string HentianDiluluskan = "HENTIAN_DILULUSKAN";
+    public const string HentianDitolak = "HENTIAN_DITOLAK";
     public const string LaluanDicipta = "LALUAN_DICIPTA";
     public const string LaluanDikemasKini = "LALUAN_DIKEMAS_KINI";
     public const string HentianLaluanDisimpan = "HENTIAN_LALUAN_DISIMPAN";

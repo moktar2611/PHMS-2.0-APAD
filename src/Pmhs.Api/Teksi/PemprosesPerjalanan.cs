@@ -56,6 +56,7 @@ public static class KunciParameterTek
     public const string HariMaksLewat = "tek.hari_maks_lewat";
     public const string JamMaksPerjalanan = "tek.jam_maks_perjalanan";
     public const string HariMaksLaporan = "tek.hari_maks_laporan";
+    public const string KunciTarifLalu = "tek.kunci_tarif_lalu";
     public const string HariMaksEksportLaluan = "eh.hari_maks_eksport_laluan";
     public const string MaksSemakanAgensi = "eh.maks_semakan_agensi";
     public const string KenderaanKongsi = "eh.kenderaan_syarikat_lain";
@@ -224,14 +225,16 @@ public static class PemprosesPerjalanan
         }
 
         int? jangkaan = null;
+        int? tarifId = null;
         if (modul == "TEK" && k.Kategori is { } kat)
         {
-            var tarif = await conn.QuerySingleOrDefaultAsync<Tarif>(new CommandDefinition("""
+            // The tariff version in force on the trip date (Malaysia), so later rate changes do not re-price old trips.
+            var tarif = (await conn.QuerySingleOrDefaultAsync<BarisTarif>(new CommandDefinition("""
                 SELECT tambang_permulaan_sen AS TambangPermulaanSen, km_termasuk AS KmTermasuk, sen_per_km AS SenPerKm,
-                       sen_per_minit_menunggu AS SenPerMinitMenunggu, surcaj_malam_peratus::int AS SurcajMalamPeratus
-                FROM teksi.tarif WHERE kategori_permit = @kat AND (negeri_kod IS NULL OR negeri_kod = @negeri) AND sah_dari <= @tarikh
-                ORDER BY negeri_kod NULLS LAST LIMIT 1
-                """, new { kat, negeri = kawasan.NegeriMula, tarikh }, tx, cancellationToken: ct));
+                       sen_per_minit_menunggu AS SenPerMinitMenunggu, surcaj_malam_peratus::int AS SurcajMalamPeratus, id AS Id
+                FROM teksi.tarif_pada(@kat, @negeri, @tarikh)
+                """, new { kat, negeri = kawasan.NegeriMula, tarikh }, tx, cancellationToken: ct)))?.Tarif;
+            tarifId = tarif?.Id;
             if (tarif is not null) jangkaan = KalkulatorTambang.Kira(tarif, p.JarakKm, p.MasaMenungguSaat ?? 0, p.Mula, t.MalamMulaJam, t.MalamTamatJam, t.BundarSen);
         }
 
@@ -254,13 +257,13 @@ public static class PemprosesPerjalanan
                 SELECT CASE WHEN count(*) >= 2 THEN ST_MakeLine(g ORDER BY masa) END AS laluan FROM titik
             )
             INSERT INTO teksi.perjalanan (modul, sumber, rujukan_sumber, no_pendaftaran, syarikat_id, kategori_permit, pemandu_id, mula, tamat,
-                lokasi_mula, lokasi_tamat, laluan, jarak_dilapor_km, jarak_gps_km, masa_menunggu_saat, tambang_sen, tambang_jangkaan_sen,
+                lokasi_mula, lokasi_tamat, laluan, jarak_dilapor_km, jarak_gps_km, masa_menunggu_saat, tambang_sen, tambang_jangkaan_sen, tarif_id,
                 kaedah_bayaran, bilangan_penumpang, negeri_mula, daerah_mula, negeri_tamat, daerah_tamat, pemandu_tidak_sah, evp_tidak_sah)
             SELECT @Modul, @Sumber, @Rujukan, @No, @Syarikat, @Kategori, @Pemandu, @Mula, @Tamat,
                    ST_SetSRID(ST_MakePoint(@LonMula, @LatMula), 4326)::geography, ST_SetSRID(ST_MakePoint(@LonTamat, @LatTamat), 4326)::geography,
                    garis.laluan, @Jarak,
                    COALESCE(round((ST_Length(ST_Force2D(garis.laluan)::geography) / 1000.0)::numeric, 2), @JarakGps),
-                   @Menunggu, @Tambang, @Jangkaan, @Kaedah, @Penumpang, @NegeriMula, @DaerahMula, @NegeriTamat, @DaerahTamat, @PemanduTidakSah, @EvpTidakSah
+                   @Menunggu, @Tambang, @Jangkaan, @TarifId, @Kaedah, @Penumpang, @NegeriMula, @DaerahMula, @NegeriTamat, @DaerahTamat, @PemanduTidakSah, @EvpTidakSah
             FROM garis
             RETURNING id, jarak_gps_km
             """, new
@@ -283,6 +286,7 @@ public static class PemprosesPerjalanan
             Menunggu = p.MasaMenungguSaat,
             Tambang = p.TambangSen,
             Jangkaan = jangkaan,
+            TarifId = tarifId,
             Kaedah = p.KaedahBayaran,
             Penumpang = p.BilanganPenumpang,
             kawasan.NegeriMula,

@@ -49,15 +49,17 @@
 </section>
 
 <section class="panel">
-    <h2>Tarif</h2>
+    <h2>Tarif dan sejarah versi</h2>
     <table data-testid="senarai-tarif">
-        <thead><tr><th>Kategori</th><th>Negeri</th><th>Tambang permulaan</th><th>Km termasuk</th><th>Sen / km</th><th>Sen / minit menunggu</th><th>Surcaj malam</th><th>Sah dari</th><th>Dikemas kini</th><th></th></tr></thead>
+        <caption class="sr-only">Semua versi tarif mengikut kategori dan negeri, terbaharu dahulu</caption>
+        <thead><tr><th scope="col">Kategori</th><th scope="col">Negeri</th><th scope="col">Status</th><th scope="col">Tambang permulaan</th><th scope="col">Km termasuk</th><th scope="col">Sen / km</th><th scope="col">Sen / minit menunggu</th><th scope="col">Surcaj malam</th><th scope="col">Sah dari</th><th scope="col">Dikemas kini</th><th scope="col"><span class="sr-only">Tindakan</span></th></tr></thead>
         <tbody>
             @foreach (var t in tarif)
             {
-                <tr>
+                <tr class="@(t.Status == "LAMA" ? "pudar" : "")">
                     <td><span class="label-kecil">@t.KategoriPermit</span> @(t.NamaKategori ?? "")</td>
                     <td>@(t.Negeri ?? "Semua (kebangsaan)")</td>
+                    <td data-testid="status-tarif"><span class="label-kecil">@StatusTeks(t.Status)</span>@if (!string.IsNullOrEmpty(t.Catatan)) { <br /><span class="kecil">@t.Catatan</span> }</td>
                     <td>@Label.Ringgit(t.TambangPermulaanSen)</td>
                     <td>@t.KmTermasuk.ToString("0.##", CultureInfo.InvariantCulture)</td>
                     <td>@t.SenPerKm</td>
@@ -66,24 +68,28 @@
                     <td>@Label.Tarikh(t.SahDari)</td>
                     <td><span class="kecil">@t.DikemasKiniOleh · @Label.Masa(t.DikemasKiniPada)</span></td>
                     <td>
+                        @if (t.Status == "AKAN_DATANG")
+                        {
                         <AuthorizeView Roles="@Label.UrusTeksi" Context="urus">
                             <form method="post" @formname="@($"padam-{t.Id}")" @onsubmit="() => PadamAsync(t.Id)" data-enhance="false">
-                                <AntiforgeryToken /><button type="submit" class="kecil">Padam</button>
+                                <AntiforgeryToken /><button type="submit" class="kecil" data-sahkan="Padam versi tarif yang belum berkuat kuasa ini?">Padam</button>
                             </form>
                         </AuthorizeView>
+                        }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
     <p class="bantuan">Tambang = tambang permulaan (meliputi km termasuk) + sen/km selepas itu + sen/minit menunggu; surcaj malam
-        @MalamTeks. Tarif negeri mengatasi tarif kebangsaan. GUESS: nilai awal ialah kadar SPAD Mac 2015 bagi Lembah Klang (teksi bajet RM3.00, RM1.25/km, 42 sen/minit);
+        @MalamTeks. Tarif negeri mengatasi tarif kebangsaan. Setiap perubahan kadar disimpan sebagai versi baharu dengan tarikh sah; perjalanan
+        dinilai dengan versi yang berkuat kuasa pada tarikh perjalanan. Versi yang sudah berkuat kuasa dikunci (Parameter sistem tek.kunci_tarif_lalu). GUESS: nilai awal ialah kadar SPAD Mac 2015 bagi Lembah Klang (teksi bajet RM3.00, RM1.25/km, 42 sen/minit);
         APAD perlu sahkan kadar terkini, kaedah pembundaran dan surcaj.</p>
 </section>
 
 <AuthorizeView Roles="@Label.UrusTeksi">
     <section class="panel">
-        <h2>Simpan tarif</h2>
+        <h2>Tambah versi tarif</h2>
         <form method="post" @formname="simpan" @onsubmit="SimpanAsync" data-enhance="false" class="borang">
             <AntiforgeryToken />
             <label>
@@ -110,7 +116,9 @@
             <label>Sen per km <input type="number" name="senKm" min="0" max="2000" required /></label>
             <label>Sen per minit menunggu <input type="number" name="senMinit" min="0" max="500" value="0" required /></label>
             <label>Surcaj malam (%) <input type="number" name="surcaj" min="0" max="200" value="50" required /></label>
-            <label>Sah dari <input type="date" name="sahDari" /></label>
+            <label>Sah dari <input type="date" name="sahDari" aria-describedby="bantuan-sah-dari" /></label>
+            <label>Catatan (cth. rujukan warta) <input type="text" name="catatan" maxlength="500" /></label>
+            <p id="bantuan-sah-dari" class="bantuan">Kosong = hari ini. Tarikh akan datang menjadualkan kadar baharu tanpa mengubah kadar semasa.</p>
             <div class="tindakan"><button type="submit">Simpan</button></div>
         </form>
     </section>
@@ -132,6 +140,9 @@
     [SupplyParameterFromForm(Name = "senMinit")] public int FSenMinit { get; set; }
     [SupplyParameterFromForm(Name = "surcaj")] public int FSurcaj { get; set; }
     [SupplyParameterFromForm(Name = "sahDari")] public DateOnly? FSahDari { get; set; }
+    [SupplyParameterFromForm(Name = "catatan")] public string? FCatatan { get; set; }
+
+    private static string StatusTeks(string s) => s switch { "SEMASA" => "Berkuat kuasa", "AKAN_DATANG" => "Akan datang", "LAMA" => "Telah diganti", _ => s };
 
     private IReadOnlyList<TarifTeksi> tarif = [];
     private IReadOnlyList<KategoriTeksi> kategori = [];
@@ -155,8 +166,8 @@
 
     private async Task SimpanAsync()
     {
-        var h = await Api.SimpanTarifAsync(new TarifMasuk(FKategori ?? "", string.IsNullOrEmpty(FNegeri) ? null : FNegeri, FPermulaan, FKmTermasuk, FSenKm, FSenMinit, FSurcaj, FSahDari));
-        if (h.Berjaya) Nav.NavigateTo($"/teksi/tarif?mesej={Uri.EscapeDataString("Tarif disimpan.")}");
+        var h = await Api.SimpanTarifAsync(new TarifMasuk(FKategori ?? "", string.IsNullOrEmpty(FNegeri) ? null : FNegeri, FPermulaan, FKmTermasuk, FSenKm, FSenMinit, FSurcaj, FSahDari, FCatatan));
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/tarif?mesej={Uri.EscapeDataString("Versi tarif disimpan.")}");
         else ralat = h.Ralat;
     }
 

@@ -9,7 +9,9 @@ namespace Pmhs.Web;
 public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod, string? Keterangan = null, string? SumberUrl = null);
 
 public sealed record Hentian(int Id, string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, int BilanganLaluan,
-    bool MesraOku = false);
+    bool MesraOku = false, string StatusSemakan = "LULUS", string? DicadangOleh = null, string? CatatanSemakan = null);
+
+public sealed record SemakanHentian(bool Lulus, string? Catatan);
 
 public sealed record HentianMasuk(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int RadiusM, bool Aktif, bool MesraOku = false);
 
@@ -73,6 +75,9 @@ public sealed partial class PmhsApiClient
     // ---- hentian / laluan / BOP ----
     public async Task<IReadOnlyList<Hentian>> SenaraiHentianAsync(string? carian = null, CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<Hentian>>("api/bas/hentian" + Q(("carian", carian)), ct) ?? [];
+
+    public Task<Hasil<bool>> SemakHentianAsync(int id, SemakanHentian s, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Post, $"api/bas/hentian/{id}/semakan", s, ct);
 
     public Task<Hasil<bool>> SimpanHentianAsync(int? id, HentianMasuk h, CancellationToken ct = default) =>
         id is null ? HantarAsync<bool>(HttpMethod.Post, "api/bas/hentian", h, ct) : HantarAsync<bool>(HttpMethod.Put, $"api/bas/hentian/{id}", h, ct);

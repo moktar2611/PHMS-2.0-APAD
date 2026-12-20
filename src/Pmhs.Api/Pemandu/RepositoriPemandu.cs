@@ -31,7 +31,7 @@ public static class SkorPrestasi
 {
     public static readonly IReadOnlySet<string> JenisLaju = new HashSet<string>(StringComparer.Ordinal) { "LAJU_BERLEBIHAN" };
     public static readonly IReadOnlySet<string> JenisKasar = new HashSet<string>(StringComparer.Ordinal) { "BREK_KASAR", "PECUTAN_KASAR", "BELOKAN_KASAR" };
-    public static readonly IReadOnlySet<string> JenisKeletihan = new HashSet<string>(StringComparer.Ordinal) { "KELETIHAN" };
+    public static readonly IReadOnlySet<string> JenisKeletihan = new HashSet<string>(StringComparer.Ordinal) { "KELETIHAN", "KELETIHAN_HARIAN", "KELETIHAN_PEMANDU" };
     public static readonly IReadOnlySet<string> JenisHentaman = new HashSet<string>(StringComparer.Ordinal) { "HENTAMAN", "HENTAMAN_DISYAKI" };
 
     public static (int Skor, string Kategori) Kira(IReadOnlyDictionary<string, int> amaran, int aduanBerasas, int samanBelumSelesai,

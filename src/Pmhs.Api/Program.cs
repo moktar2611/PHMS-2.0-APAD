@@ -194,6 +194,10 @@ builder.Services.AddHttpClient<IPosPush, PosPushFcm>().DenganKetahanan(cubaan: T
 builder.Services.AddScoped<PenghantarPush>();
 builder.Services.AddKerjaLatar<PerkhidmatanPush>(perananProses, PerananProses.Kerja);
 
+// Driver-level fatigue across every vehicle a driver is assigned to (keletihan.* parameters).
+builder.Services.AddScoped<PenyemakKeletihanPemandu>();
+builder.Services.AddKerjaLatar<PerkhidmatanKeletihanPemandu>(perananProses, PerananProses.Kerja);
+
 // Journey Planner for every mode: imported GTFS timetables (rail, Rapid bus, ferry), cached in memory, refreshed daily.
 builder.Services.AddSingleton<RangkaianGtfs>();
 builder.Services.AddHttpClient<PemuatGtfs>()

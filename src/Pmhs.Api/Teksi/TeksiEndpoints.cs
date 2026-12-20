@@ -104,10 +104,14 @@ public sealed record TarifTeksi
     public DateOnly SahDari { get; init; }
     public string DikemasKiniOleh { get; init; } = "";
     public DateTimeOffset DikemasKiniPada { get; init; }
+    public string? Catatan { get; init; }
+
+    /// <summary>SEMASA (in force today), AKAN_DATANG (starts later) or LAMA (replaced by a newer version).</summary>
+    public string Status { get; init; } = "";
 }
 
 public sealed record TarifMasuk(string KategoriPermit, string? NegeriKod, int TambangPermulaanSen, decimal KmTermasuk, int SenPerKm,
-    int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly? SahDari);
+    int SenPerMinitMenunggu, int SurcajMalamPeratus, DateOnly? SahDari, string? Catatan = null);
 
 public sealed record Kawasan(string Kod, string Jenis, string Nama, string? NegeriKod, double LuasKm2, string Sumber, DateTimeOffset DikemasKiniPada);
 
@@ -382,9 +386,11 @@ public static class TeksiEndpoints
             SELECT t.id AS Id, t.kategori_permit AS KategoriPermit, kp.nama AS NamaKategori, t.negeri_kod AS NegeriKod, n.nama AS Negeri,
                    t.tambang_permulaan_sen AS TambangPermulaanSen, t.km_termasuk AS KmTermasuk, t.sen_per_km AS SenPerKm,
                    t.sen_per_minit_menunggu AS SenPerMinitMenunggu, t.surcaj_malam_peratus::int AS SurcajMalamPeratus, t.sah_dari AS SahDari,
-                   t.dikemas_kini_oleh AS DikemasKiniOleh, t.dikemas_kini_pada AS DikemasKiniPada
+                   t.dikemas_kini_oleh AS DikemasKiniOleh, t.dikemas_kini_pada AS DikemasKiniPada, t.catatan AS Catatan,
+                   CASE WHEN t.sah_dari > (now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date THEN 'AKAN_DATANG'
+                        WHEN EXISTS (SELECT 1 FROM teksi.tarif_semasa s WHERE s.id = t.id) THEN 'SEMASA' ELSE 'LAMA' END AS Status
             FROM teksi.tarif t JOIN teras.kategori_permit kp ON kp.kod = t.kategori_permit LEFT JOIN teras.kawasan n ON n.kod = t.negeri_kod
-            ORDER BY t.kategori_permit, t.negeri_kod NULLS FIRST
+            ORDER BY t.kategori_permit, t.negeri_kod NULLS FIRST, t.sah_dari DESC
             """, cancellationToken: ct)));
     }
 
@@ -409,20 +415,27 @@ public static class TeksiEndpoints
         if (km is < 0 or > 2000) return BasEndpoints.Ralat("km", "Jarak mesti antara 0 dan 2000 km.");
         await using var conn = await db.OpenConnectionAsync(ct);
         var m = masa ?? jam.GetUtcNow();
-        var tarif = await conn.QuerySingleOrDefaultAsync<Tarif>(new CommandDefinition("""
+        var tarif = (await conn.QuerySingleOrDefaultAsync<BarisTarif>(new CommandDefinition("""
             SELECT tambang_permulaan_sen AS TambangPermulaanSen, km_termasuk AS KmTermasuk, sen_per_km AS SenPerKm,
-                   sen_per_minit_menunggu AS SenPerMinitMenunggu, surcaj_malam_peratus::int AS SurcajMalamPeratus
-            FROM teksi.tarif WHERE kategori_permit = @kategori AND (negeri_kod IS NULL OR negeri_kod = @negeri)
-            ORDER BY negeri_kod NULLS LAST LIMIT 1
-            """, new { kategori = kategori.ToUpperInvariant(), negeri = RujukanEndpoints.Kosong(negeri)?.ToUpperInvariant() }, cancellationToken: ct));
+                   sen_per_minit_menunggu AS SenPerMinitMenunggu, surcaj_malam_peratus::int AS SurcajMalamPeratus, id AS Id
+            FROM teksi.tarif_pada(@kategori, @negeri, @tarikh)
+            """, new
+        {
+            kategori = kategori.ToUpperInvariant(),
+            negeri = RujukanEndpoints.Kosong(negeri)?.ToUpperInvariant(),
+            tarikh = PenilaiOperasi.TarikhTempatan(m)
+        }, cancellationToken: ct)))?.Tarif;
         if (tarif is null) return TypedResults.NotFound();
         var t = await PemprosesPerjalanan.TetapanAsync(conn, null, ct);
         var sen = KalkulatorTambang.Kira(tarif, km, Math.Max(0, minitMenunggu ?? 0) * 60, m, t.MalamMulaJam, t.MalamTamatJam, t.BundarSen);
         var malam = KalkulatorTambang.Malam(PenilaiOperasi.Tempatan(m).Hour, t.MalamMulaJam, t.MalamTamatJam);
-        return TypedResults.Ok(new { tambangSen = sen, surcajMalam = malam, had = sen * (100 + t.ToleransiTambangPeratus) / 100 });
+        return TypedResults.Ok(new { tambangSen = sen, surcajMalam = malam, had = sen * (100 + t.ToleransiTambangPeratus) / 100, tarifId = tarif.Id });
     }
 
-    private static async Task<IResult> SimpanTarif(TarifMasuk masuk, ClaimsPrincipal user, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    private static async Task<bool> TarifDikunciAsync(NpgsqlConnection conn, CancellationToken ct) =>
+        (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterTek.KunciTarifLalu, 1) == 1;
+
+    private static async Task<IResult> SimpanTarif(TarifMasuk masuk, ClaimsPrincipal user, NpgsqlDataSource db, JejakAudit audit, TimeProvider jam, CancellationToken ct)
     {
         var kat = (masuk.KategoriPermit ?? "").Trim().ToUpperInvariant();
         var negeri = RujukanEndpoints.Kosong(masuk.NegeriKod)?.ToUpperInvariant();
@@ -432,9 +445,22 @@ public static class TeksiEndpoints
         if (masuk.SenPerKm is < 0 or > 2000) ralat["senPerKm"] = ["Kadar sen per km mesti 0 hingga 2000."];
         if (masuk.SenPerMinitMenunggu is < 0 or > 500) ralat["senPerMinitMenunggu"] = ["Kadar menunggu mesti 0 hingga 500 sen seminit."];
         if (masuk.SurcajMalamPeratus is < 0 or > 200) ralat["surcajMalamPeratus"] = ["Surcaj malam mesti 0 hingga 200%."];
+        if (masuk.Catatan?.Length > 500) ralat["catatan"] = ["Catatan maksimum 500 aksara."];
         if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
 
         await using var conn = await db.OpenConnectionAsync(ct);
+        var hariIni = PenilaiOperasi.TarikhTempatan(jam.GetUtcNow());
+        var sahDari = masuk.SahDari ?? hariIni;
+        if (await TarifDikunciAsync(conn, ct))
+        {
+            // History stays as it was: a version already in force is not changed, and a new version cannot start in the past.
+            if (sahDari < hariIni)
+                return BasEndpoints.Ralat("sahDari", "Tarikh sah tidak boleh lebih awal daripada hari ini. Tarif lalu dikunci (Parameter sistem tek.kunci_tarif_lalu).");
+            if (sahDari == hariIni && await conn.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                    SELECT EXISTS (SELECT 1 FROM teksi.tarif WHERE kategori_permit = @kat AND COALESCE(negeri_kod, '') = COALESCE(@negeri, '') AND sah_dari = @sahDari)
+                    """, new { kat, negeri, sahDari }, cancellationToken: ct)))
+                return BasEndpoints.Ralat("sahDari", "Tarif ini sudah berkuat kuasa hari ini dan tidak boleh diubah. Masukkan versi baharu dengan tarikh sah akan datang.");
+        }
         if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
                 "SELECT EXISTS (SELECT 1 FROM teras.kategori_permit WHERE kod = @kat AND kumpulan = 'TEKSI')", new { kat }, cancellationToken: ct)))
             return BasEndpoints.Ralat("kategoriPermit", "Kategori permit teksi / kereta sewa tidak dijumpai.");
@@ -444,12 +470,12 @@ public static class TeksiEndpoints
         await using var tx = await conn.BeginTransactionAsync(ct);
         var id = await conn.ExecuteScalarAsync<int>(new CommandDefinition("""
             INSERT INTO teksi.tarif (kategori_permit, negeri_kod, tambang_permulaan_sen, km_termasuk, sen_per_km, sen_per_minit_menunggu,
-                                     surcaj_malam_peratus, sah_dari, dikemas_kini_oleh)
-            VALUES (@kat, @negeri, @TambangPermulaanSen, @KmTermasuk, @SenPerKm, @SenPerMinitMenunggu, @SurcajMalamPeratus, COALESCE(@SahDari, CURRENT_DATE), @oleh)
-            ON CONFLICT (kategori_permit, COALESCE(negeri_kod, '')) DO UPDATE SET
+                                     surcaj_malam_peratus, sah_dari, catatan, dikemas_kini_oleh)
+            VALUES (@kat, @negeri, @TambangPermulaanSen, @KmTermasuk, @SenPerKm, @SenPerMinitMenunggu, @SurcajMalamPeratus, @sahDari, @catatan, @oleh)
+            ON CONFLICT (kategori_permit, COALESCE(negeri_kod, ''), sah_dari) DO UPDATE SET
                 tambang_permulaan_sen = EXCLUDED.tambang_permulaan_sen, km_termasuk = EXCLUDED.km_termasuk, sen_per_km = EXCLUDED.sen_per_km,
                 sen_per_minit_menunggu = EXCLUDED.sen_per_minit_menunggu, surcaj_malam_peratus = EXCLUDED.surcaj_malam_peratus,
-                sah_dari = EXCLUDED.sah_dari, dikemas_kini_oleh = EXCLUDED.dikemas_kini_oleh, dikemas_kini_pada = now()
+                catatan = EXCLUDED.catatan, dikemas_kini_oleh = EXCLUDED.dikemas_kini_oleh, dikemas_kini_pada = now()
             RETURNING id
             """, new
         {
@@ -460,7 +486,8 @@ public static class TeksiEndpoints
             masuk.SenPerKm,
             masuk.SenPerMinitMenunggu,
             masuk.SurcajMalamPeratus,
-            masuk.SahDari,
+            sahDari,
+            catatan = RujukanEndpoints.Kosong(masuk.Catatan),
             oleh = JejakAudit.Pelaku(user)
         }, tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAuditTek.TarifDisimpan, $"{kat}/{negeri ?? "SEMUA"}", masuk, ct, conn, tx);
@@ -468,9 +495,13 @@ public static class TeksiEndpoints
         return TypedResults.Ok(new { id });
     }
 
-    private static async Task<IResult> PadamTarif(int id, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+    private static async Task<IResult> PadamTarif(int id, NpgsqlDataSource db, JejakAudit audit, TimeProvider jam, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        var sahDari = await conn.ExecuteScalarAsync<DateOnly?>(new CommandDefinition("SELECT sah_dari FROM teksi.tarif WHERE id = @id", new { id }, cancellationToken: ct));
+        if (sahDari is null) return TypedResults.NotFound();
+        if (sahDari <= PenilaiOperasi.TarikhTempatan(jam.GetUtcNow()) && await TarifDikunciAsync(conn, ct))
+            return BasEndpoints.Ralat("tarif", "Tarif yang sudah berkuat kuasa tidak boleh dipadam (Parameter sistem tek.kunci_tarif_lalu). Masukkan versi baharu untuk menggantikannya.");
         await using var tx = await conn.BeginTransactionAsync(ct);
         var kat = await conn.ExecuteScalarAsync<string?>(new CommandDefinition("DELETE FROM teksi.tarif WHERE id = @id RETURNING kategori_permit", new { id }, tx, cancellationToken: ct));
         if (kat is null) return TypedResults.NotFound();

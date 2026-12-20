@@ -267,6 +267,7 @@
                 m.setLngLat(f.geometry.coordinates);
             }
             m.getElement().textContent = p.point_count_abbreviated;
+            m.getElement().setAttribute("aria-label", p.point_count_abbreviated + " kenderaan");
             m.setLngLat(f.geometry.coordinates).addTo(map);
             baru[id] = m;
         });
