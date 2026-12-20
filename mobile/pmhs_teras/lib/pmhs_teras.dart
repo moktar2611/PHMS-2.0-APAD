@@ -7,5 +7,6 @@ export 'src/format.dart';
 export 'src/model_apl.dart';
 export 'src/model_jp.dart';
 export 'src/model_notifikasi.dart';
+export 'src/model_sembang.dart';
 export 'src/teks.dart';
 export 'src/tema.dart';

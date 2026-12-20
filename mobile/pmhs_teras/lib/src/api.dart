@@ -52,6 +52,44 @@ class KlienApi {
   Future<dynamic> pos(String laluan, Object? badan) async =>
       _hantar(() async => _klien.post(uri(laluan), headers: await _pengepala(), body: jsonEncode(badan)));
 
+  /// POSTs [badan] and yields the server-sent events of the answer as (event name, JSON data) pairs.
+  /// A refusal before the stream starts (status not 2xx, or not text/event-stream) throws [RalatApi] with the problem's
+  /// title, and its "kod" (e.g. DIMATIKAN, SIBUK, SESI_PENUH) in [RalatApi.medan] under 'kod'.
+  Stream<PeristiwaSse> strimPeristiwa(String laluan, Object? badan) async* {
+    final req = http.Request('POST', uri(laluan))
+      ..headers.addAll({...await _pengepala(), 'Accept': 'text/event-stream'})
+      ..body = jsonEncode(badan);
+    http.StreamedResponse r;
+    try {
+      r = await _klien.send(req).timeout(tamatMasa);
+    } catch (e) {
+      throw RalatApi(0, 'Tiada sambungan ke pelayan PMHS.');
+    }
+    final jenis = r.headers['content-type'] ?? '';
+    if (r.statusCode < 200 || r.statusCode >= 300 || !jenis.startsWith('text/event-stream')) {
+      final teks = await r.stream.bytesToString();
+      var mesej = 'Ralat ${r.statusCode}';
+      final medan = <String, List<String>>{};
+      try {
+        final j = jsonDecode(teks);
+        if (j is Map) {
+          mesej = (j['title'] ?? j['detail'] ?? mesej).toString();
+          if (j['kod'] != null) medan['kod'] = ['${j['kod']}'];
+          final e = j['errors'];
+          if (e is Map) e.forEach((k, v) => medan['$k'] = (v as List).map((x) => '$x').toList());
+        }
+      } catch (_) {}
+      throw RalatApi(r.statusCode, mesej, medan);
+    }
+    var penimbal = '';
+    await for (final cebisan in r.stream.transform(utf8.decoder)) {
+      penimbal += cebisan;
+      final (peristiwa, baki) = pecahPeristiwa(penimbal);
+      penimbal = baki;
+      yield* Stream.fromIterable(peristiwa);
+    }
+  }
+
   Future<dynamic> _hantar(Future<http.Response> Function() buat) async {
     http.Response r;
     try {
@@ -92,4 +130,31 @@ String uuidV4([Random? rawak]) {
   b[8] = (b[8] & 0x3f) | 0x80;
   final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
   return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+/// One server-sent event: its name and JSON data.
+typedef PeristiwaSse = ({String nama, Map<String, dynamic> data});
+
+/// Splits complete events ("event: x\ndata: {...}\n\n") off the front of [penimbal]; returns them and the unfinished rest.
+(List<PeristiwaSse>, String) pecahPeristiwa(String penimbal) {
+  final hasil = <PeristiwaSse>[];
+  var i = penimbal.indexOf('\n\n');
+  while (i >= 0) {
+    final blok = penimbal.substring(0, i);
+    penimbal = penimbal.substring(i + 2);
+    String? nama;
+    String? data;
+    for (final b in blok.split('\n')) {
+      if (b.startsWith('event:')) nama = b.substring(6).trim();
+      if (b.startsWith('data:')) data = b.substring(5).trim();
+    }
+    if (nama != null && data != null) {
+      try {
+        final j = jsonDecode(data);
+        if (j is Map<String, dynamic>) hasil.add((nama: nama, data: j));
+      } catch (_) {}
+    }
+    i = penimbal.indexOf('\n\n');
+  }
+  return (hasil, penimbal);
 }

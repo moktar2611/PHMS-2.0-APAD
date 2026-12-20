@@ -158,6 +158,7 @@ builder.Configuration.GetSection("Llm").Bind(llm);
 builder.Services.AddSingleton(llm);
 builder.Services.AddHttpClient<IKlienLlm, KlienLlm>(c => c.Timeout = Timeout.InfiniteTimeSpan);
 builder.Services.AddSingleton<PengawalAi>();
+builder.Services.AddSingleton<PengawalAwam>(); // public chatbot "Tanya APAD": visitor limits and concurrent answers
 builder.Services.AddHostedService<PerkhidmatanPembantuAi>();
 
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
@@ -225,6 +226,7 @@ app.MapKodRujukan(pentadbiran);
 app.MapMaklumatAwam(pentadbiran);
 app.MapNotifikasi(pentadbiran);
 pentadbiran.MapPentadbiranAi();
+pentadbiran.MapPentadbiranChatbotAwam();
 
 // Display settings every signed-in screen may need (e.g. how often to refresh itself).
 app.MapGet("/api/rujukan/paparan", async (NpgsqlDataSource db, CancellationToken ct) =>
@@ -257,6 +259,7 @@ app.MapJp();
 app.MapAplikasiPemandu();
 app.MapPengurusanAplikasi();
 app.MapPembantuAi();
+app.MapChatbotAwam();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

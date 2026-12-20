@@ -101,8 +101,9 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
+    "/pentadbiran/chatbot-awam",
 ]
-HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian"]
+HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
 
 
 def pertama(senarai, *kunci):
@@ -197,6 +198,27 @@ def main():
     semak(s == 403, f"operator cannot use the officer chat by default ({s})")
     s, model = minta("GET", f"{API}/api/pentadbiran/ai/model", token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret"))
     semak(s == 200 and model.get("sedia"), f"admin sees the model server as ready: {model}")
+
+    print("--- Tanya APAD (public chatbot)")
+    awam = Browser()
+    _, halaman = awam.get(WEB + "/awam")
+    semak('id="tanya-apad"' in halaman, "public pages show the Tanya APAD button")
+    req = urllib.request.Request(WEB + "/awam/sembang/data", json.dumps({"mesej": "Bila bas seterusnya di Hentian Bukit Bintang?", "bahasa": "ms"}).encode(),
+                                 {"Content-Type": "application/json", "X-Pmhs-Sembang": "1"})
+    try:
+        with awam.opener.open(req, timeout=120) as r:
+            jenis, badan = r.headers.get("Content-Type", ""), r.read().decode()
+    except urllib.error.HTTPError as e:
+        jenis, badan = "", f"HTTP {e.code}: {e.read().decode()[:300]}"
+    semak(jenis.startswith("text/event-stream") and "event: tamat" in badan, f"anonymous chatbot answer streamed through the portal: {badan[:200]}")
+    semak('"jenis":"KETIBAAN"' in badan, "chatbot used the live departure board for the named stop")
+    req = urllib.request.Request(WEB + "/awam/sembang/data", json.dumps({"mesej": "tanpa pengepala"}).encode(), {"Content-Type": "application/json"})
+    try:
+        with awam.opener.open(req, timeout=30) as r:
+            s = r.status
+    except urllib.error.HTTPError as e:
+        s = e.code
+    semak(s == 400, f"public chatbot relay refuses requests without its header ({s})")
 
     print("--- company isolation (operator1 = SYK001)")
     # Reuse the operator1 token from the Pembantu AI checks: a second TOTP login seconds later would replay used codes and trip Keycloak's lockout.

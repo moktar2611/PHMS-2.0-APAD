@@ -140,13 +140,18 @@ public static class JpEndpoints
     private static async Task<IResult> PapanKetibaanAsync(string kod, NpgsqlDataSource db, TimeProvider masa, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        return await PapanAsync(conn, kod, masa.GetUtcNow(), ct) is { } papan ? TypedResults.Ok(papan) : TypedResults.NotFound();
+    }
+
+    /// <summary>The departure board for one active stop, or null when there is no such stop. Also used by the public chatbot.</summary>
+    internal static async Task<PapanKetibaan?> PapanAsync(NpgsqlConnection conn, string kod, DateTimeOffset kini, CancellationToken ct)
+    {
         var h = await conn.QuerySingleOrDefaultAsync<HentianJp>(new CommandDefinition("""
             SELECT id AS Id, kod AS Kod, nama AS Nama, ST_Y(lokasi::geometry) AS Latitud, ST_X(lokasi::geometry) AS Longitud, mesra_oku AS MesraOku
             FROM bas.hentian WHERE upper(kod) = upper(@kod) AND aktif
             """, new { kod = kod.Trim() }, cancellationToken: ct));
-        if (h is null) return TypedResults.NotFound();
+        if (h is null) return null;
         var t = await ParameterSistem.BacaTetapanAsync(conn, ct);
-        var kini = masa.GetUtcNow();
         var minit = t.Integer("jp.minit_papan_ketibaan", 120);
         var lewatPapar = t.Integer("jp.minit_lewat_dipaparkan", 2);
         var mod = (await DataJp.ModAwamAsync(conn, ct)).Select(m => m.Kod).ToArray();
@@ -166,8 +171,8 @@ public static class JpEndpoints
             }
         }
         var notis = await NotisAktifAsync(conn, kini, null, h.Id, ct);
-        return TypedResults.Ok(new PapanKetibaan(h.Kod, h.Nama, h.Latitud, h.Longitud, h.MesraOku, kini,
-            senarai.OrderBy(k => k.Jangkaan).Take(30).ToList(), notis));
+        return new PapanKetibaan(h.Kod, h.Nama, h.Latitud, h.Longitud, h.MesraOku, kini,
+            senarai.OrderBy(k => k.Jangkaan).Take(30).ToList(), notis);
     }
 
     /// <summary>

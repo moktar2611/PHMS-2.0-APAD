@@ -72,6 +72,25 @@ dotnet run --project src/Pmhs.Api --launch-profile http
 model: `PMHS_LLM_MODEL=qwen2.5:1.5b docker compose --profile llm up -d` and `Llm__ModelLalai=qwen2.5:1.5b`.
 Without Docker or a model, `python3 scripts/llm_palsu.py` answers on the same port with canned text (CI uses it).
 
+## Tanya APAD (public chatbot)
+
+Anonymous visitors on the public portal and in the public app ask about APAD services, offices, licence classes,
+complaint status, bus arrivals and service notices.
+
+- **Grounding.** `PangkalanPengetahuan.CariAwamAsync` searches only `ai.dokumen` rows with `awam = true`, `tadbir.soalan_lazim`,
+  `tadbir.pejabat`, `tadbir.talian_awam` and licence classes with a description. Live data (`DataLangsungAwam`) is found by
+  rules, not by the model: complaint reference regex, stop code or name, notice keywords. It is fenced as data in the prompt.
+- **Limits.** `llm_awam.had_seminit_pelawat` 5, `had_sehari_pelawat` 50, `had_sehari_semua` 5000, `serentak_maks` 4,
+  `panjang_mesej_maks` 500, `mesej_sesi_maks` 30 (all GUESS). Visitor key = HMAC-SHA256 of the client IP with
+  `ChatbotAwam:GaramPelawat` (set it in production so limits survive restarts). The portal passes the real IP in
+  `X-Pmhs-Ip-Awam` only when `Awam:PercayaPengepalaIpPortal` is on.
+- **Storage.** Sessions and messages in `ai.sesi_awam` / `ai.mesej_awam`, deleted after `llm_awam.simpan_sesi_hari` (30).
+  Set `llm_awam.simpan_teks` to 0 to keep only counts, timings and feedback.
+- **Sizing.** Public traffic shares the GPU with staff features. `serentak_maks` caps public load; size vLLM for the expected
+  peak (GUESS: 4 concurrent public answers + staff use on one 48 GB GPU with the 27B model at 4-bit).
+- **Open for APAD:** wording of the greeting and disclaimer, which documents are public, retention, whether to offer the
+  chatbot in more languages, and a red-team test of the public prompt before go-live.
+
 ## Security and privacy checklist
 
 - [x] Model server reachable from the API only; bearer key (`Llm:KunciApi`).

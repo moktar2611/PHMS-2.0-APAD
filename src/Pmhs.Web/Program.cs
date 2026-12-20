@@ -322,6 +322,35 @@ app.MapPost("/pembantu-ai/data/sembang", async (HttpContext ctx, PmhsAiClient ai
     return Results.Empty;
 }).RequireAuthorization();
 
+// Public chatbot (Tanya APAD): anonymous relays to the API, which applies the per-visitor limits using the visitor's IP
+// (sent by AccessTokenHandler). The custom header needs a CORS preflight, which the portal refuses, so other sites cannot
+// spend a visitor's question budget from their pages.
+app.MapPost("/awam/sembang/data", async (HttpContext ctx, PmhsAiClient ai, CancellationToken ct) =>
+{
+    if (!ctx.Request.Headers.ContainsKey("X-Pmhs-Sembang")) return Results.BadRequest();
+    using var res = await ai.SembangAwamStrimAsync(ctx.Request.Body, ct);
+    ctx.Response.StatusCode = (int)res.StatusCode;
+    ctx.Response.ContentType = res.Content.Headers.ContentType?.ToString() ?? "application/json";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    ctx.Response.Headers["X-Accel-Buffering"] = "no";
+    await using var aliran = await res.Content.ReadAsStreamAsync(ct);
+    var penimbal = new byte[4096];
+    int n;
+    while ((n = await aliran.ReadAsync(penimbal, ct)) > 0)
+    {
+        await ctx.Response.Body.WriteAsync(penimbal.AsMemory(0, n), ct);
+        await ctx.Response.Body.FlushAsync(ct);
+    }
+    return Results.Empty;
+}).AllowAnonymous().DisableAntiforgery();
+
+app.MapPost("/awam/sembang/maklum-balas", async (HttpContext ctx, PmhsAiClient ai, CancellationToken ct) =>
+{
+    if (!ctx.Request.Headers.ContainsKey("X-Pmhs-Sembang")) return Results.BadRequest();
+    using var res = await ai.MaklumBalasAwamAsync(ctx.Request.Body, ct);
+    return Results.StatusCode((int)res.StatusCode);
+}).AllowAnonymous().DisableAntiforgery();
+
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },
     [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))
