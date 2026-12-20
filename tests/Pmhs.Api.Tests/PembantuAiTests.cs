@@ -131,7 +131,7 @@ public sealed class PembantuAiTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(["mula", "token", "tamat"], ev.Select(e => e.Nama).Distinct());
         var mula = ev[0].Data;
         var id = mula.GetProperty("perbualanId").GetGuid();
-        Assert.Contains(mula.GetProperty("rujukan").EnumerateArray(), r => r.GetProperty("tajuk").GetString() == "Panduan ringkas modul PMHS 2.0");
+        Assert.Contains(mula.GetProperty("rujukan").EnumerateArray(), r => r.GetProperty("tajuk").GetString()!.StartsWith("Panduan ringkas modul PMHS 2.0 (bahagian ", StringComparison.Ordinal));
         Assert.Equal("Jawapan ujian daripada model palsu [1].", string.Concat(ev.Where(e => e.Nama == "token").Select(e => e.Data.GetProperty("t").GetString())).Trim());
         Assert.Equal(7, ev.Last().Data.GetProperty("tokenKeluar").GetInt32());
 

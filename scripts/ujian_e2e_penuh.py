@@ -166,7 +166,7 @@ def main():
         jenis, badan = "", f"HTTP {e.code}: {e.read().decode()[:300]}"
     semak(jenis.startswith("text/event-stream") and "event: tamat" in badan and "event: token" in badan,
           f"bppp1 chat answer streamed through the portal ({jenis}): {badan[:200]}")
-    semak("Panduan ringkas modul PMHS 2.0" in badan, "chat answer cites the starter knowledge-base document")
+    semak("Panduan ringkas modul PMHS 2.0 (bahagian " in badan, "chat answer cites the starter knowledge-base document")
     req = urllib.request.Request(WEB + "/pembantu-ai/data/sembang", json.dumps({"mesej": "tanpa pengepala"}).encode(), {"Content-Type": "application/json"})
     try:
         with b.opener.open(req) as r:

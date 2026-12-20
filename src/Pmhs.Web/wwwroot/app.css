@@ -513,3 +513,4 @@ button.butang-pautan:hover { background: none; color: var(--biru-gelap); }
 .ai-triaj dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
 .ai-triaj dd { margin: 0; }
 html.kontras-tinggi .ai-mesej.pembantu, html.kontras-tinggi .ai-hasil, html.kontras-tinggi .ai-mesej-senarai { background: #000; color: #fff; }
+.ai-butang [hidden], .ai-borang [hidden] { display: none; }

@@ -45,7 +45,9 @@ public static partial class PangkalanPengetahuan
         var baris = await conn.QueryAsync<(string Tajuk, string? Sumber, string Teks)>(new CommandDefinition("""
             WITH q AS (SELECT to_tsquery('simple', @q) AS q)
             SELECT tajuk, sumber, teks FROM (
-                SELECT d.tajuk, d.sumber, p.teks, ts_rank(p.tsv, q.q) AS skor
+                SELECT CASE WHEN EXISTS (SELECT 1 FROM ai.petikan p2 WHERE p2.dokumen_id = d.id AND p2.urutan > 1)
+                            THEN d.tajuk || ' (bahagian ' || p.urutan || ')' ELSE d.tajuk END,
+                       d.sumber, p.teks, ts_rank(p.tsv, q.q) AS skor
                 FROM ai.petikan p JOIN ai.dokumen d ON d.id = p.dokumen_id, q
                 WHERE d.aktif AND p.tsv @@ q.q
                 UNION ALL

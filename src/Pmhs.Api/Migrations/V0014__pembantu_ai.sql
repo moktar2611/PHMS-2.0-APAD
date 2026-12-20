@@ -90,7 +90,8 @@ CREATE TABLE ai.log_panggilan (
     id                  bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     masa                timestamptz NOT NULL DEFAULT now(),
     kegunaan            text        NOT NULL REFERENCES ai.kegunaan (kod),
-    pengguna            text        NOT NULL,
+    pengguna            text        NOT NULL,               -- token sub (limits)
+    nama_pengguna       text        NOT NULL DEFAULT '',     -- username, for the usage report
     model               text,
     status              text        NOT NULL CHECK (status IN ('OK', 'RALAT', 'TAMAT_MASA', 'DIBATALKAN')),
     token_masuk         integer,

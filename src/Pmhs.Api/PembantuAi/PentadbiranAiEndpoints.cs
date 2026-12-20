@@ -126,11 +126,11 @@ public static partial class PentadbiranAiEndpoints
             FROM ai.log_panggilan WHERE masa > now() - make_interval(days => @h) GROUP BY 1 ORDER BY 2 DESC
             """, p, cancellationToken: ct));
         var pengguna = await conn.QueryAsync<PenggunaanPengguna>(new CommandDefinition("""
-            SELECT pengguna, count(*) AS Panggilan, max(masa) AS Terakhir
+            SELECT COALESCE(NULLIF(nama_pengguna, ''), pengguna) AS Pengguna, count(*) AS Panggilan, max(masa) AS Terakhir
             FROM ai.log_panggilan WHERE masa > now() - make_interval(days => @h) GROUP BY 1 ORDER BY 2 DESC LIMIT 20
             """, p, cancellationToken: ct));
         var ralat = await conn.QueryAsync<RalatTerkini>(new CommandDefinition("""
-            SELECT masa, kegunaan, pengguna, status, ralat FROM ai.log_panggilan
+            SELECT masa, kegunaan, COALESCE(NULLIF(nama_pengguna, ''), pengguna) AS Pengguna, status, ralat FROM ai.log_panggilan
             WHERE status <> 'OK' AND masa > now() - make_interval(days => @h) ORDER BY masa DESC LIMIT 20
             """, p, cancellationToken: ct));
         return new LaporanPenggunaanAi(h, harian.ToList(), kegunaan.ToList(), pengguna.ToList(), ralat.ToList());

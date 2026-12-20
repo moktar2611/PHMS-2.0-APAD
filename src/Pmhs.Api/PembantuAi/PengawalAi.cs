@@ -111,12 +111,13 @@ public sealed class PengawalAi(NpgsqlDataSource db, TetapanLlm tetapan)
     {
         await using var conn = await db.OpenConnectionAsync(CancellationToken.None);
         await conn.ExecuteAsync("""
-            INSERT INTO ai.log_panggilan (kegunaan, pengguna, model, status, token_masuk, token_keluar, tempoh_ms, ralat, rujukan)
-            VALUES (@kegunaan, @pengguna, @model, @status, @tokenMasuk, @tokenKeluar, @tempoh, @ralat, @rujukan)
+            INSERT INTO ai.log_panggilan (kegunaan, pengguna, nama_pengguna, model, status, token_masuk, token_keluar, tempoh_ms, ralat, rujukan)
+            VALUES (@kegunaan, @pengguna, @nama, @model, @status, @tokenMasuk, @tokenKeluar, @tempoh, @ralat, @rujukan)
             """, new
         {
             kegunaan,
             pengguna = Pengguna(user),
+            nama = JejakAudit.Pelaku(user),
             model,
             status,
             tokenMasuk,
