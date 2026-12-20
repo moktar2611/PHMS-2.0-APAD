@@ -289,6 +289,41 @@ public sealed class OperasiPlatformTests(ApiFactory factory) : IClassFixture<Api
         }
     }
 
+    // ---------- IC numbers encrypted at rest ----------
+
+    [Fact]
+    public async Task No_kp_disulitkan_dalam_pangkalan_data_dan_masih_boleh_dicari()
+    {
+        var syarikat = await SyarikatAsync();
+        var kp = $"{Random.Shared.NextInt64(10_000_000_000, 99_999_999_999)}2";
+        var res = await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Sulit bin Rahsia", null, syarikat));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var id = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // Nothing readable in the table: the plain column is empty and the ciphertext does not contain the number.
+        await using (var conn = new NpgsqlConnection(factory.ConnectionString))
+        {
+            var r = await conn.QuerySingleAsync<(string? NoKp, byte[] Sulit, byte[] Indeks)>(
+                "SELECT no_kp, no_kp_sulit, no_kp_indeks FROM pemandu.pemandu WHERE id = @id", new { id });
+            Assert.Null(r.NoKp);
+            Assert.DoesNotContain(kp, System.Text.Encoding.Latin1.GetString(r.Sulit));
+            Assert.Equal(32, r.Indeks.Length);
+        }
+
+        // Officers still see and search by the number; the same IC cannot be registered twice.
+        Assert.Equal(kp, (await Pegawai().GetFromJsonAsync<JsonElement>($"/api/pemandu/{id}")).GetProperty("noKp").GetString());
+        var carian = await Pegawai().GetFromJsonAsync<JsonElement>($"/api/pemandu?kp={kp}");
+        Assert.Contains(id.ToString(), carian.GetRawText());
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Lain", null, null))).StatusCode);
+
+        // A connection without the key (a DBA's psql, a restored backup) cannot decrypt.
+        var tanpaKunci = factory.ConnectionString[..factory.ConnectionString.IndexOf(";Options=", StringComparison.Ordinal)];
+        await using var c2 = new NpgsqlConnection(tanpaKunci);
+        var e = await Assert.ThrowsAsync<PostgresException>(() =>
+            c2.ExecuteScalarAsync<string>("SELECT pemandu.kp_buka(no_kp_sulit) FROM pemandu.pemandu WHERE id = @id", new { id }));
+        Assert.Contains("Kripto:KunciKp", e.MessageText);
+    }
+
     // ---------- Process roles ----------
 
     [Theory]

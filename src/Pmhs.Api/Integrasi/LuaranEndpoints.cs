@@ -68,7 +68,7 @@ public static class LuaranEndpoints
         if (kp is null) return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["noKp"] = ["No. kad pengenalan mesti 12 digit."] });
         await using var conn = await db.OpenConnectionAsync(ct);
         var d = await conn.QuerySingleOrDefaultAsync<(Guid Id, DateTimeOffset? Disemak)?>(new CommandDefinition(
-            "SELECT id, agensi_disemak_pada FROM pemandu.pemandu WHERE no_kp = @kp", new { kp }, cancellationToken: ct));
+            "SELECT id, agensi_disemak_pada FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@kp)", new { kp }, cancellationToken: ct));
         if (d is null) return TypedResults.NotFound();
         var p = await RepositoriPemandu.ParameterAsync(conn, ct);
         var r = (await repo.RingkasanAsync(conn, d.Value.Id, p, [], ct))!;

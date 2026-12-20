@@ -213,7 +213,7 @@ public static class EhailingEndpoints
                 }
 
                 var pemandu = await conn.QuerySingleOrDefaultAsync<(Guid Id, string? Telefon)>(new CommandDefinition(
-                    "SELECT id, no_telefon FROM pemandu.pemandu WHERE no_kp = @kp", new { kp }, tx, cancellationToken: ct));
+                    "SELECT id, no_telefon FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@kp)", new { kp }, tx, cancellationToken: ct));
                 var id = pemandu.Id;
                 if (id == Guid.Empty)
                 {
@@ -389,7 +389,7 @@ public static class EhailingEndpoints
         var hari = PenilaiOperasi.TarikhTempatan(kini);
         var mulaHari = new DateTimeOffset(hari.ToDateTime(TimeOnly.MinValue), PenilaiOperasi.OffsetMalaysia);
         var semua = (await conn.QueryAsync<PemanduEhailing>(new CommandDefinition("""
-            SELECT r.pemandu_id AS PemanduId, pm.nama AS Nama, pm.no_kp AS NoKpTopeng, r.syarikat_id AS SyarikatId,
+            SELECT r.pemandu_id AS PemanduId, pm.nama AS Nama, pemandu.kp_buka(pm.no_kp_sulit) AS NoKpTopeng, r.syarikat_id AS SyarikatId,
                    COALESCE(pl.nama_platform, s.nama) AS NamaPlatform, r.no_pendaftaran AS NoPendaftaran, r.status AS Status,
                    e.no_evp AS NoEvp, e.tarikh_luput AS EvpLuput,
                    CASE WHEN e.no_pendaftaran IS NULL THEN 'TIADA' WHEN e.status <> 'SAH' THEN e.status WHEN e.tarikh_luput < @Hari THEN 'TAMAT'

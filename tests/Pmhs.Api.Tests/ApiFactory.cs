@@ -30,7 +30,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithPassword("ujian")
         .Build();
 
-    public string ConnectionString => _db.GetConnectionString();
+    /// <summary>For tests' own SQL; carries the dev IC encryption key like the API's connections (V0020).</summary>
+    public string ConnectionString => _db.GetConnectionString() + ";Options=-c pmhs.kunci_kp=kunci-no-kp-dev-only-0123456789abcdef";
 
     public PenggunaPalsu Pengguna { get; } = new();
 

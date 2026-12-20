@@ -39,7 +39,7 @@ public static class PengendaliEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = await conn.QueryAsync<PemanduSenarai>(new CommandDefinition("""
-            SELECT d.id AS Id, d.no_kp AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
+            SELECT d.id AS Id, pemandu.kp_buka(d.no_kp_sulit) AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
                    psv.status AS StatusPsv, psv.tarikh_luput AS PsvLuput, t.no_pendaftaran AS KenderaanSemasa, d.agensi_disemak_pada AS AgensiDisemakPada
             FROM pemandu.pemandu d
             JOIN teras.syarikat s ON s.id = d.syarikat_id
@@ -57,7 +57,7 @@ public static class PengendaliEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var d = await conn.QuerySingleOrDefaultAsync<(string NoKp, string? SyarikatId, DateTimeOffset? Disemak)?>(new CommandDefinition(
-            "SELECT no_kp, syarikat_id, agensi_disemak_pada FROM pemandu.pemandu WHERE id = @id", new { id }, cancellationToken: ct));
+            "SELECT pemandu.kp_buka(no_kp_sulit) AS no_kp, syarikat_id, agensi_disemak_pada FROM pemandu.pemandu WHERE id = @id", new { id }, cancellationToken: ct));
         if (d is null || d.Value.SyarikatId != Syarikat(user)) return TypedResults.NotFound();
         var p = await RepositoriPemandu.ParameterAsync(conn, ct);
         var gagal = await repo.SegarkanJikaLamaAsync(id, d.Value.NoKp, d.Value.Disemak, p, ct);
@@ -84,7 +84,7 @@ public static class PengendaliEndpoints
         await using (var tx = await conn.BeginTransactionAsync(ct))
         {
             var sedia = await conn.QuerySingleOrDefaultAsync<(Guid Id, string? SyarikatId)?>(new CommandDefinition(
-                "SELECT id, syarikat_id FROM pemandu.pemandu WHERE no_kp = @kp FOR UPDATE", new { kp }, tx, cancellationToken: ct));
+                "SELECT id, syarikat_id FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@kp) FOR UPDATE", new { kp }, tx, cancellationToken: ct));
             if (sedia is { SyarikatId: not null } s)
             {
                 return TypedResults.ValidationProblem(new Dictionary<string, string[]>
@@ -165,7 +165,7 @@ public static class PengendaliEndpoints
         var p = await RepositoriPemandu.ParameterAsync(conn, ct);
         var jamPercuma = p.GetValueOrDefault(KunciParameterPdp.JamLihatSemulaPercuma, 24);
         var d = await conn.QuerySingleOrDefaultAsync<(Guid Id, DateTimeOffset? Disemak)?>(new CommandDefinition(
-            "SELECT id, agensi_disemak_pada FROM pemandu.pemandu WHERE no_kp = @kp", new { kp }, cancellationToken: ct));
+            "SELECT id, agensi_disemak_pada FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@kp)", new { kp }, cancellationToken: ct));
 
         long carianId;
         int caj;
@@ -218,7 +218,7 @@ public static class PengendaliEndpoints
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = (await conn.QueryAsync<(long Id, DateTimeOffset Masa, string Pengguna, string Tujuan, Guid? PemanduId, string? Nama, string? NoKp, int CajSen, string? NoBil)>(
             new CommandDefinition("""
-                SELECT c.id, c.masa, c.pengguna, c.tujuan, c.pemandu_id, d.nama, d.no_kp, c.caj_sen, b.no_bil
+                SELECT c.id, c.masa, c.pengguna, c.tujuan, c.pemandu_id, d.nama, pemandu.kp_buka(d.no_kp_sulit) AS no_kp, c.caj_sen, b.no_bil
                 FROM pemandu.carian c
                 LEFT JOIN pemandu.pemandu d ON d.id = c.pemandu_id
                 LEFT JOIN pemandu.bil b ON b.id = c.bil_id

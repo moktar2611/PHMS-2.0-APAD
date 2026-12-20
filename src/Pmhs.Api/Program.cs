@@ -38,8 +38,8 @@ builder.AddTelemetriPmhs("pmhs-api", perananProses.ToString());
 builder.Services.Configure<HostOptions>(o => o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 builder.Services.AddSingleton<PencatatKerja>();
 
-var connectionString = builder.Configuration.GetConnectionString("Pmhs")
-    ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set.");
+var connectionString = PenyulitanKp.TambahKunci(builder.Configuration.GetConnectionString("Pmhs")
+    ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set."), builder.Configuration);
 
 // Deployment step (Helm pre-upgrade Job): apply database migrations and exit, so API pods start with
 // Database:MigrateOnStartup=false and several replicas never race to migrate.

@@ -114,3 +114,26 @@ ingestion batches of 50 fixes and 21 ms for officer reads (4-core sandbox, every
 CodeQL (C#), Trivy image scan (HIGH/CRITICAL reported, build fails on fixable CRITICAL), CycloneDX SBOM per image (build
 artifact), Dependabot for NuGet, pub, GitHub Actions and Docker, code coverage report, Helm lint and a check that
 the production realm file matches its generator.
+
+## IC numbers encrypted at rest
+
+Since V0020 the driver IC number is stored only as `pemandu.pemandu.no_kp_sulit` (pgcrypto, AES-256) and
+`no_kp_indeks` (HMAC-SHA256, for exact search and uniqueness). The key is the deployment secret `Kripto:KunciKp`
+(at least 32 random characters, no spaces; same on every API pod and the migration Job). The API sends it as the
+connection startup option `pmhs.kunci_kp`, so it is never stored in the database, its backups or the server log;
+without it, SQL can see that a driver exists but not the IC. The API refuses to start outside Development without it.
+
+- **Keep the key safe**: losing it means losing every IC number (backups included). Store it in OpenBao with its own
+  backup, separate from the database backups.
+- **After the upgrade** run `VACUUM FULL pemandu.pemandu;` once, so old row versions with the plain number are removed,
+  and treat backups taken before V0020 as holding plain IC numbers.
+- **Rotating the key** (planned maintenance, API stopped): in one psql session
+  ```
+  SET pmhs.kunci_kp TO '<old key>';
+  CREATE TEMP TABLE kp AS SELECT id, pemandu.kp_buka(no_kp_sulit) AS no_kp FROM pemandu.pemandu;
+  SET pmhs.kunci_kp TO '<new key>';
+  UPDATE pemandu.pemandu p SET no_kp = kp.no_kp FROM kp WHERE kp.id = p.id;   -- trigger re-encrypts and re-indexes
+  ```
+  then deploy the new `Kripto:KunciKp`.
+- Driver accounts in Keycloak still use the IC as user name (needed for the driver app login); restrict Keycloak admin
+  access accordingly.

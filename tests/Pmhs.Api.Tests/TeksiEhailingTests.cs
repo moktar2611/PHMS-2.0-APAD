@@ -281,7 +281,7 @@ public sealed class TeksiEhailingTests(ApiFactory factory) : IClassFixture<ApiFa
             Assert.Equal("E_HAILING", await conn.ExecuteScalarAsync<string>("SELECT mod_kod FROM teras.kenderaan WHERE no_pendaftaran = @p1", new { p1 }));
             Assert.Equal(1, await conn.ExecuteScalarAsync<int>("SELECT count(*)::int FROM pemandu.penugasan WHERE no_pendaftaran = @p1 AND tamat IS NULL", new { p1 }));
             Assert.Equal("SAH", await conn.ExecuteScalarAsync<string>(
-                "SELECT l.status FROM pemandu.lesen l JOIN pemandu.pemandu p ON p.id = l.pemandu_id WHERE p.no_kp = @kp1 AND l.jenis = 'PSV'", new { kp1 }));
+                "SELECT l.status FROM pemandu.lesen l JOIN pemandu.pemandu p ON p.id = l.pemandu_id WHERE p.no_kp_indeks = pemandu.kp_indeks(@kp1) AND l.jenis = 'PSV'", new { kp1 }));
         }
 
         // The same driver and car also drive for a second platform: one vehicle, two registrations.

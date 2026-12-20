@@ -179,7 +179,7 @@ public static partial class PenggunaEndpoints
         {
             await using var c = await db.OpenConnectionAsync(ct);
             var ada = await c.ExecuteScalarAsync<bool>(new CommandDefinition(
-                "SELECT EXISTS (SELECT 1 FROM pemandu.pemandu WHERE no_kp = @NamaPengguna)", new { p.NamaPengguna }, cancellationToken: ct));
+                "SELECT EXISTS (SELECT 1 FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@NamaPengguna))", new { p.NamaPengguna }, cancellationToken: ct));
             if (!ada) ralat["namaPengguna"] = [$"Tiada pemandu dengan No. KP {p.NamaPengguna} dalam Pangkalan Data Pemandu. Daftarkan pemandu dahulu."];
         }
         if (p.SyarikatId is not null && !ralat.ContainsKey("syarikatId"))

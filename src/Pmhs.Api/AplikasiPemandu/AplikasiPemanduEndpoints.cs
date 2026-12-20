@@ -75,8 +75,8 @@ public static class AplikasiPemanduEndpoints
         var noKp = user.Identity?.Name;
         if (noKp is null || noKp.Length != 12 || !noKp.All(char.IsAsciiDigit)) return null;
         return await conn.QuerySingleOrDefaultAsync<PemanduApl>(new CommandDefinition("""
-            SELECT d.id AS Id, d.no_kp AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status
-            FROM pemandu.pemandu d LEFT JOIN teras.syarikat s ON s.id = d.syarikat_id WHERE d.no_kp = @noKp
+            SELECT d.id AS Id, pemandu.kp_buka(d.no_kp_sulit) AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status
+            FROM pemandu.pemandu d LEFT JOIN teras.syarikat s ON s.id = d.syarikat_id WHERE d.no_kp_indeks = pemandu.kp_indeks(@noKp)
             """, new { noKp }, cancellationToken: ct));
     }
 
