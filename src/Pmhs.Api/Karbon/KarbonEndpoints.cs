@@ -351,8 +351,12 @@ public static partial class KarbonEndpoints
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = await conn.QueryAsync<KarbonKenderaan>(new CommandDefinition(SqlKenderaan, new
         {
-            Dari = b, Hingga = b.AddMonths(1), Skop = skop, Mod = RujukanEndpoints.Kosong(mod)?.ToUpperInvariant(),
-            Tenaga = RujukanEndpoints.Kosong(tenaga)?.ToUpperInvariant(), Carian = RujukanEndpoints.Kosong(RujukanEndpoints.NormalkanNoPendaftaran(carian)),
+            Dari = b,
+            Hingga = b.AddMonths(1),
+            Skop = skop,
+            Mod = RujukanEndpoints.Kosong(mod)?.ToUpperInvariant(),
+            Tenaga = RujukanEndpoints.Kosong(tenaga)?.ToUpperInvariant(),
+            Carian = RujukanEndpoints.Kosong(RujukanEndpoints.NormalkanNoPendaftaran(carian)),
         }, cancellationToken: ct));
         return (null, rows.ToList());
     }
@@ -428,8 +432,15 @@ public static partial class KarbonEndpoints
             RETURNING xmax = 0
             """, new
         {
-            k, Nama = masuk.Nama!.Trim(), masuk.Unit, masuk.KgCo2ePerUnit, Keterangan = RujukanEndpoints.Kosong(masuk.Keterangan),
-            Sumber = RujukanEndpoints.Kosong(masuk.Sumber), masuk.Aktif, Susunan = (short)masuk.Susunan, oleh = JejakAudit.Pelaku(user),
+            k,
+            Nama = masuk.Nama!.Trim(),
+            masuk.Unit,
+            masuk.KgCo2ePerUnit,
+            Keterangan = RujukanEndpoints.Kosong(masuk.Keterangan),
+            Sumber = RujukanEndpoints.Kosong(masuk.Sumber),
+            masuk.Aktif,
+            Susunan = (short)masuk.Susunan,
+            oleh = JejakAudit.Pelaku(user),
         }, tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAuditKarbon.JenisTenagaDisimpan, k, masuk, ct, conn, tx);
         await tx.CommitAsync(ct);
