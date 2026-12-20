@@ -24,6 +24,7 @@ konfigurasi:
   Llm__UrlAsas: ""
   OTEL_EXPORTER_OTLP_ENDPOINT: ""  # e.g. http://otel-collector.pemantauan:4317
   ProksiTerbalik__Aktif: "true"
+  ProksiTerbalik__RangkaianDipercayai__0: "10.0.0.0/8"   # GUESS: cluster pod network (ingress controller)
 
 # Name of an existing Secret (created by OpenBao / External Secrets / kubectl) holding:
 #   ConnectionStrings__Pmhs, Keycloak__AdminClientSecret, Keycloak__ClientSecret (portal),

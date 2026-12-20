@@ -109,7 +109,7 @@ public sealed class PencatatKerja(NpgsqlDataSource db, ILogger<PencatatKerja> lo
                    gagal_terakhir AS GagalTerakhir, ralat_terakhir AS RalatTerakhir, bil_berjaya AS BilBerjaya,
                    bil_gagal AS BilGagal, tempoh_ms AS TempohMs, dikemas_kini_pada AS DikemasKiniPada
             FROM tadbir.status_kerja
-            WHERE dikemas_kini_pada > now() - interval '7 days'
+            WHERE dikemas_kini_pada > now() - interval '26 hours'   -- replicas that stopped drop off after a day
             ORDER BY kod, contoh
             """, cancellationToken: ct))).ToList();
 }

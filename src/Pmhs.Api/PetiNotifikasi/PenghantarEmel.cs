@@ -72,11 +72,33 @@ public sealed record HasilEmel(int Notifikasi, int Diatur, int Dihantar, int Gag
 public sealed class PenghantarEmel(
     NpgsqlDataSource db, IPengurusanPengguna idp, IPosEmel pos, TetapanEmel tetapan, IConfiguration config, ILogger<PenghantarEmel> log)
 {
-    private sealed record Calon(long Id, string Tajuk, string Isi, string Tahap, string? PautanPegawai, string? PautanPengendali,
-        string[] Peranan, string? SyarikatId);
+    // Property-style: Dapper cannot pass text[] or smallint columns to a positional record's constructor.
+    private sealed class Calon
+    {
+        public long Id { get; init; }
+        public string Tajuk { get; init; } = "";
+        public string Isi { get; init; } = "";
+        public string Tahap { get; init; } = "";
+        public string? PautanPegawai { get; init; }
+        public string? PautanPengendali { get; init; }
+        public string[] Peranan { get; init; } = [];
+        public string? SyarikatId { get; init; }
+    }
 
-    private sealed record Keluar(long Id, long NotifikasiId, string Penerima, string? NamaPenerima, string Peranan, short Cubaan,
-        string Tajuk, string Isi, string Tahap, string? PautanPegawai, string? PautanPengendali);
+    private sealed class Keluar
+    {
+        public long Id { get; init; }
+        public long NotifikasiId { get; init; }
+        public string Penerima { get; init; } = "";
+        public string? NamaPenerima { get; init; }
+        public string Peranan { get; init; } = "";
+        public int Cubaan { get; init; }
+        public string Tajuk { get; init; } = "";
+        public string Isi { get; init; } = "";
+        public string Tahap { get; init; } = "";
+        public string? PautanPegawai { get; init; }
+        public string? PautanPengendali { get; init; }
+    }
 
     public async Task<HasilEmel> JalankanAsync(CancellationToken ct)
     {
@@ -157,7 +179,7 @@ public sealed class PenghantarEmel(
     {
         var keluar = await conn.QueryAsync<Keluar>(new CommandDefinition("""
             SELECT k.id AS Id, k.notifikasi_id AS NotifikasiId, k.penerima AS Penerima, k.nama_penerima AS NamaPenerima,
-                   k.peranan AS Peranan, k.cubaan AS Cubaan, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap,
+                   k.peranan AS Peranan, k.cubaan::int AS Cubaan, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap,
                    n.pautan_pegawai AS PautanPegawai, n.pautan_pengendali AS PautanPengendali
             FROM notifikasi.emel_keluar k
             JOIN notifikasi.notifikasi n ON n.id = k.notifikasi_id

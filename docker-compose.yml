@@ -90,6 +90,56 @@ services:
     depends_on:
       ollama: { condition: service_healthy }
 
+  # Notification e-mails in development (Mailpit, MIT): SMTP on :1025, web inbox on http://localhost:8025.
+  #   docker compose --profile emel up -d   and set Emel__Hos=localhost Emel__Port=1025 Emel__Tls=Tiada for the API.
+  mailpit:
+    image: ${PMHS_MAILPIT_IMAGE:-axllent/mailpit:latest}
+    profiles: ["emel"]
+    ports: ["1025:1025", "8025:8025"]
+
+  # Monitoring (audit item C3): docker compose --profile pemantauan up -d, then run the API and portal with
+  #   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+  # Grafana http://localhost:3000 (admin / admin-dev-only), dashboard "PMHS 2.0 - Ringkasan operasi".
+  # All open source: OpenTelemetry Collector and Prometheus (Apache-2.0), Grafana, Loki and Tempo (AGPL-3.0).
+  otel-collector:
+    image: ${PMHS_OTEL_IMAGE:-otel/opentelemetry-collector-contrib:latest}
+    profiles: ["pemantauan"]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: [./deploy/pemantauan/otel-collector.yaml:/etc/otelcol/config.yaml:ro]
+    ports: ["4317:4317", "4318:4318"]
+    depends_on: [loki, tempo]
+
+  prometheus:
+    image: ${PMHS_PROMETHEUS_IMAGE:-prom/prometheus:latest}
+    profiles: ["pemantauan"]
+    volumes:
+      - ./deploy/pemantauan/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/pemantauan/amaran-pmhs.yml:/etc/prometheus/amaran-pmhs.yml:ro
+    ports: ["9090:9090"]
+
+  loki:
+    image: ${PMHS_LOKI_IMAGE:-grafana/loki:latest}
+    profiles: ["pemantauan"]
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+
+  tempo:
+    image: ${PMHS_TEMPO_IMAGE:-grafana/tempo:latest}
+    profiles: ["pemantauan"]
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: [./deploy/pemantauan/tempo.yaml:/etc/tempo.yaml:ro]
+
+  grafana:
+    image: ${PMHS_GRAFANA_IMAGE:-grafana/grafana-oss:latest}
+    profiles: ["pemantauan"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin-dev-only
+    volumes:
+      - ./deploy/pemantauan/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/pemantauan/grafana/papan:/var/lib/grafana/papan:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus, loki, tempo]
+
 volumes:
   pgdata:
   kcdata:

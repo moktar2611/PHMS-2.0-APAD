@@ -114,6 +114,11 @@ builder.Services.AddAuthorizationBuilder()
         c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
         || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)));
 
+// Behind the ingress / Kong: take the client address and scheme from X-Forwarded-* so the audit trail, export log and
+// per-IP limits see the real caller (security review open item 5). Off unless ProksiTerbalik:Aktif; only the listed
+// proxies or networks are trusted.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o => KonfigurasiSelamat.ProksiDipercayai(o, builder.Configuration));
+
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
 builder.Services.AddProblemDetails();
@@ -238,6 +243,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
     PenghijrahanPangkalanData.Jalankan(connectionString, app.Logger);
 }
 
+if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false)) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.Use((ctx, next) =>

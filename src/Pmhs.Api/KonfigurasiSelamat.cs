@@ -18,6 +18,24 @@ public static class KonfigurasiSelamat
         }
     }
 
+    /// <summary>
+    /// Trusted reverse proxies for X-Forwarded-For/Proto: ProksiTerbalik:AlamatDipercayai (IP addresses) and
+    /// ProksiTerbalik:RangkaianDipercayai (CIDR, e.g. the Kubernetes pod network "10.42.0.0/16").
+    /// </summary>
+    public static void ProksiDipercayai(Microsoft.AspNetCore.Builder.ForwardedHeadersOptions o, IConfiguration config)
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = config.GetValue("ProksiTerbalik:HadLompatan", 1);
+        foreach (var ip in config.GetSection("ProksiTerbalik:AlamatDipercayai").Get<string[]>() ?? [])
+        {
+            o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+        }
+        foreach (var cidr in config.GetSection("ProksiTerbalik:RangkaianDipercayai").Get<string[]>() ?? [])
+        {
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
+        }
+    }
+
     public static IEnumerable<string> Masalah(IConfiguration config)
     {
         foreach (var (kunci, nilai) in config.AsEnumerable())

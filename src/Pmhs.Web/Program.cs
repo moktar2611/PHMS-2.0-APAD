@@ -6,6 +6,7 @@ using Pmhs.Web;
 using Pmhs.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddTelemetriPmhs();
 
 // Outside Development, refuse the repository's dev-only values (see Pmhs.Api KonfigurasiSelamat for the same rule).
 if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetValue("Keselamatan:BenarkanNilaiDev", false))
@@ -26,6 +27,11 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     foreach (var ip in builder.Configuration.GetSection("ProksiTerbalik:AlamatDipercayai").Get<string[]>() ?? [])
     {
         o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+    }
+    // CIDR ranges, e.g. the Kubernetes pod network where the ingress controller runs.
+    foreach (var cidr in builder.Configuration.GetSection("ProksiTerbalik:RangkaianDipercayai").Get<string[]>() ?? [])
+    {
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
     }
 });
 

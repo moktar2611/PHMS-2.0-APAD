@@ -121,7 +121,12 @@ else
 @code {
     private StatusSistem? status;
 
-    private static bool Bermasalah(StatusKerja k) => k.GagalTerakhir is { } g && (k.BerjayaTerakhir is null || g > k.BerjayaTerakhir);
+    private static bool GagalTerakhir(StatusKerja k) => k.GagalTerakhir is { } g && (k.BerjayaTerakhir is null || g > k.BerjayaTerakhir);
+
+    // A job is a problem when its most recent round, on whichever replica ran it last, failed. Rows of replicas that have
+    // since been replaced keep their old state but do not count.
+    private bool Bermasalah(StatusKerja k) => GagalTerakhir(k)
+        && status?.Kerja?.Where(x => x.Kod == k.Kod).MaxBy(x => x.DikemasKiniPada) == k;
     private int KerjaGagal => status?.Kerja?.Count(Bermasalah) ?? 0;
 
     // OK when WAL archiving is on, archived within 15 minutes, and the last backup run succeeded within 8 days.

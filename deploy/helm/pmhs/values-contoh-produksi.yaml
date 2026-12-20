@@ -17,6 +17,7 @@ konfigurasi:
   Llm__UrlAsas: http://vllm.pmhs-ai:8000
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.pemantauan:4317
   ProksiTerbalik__Aktif: "true"
+  ProksiTerbalik__RangkaianDipercayai__0: "10.0.0.0/8"   # GUESS: cluster pod network (ingress controller)
 ingress:
   hos: pmhs.apad.gov.my
   tlsSecret: pmhs-apad-tls
