@@ -1,0 +1,39 @@
+@* Emission breakdown table (by mode, energy type or operator) with an inline bar for each row's share of the largest. *@
+@using System.Globalization
+
+@if (Baris.Count == 0)
+{
+    <p>Tiada data.</p>
+}
+else
+{
+    var maks = Math.Max(Baris.Max(b => b.KgCo2e), 1m);
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>@Kepala</th><th>Kenderaan</th><th>Km</th><th>Pelepasan</th><th></th><th>g/km</th><th>Penjimatan</th></tr></thead>
+            <tbody>
+                @foreach (var b in Baris)
+                {
+                    <tr>
+                        <td>
+                            @if (Pautan is not null) { <a href="@Pautan(b.Kod)">@(b.Nama ?? b.Kod)</a> } else { @(b.Nama ?? b.Kod) }
+                            @if (b.Nama is not null && Pautan is not null) { <span class="label-kecil">@b.Kod</span> }
+                        </td>
+                        <td>@Label.Nombor(b.Kenderaan)</td>
+                        <td>@b.Km.ToString("N0", CultureInfo.InvariantCulture)</td>
+                        <td>@Label.Tan(b.KgCo2e)</td>
+                        <td class="palang-sel"><span class="palang" style="width:@((b.KgCo2e / maks * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></span></td>
+                        <td>@Label.GPerKm(b.GPerKm)</td>
+                        <td class="@(b.KgPenjimatan > 0 ? "positif" : b.KgPenjimatan < 0 ? "negatif" : "")">@Label.Tan(b.KgPenjimatan)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PecahanKarbon> Baris { get; set; } = [];
+    [Parameter] public Func<string, string>? Pautan { get; set; }
+    [Parameter] public string Kepala { get; set; } = "";
+}

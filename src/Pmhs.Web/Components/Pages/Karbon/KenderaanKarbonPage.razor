@@ -1,0 +1,109 @@
+@page "/karbon/kenderaan"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+
+<PageTitle>Pelepasan kenderaan · PMHS 2.0</PageTitle>
+
+<h1>Pelepasan karbon mengikut kenderaan</h1>
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Bulan <input type="month" name="bulan" value="@BulanTeks" /></label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <label>
+            Mod
+            <select name="mod">
+                <option value="">Semua</option>
+                @foreach (var m in mod)
+                {
+                    <option value="@m.Kod" selected="@(m.Kod == Mod)">@m.Nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tenaga
+            <select name="tenaga">
+                <option value="">Semua</option>
+                @foreach (var t in faktor.JenisTenaga)
+                {
+                    <option value="@t.Kod" selected="@(t.Kod == Tenaga)">@t.Nama</option>
+                }
+            </select>
+        </label>
+        <label>No. pendaftaran <input type="search" name="carian" value="@Carian" class="pendek" /></label>
+        <button type="submit">Tapis</button>
+        <a href="/karbon/data/kenderaan.csv@(PmhsApiClient.Pertanyaan(("bulan", BulanTeks), ("syarikat", Syarikat), ("mod", Mod), ("tenaga", Tenaga)))">Muat turun CSV</a>
+    </form>
+
+    @if (senarai.Count == 0)
+    {
+        <p>Tiada data pelepasan bagi penapis ini. Pelepasan dikira daripada data GPS telematik kenderaan berdaftar.</p>
+    }
+    else
+    {
+        <div class="kad-kpi">
+            <div class="kad"><span>Kenderaan</span><span class="nilai">@Label.Nombor(senarai.Count)</span></div>
+            <div class="kad"><span>Pelepasan</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgCo2e))</span></div>
+            <div class="kad tiada"><span>Km</span><span class="nilai">@senarai.Sum(k => k.Km).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+            <div class="kad bergerak"><span>Penjimatan</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgPenjimatan))</span></div>
+        </div>
+        <div class="jadual-skrol">
+            <table data-testid="karbon-kenderaan">
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Tenaga</th><th>Tahun</th><th>Hari</th><th>Km</th>
+                    <th>Pelepasan (kg)</th><th>Garis dasar (kg)</th><th>Penjimatan (kg)</th><th>g/km</th></tr></thead>
+                <tbody>
+                    @foreach (var k in senarai)
+                    {
+                        <tr>
+                            <td><a href="/telematik/main-semula?no=@k.NoPendaftaran">@k.NoPendaftaran</a></td>
+                            <td>@(k.NamaSyarikat ?? k.SyarikatId)</td>
+                            <td>@NamaMod(k.ModKod)</td>
+                            <td>
+                                @NamaTenaga(k.JenisTenaga)
+                                @if (k.JenisTenagaDaftar is null) { <span class="label-kecil" title="Jenis tenaga belum didaftarkan; garis dasar mod digunakan">garis dasar</span> }
+                                @if (!k.AdaFaktor) { <span class="status amaran" title="Tiada faktor bagi tenaga ini dalam mod ini">tiada faktor</span> }
+                            </td>
+                            <td>@(k.TahunDibuat?.ToString(CultureInfo.InvariantCulture) ?? "-")</td>
+                            <td>@k.Hari</td>
+                            <td>@Label.Km(k.Km)</td>
+                            <td>@Label.Kg(k.KgCo2e)</td>
+                            <td>@Label.Kg(k.KgCo2eDasar)</td>
+                            <td class="@(k.KgPenjimatan > 0 ? "positif" : "")">@Label.Kg(k.KgPenjimatan)</td>
+                            <td>@Label.GPerKm(k.GPerKm)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="bantuan">Penjimatan = pelepasan garis dasar (jarak yang sama dengan tenaga garis dasar mod) tolak pelepasan sebenar. Kenderaan elektrik, hibrid dan gas
+        menjana penjimatan yang menjadi asas kredit karbon pengendali.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Bulan { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Mod { get; set; }
+    [SupplyParameterFromQuery] public string? Tenaga { get; set; }
+    [SupplyParameterFromQuery] public string? Carian { get; set; }
+
+    private IReadOnlyList<KarbonKenderaan> senarai = [];
+    private FaktorKarbon faktor = new([], []);
+    private List<(string Kod, string Nama)> mod = [];
+
+    private string BulanTeks => Bulan ?? Label.HariIni().ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    private string NamaMod(string kod) => mod.FirstOrDefault(m => m.Kod == kod).Nama ?? kod;
+
+    private string NamaTenaga(string? kod) => kod is null ? "-" : faktor.JenisTenaga.FirstOrDefault(t => t.Kod == kod)?.Nama ?? kod;
+
+    protected override async Task OnInitializedAsync()
+    {
+        faktor = await Api.FaktorKarbonAsync();
+        mod = faktor.Faktor.Select(f => (f.ModKod, f.NamaMod ?? f.ModKod)).Distinct().ToList();
+        senarai = await Api.KarbonKenderaanAsync(BulanTeks, Syarikat, Mod, Tenaga, Carian);
+    }
+}

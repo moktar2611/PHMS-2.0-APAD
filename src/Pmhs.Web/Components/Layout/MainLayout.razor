@@ -153,6 +153,12 @@
                     <NavLink href="/dana/kontrak">Kontrak</NavLink>
                     <NavLink href="/dana/laporan">Laporan dana</NavLink>
                 </details>
+                <details open="@Buka("/karbon")">
+                    <summary><span><Ikon Nama="daun" />Pelepasan &amp; Kredit Karbon</span></summary>
+                    <NavLink href="/karbon" Match="NavLinkMatch.All">Papan pelepasan</NavLink>
+                    <NavLink href="/karbon/kenderaan">Pelepasan kenderaan</NavLink>
+                    <NavLink href="/karbon/kredit">Kredit karbon</NavLink>
+                </details>
                 <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
                     <details open="@Buka("/pemandu", "/aduan")">
                         <summary><span><Ikon Nama="pemandu" />Pangkalan Data Pemandu</span></summary>
@@ -188,6 +194,7 @@
                         <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
                         <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
                         <NavLink href="/pentadbiran/kategori-permit">Kategori permit</NavLink>
+                        <NavLink href="/pentadbiran/karbon">Faktor karbon</NavLink>
                         <NavLink href="/pentadbiran/parameter">Parameter sistem</NavLink>
                         <NavLink href="/pentadbiran/senarai-kod">Senarai kod</NavLink>
                         <NavLink href="/pentadbiran/audit">Jejak audit</NavLink>

@@ -94,6 +94,7 @@ def buka(b, laluan):
 HALAMAN_STATIK = [
     "/", "/amaran", "/aduan", "/aplikasi-pemandu", "/barangan/pematuhan", "/barangan/penghantaran", "/bas/gtfs", "/bas/hentian",
     "/bas/laluan", "/bas/pematuhan", "/bas/perjalanan", "/dana/kontrak", "/dana/laporan", "/dana/tuntutan", "/ehailing",
+    "/karbon", "/karbon/kenderaan", "/karbon/kredit", "/pentadbiran/karbon",
     "/ehailing/perjalanan", "/ehailing/platform", "/pelancongan", "/pelancongan/notifikasi", "/pelancongan/tobtab", "/pemandu",
     "/pengendali/aduan", "/pengendali/bil", "/pengendali/carian", "/pengendali/pemandu", "/pentadbiran/audit", "/pentadbiran/bil",
     "/pentadbiran/integrasi", "/pentadbiran/kategori-permit", "/pentadbiran/kenderaan", "/pentadbiran/log-masuk",
@@ -239,7 +240,8 @@ def main():
         s, _ = minta("GET", f"{API}/api/peta-langsung/kenderaan/{asing[0]}", op)
         semak(s == 404, f"operator cannot open another company's vehicle {asing[0]} on the live map ({s})")
     for url in ["/api/bas/perjalanan", "/api/dana/tuntutan", "/api/aplikasi-pemandu/urus/sos", "/api/aplikasi-pemandu/urus/kesediaan",
-                "/api/barangan/penghantaran", "/api/teksi/perjalanan", "/api/amaran?syarikat=SYK002"]:
+                "/api/barangan/penghantaran", "/api/teksi/perjalanan", "/api/amaran?syarikat=SYK002",
+                "/api/karbon/kenderaan?syarikat=SYK002", "/api/karbon/penyata?syarikat=SYK002"]:
         s, d = minta("GET", API + url, op)
         d = next((v for v in d.values() if isinstance(v, list)), []) if isinstance(d, dict) else d
         semak(s == 200 and not lain(d), f"operator list {url} has no other company's rows (status {s})")
