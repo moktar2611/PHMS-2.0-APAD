@@ -172,7 +172,7 @@
                             <a href="/pentadbiran/pembantu-ai?dokumen=@d.Id#dokumen">Kemas kini</a>
                             <form method="post" @formname="@($"padam-{d.Id}")" @onsubmit="() => PadamDokumenAsync(d.Id)" data-enhance="false" class="sebaris">
                                 <AntiforgeryToken />
-                                <button type="submit" class="kecil bahaya" onclick="return confirm('Padam dokumen ini?')">Padam</button>
+                                <button type="submit" class="kecil bahaya" data-sahkan="Padam dokumen ini?">Padam</button>
                             </form>
                         </td>
                     </tr>

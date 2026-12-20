@@ -148,3 +148,19 @@
 document.addEventListener('click', e => {
     if (e.target instanceof Element && e.target.closest('[data-cetak]')) window.print();
 });
+
+// Replacements for inline handlers, which the Content-Security-Policy (script-src 'self') blocks:
+//   data-sahkan="question"  on a submit button: asks before sending the form
+//   data-hantar-auto        on a select: sends its form when the choice changes
+//   data-tiada-hantar       on a form: never sent (filters handled by the page script)
+document.addEventListener('click', e => {
+    const b = e.target instanceof Element ? e.target.closest('[data-sahkan]') : null;
+    if (b && !window.confirm(b.getAttribute('data-sahkan'))) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('change', e => {
+    const s = e.target instanceof Element ? e.target.closest('[data-hantar-auto]') : null;
+    if (s && s.form) s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit();
+});
+document.addEventListener('submit', e => {
+    if (e.target instanceof HTMLFormElement && e.target.hasAttribute('data-tiada-hantar')) e.preventDefault();
+}, true);

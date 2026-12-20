@@ -54,6 +54,8 @@ public static class KonfigurasiSelamat
             if (!config.GetValue("Mqtt:Tls", false)) yield return "Mqtt:Tls mesti true.";
             if (string.IsNullOrEmpty(config["Mqtt:NamaPengguna"])) yield return "Mqtt:NamaPengguna/KataLaluan mesti ditetapkan (broker tanpa nama dilarang).";
         }
+        if ((config["Kripto:KunciKp"]?.Length ?? 0) < 32)
+            yield return "Kripto:KunciKp mesti ditetapkan (sekurang-kurangnya 32 aksara rawak) untuk penyulitan no. KP pemandu.";
         if (string.IsNullOrEmpty(config["Captcha:Kunci"]))
             yield return "Captcha:Kunci mesti ditetapkan (sama untuk semua pod API), atau cabaran anti-robot gagal antara pod.";
         if (!string.IsNullOrEmpty(config["Emel:Hos"]) && string.Equals(config["Emel:Tls"], "Tiada", StringComparison.OrdinalIgnoreCase))

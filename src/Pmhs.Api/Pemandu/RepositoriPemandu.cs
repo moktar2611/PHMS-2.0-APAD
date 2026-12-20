@@ -177,7 +177,7 @@ public sealed class RepositoriPemandu(NpgsqlDataSource db, PencatatIntegrasi int
         IReadOnlyList<string> agensiGagal, CancellationToken ct)
     {
         var b = await conn.QuerySingleOrDefaultAsync<BarisAsas>(new CommandDefinition("""
-            SELECT d.id AS Id, d.no_kp AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
+            SELECT d.id AS Id, pemandu.kp_buka(d.no_kp_sulit) AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
                    d.agensi_disemak_pada AS AgensiDisemakPada
             FROM pemandu.pemandu d LEFT JOIN teras.syarikat s ON s.id = d.syarikat_id
             WHERE d.id = @id

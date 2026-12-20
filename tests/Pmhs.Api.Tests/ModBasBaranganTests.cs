@@ -101,7 +101,9 @@ public sealed class ModBasBaranganTests(ApiFactory factory) : IClassFixture<ApiF
             new JadualMasuk("T1", Hhmm(d), [1, 2, 3, 4, 5, 6, 7], tarikh.AddDays(-1), null, bas));
         Assert.True(j.StatusCode == HttpStatusCode.Created, await j.Content.ReadAsStringAsync());
         var jana = await Operator(syarikat).PostAsync($"/api/bas/perjalanan/jana?tarikh={tarikh:yyyy-MM-dd}", null);
-        Assert.Equal(1, (await jana.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("dijana").GetInt32());
+        // Generation covers every company's timetable, so other tests' timetables for the same day can be counted too
+        // (seen just after midnight Malaysia time, when the Malaysian and UTC dates differ).
+        Assert.True((await jana.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("dijana").GetInt32() >= 1);
 
         // Waits at A, leaves one minute late, drives through B to C.
         var fix = new List<KedudukanMasuk>();

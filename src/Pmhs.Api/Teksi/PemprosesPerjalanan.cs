@@ -200,7 +200,7 @@ public static class PemprosesPerjalanan
 
         // Driver: the IC the meter / platform sent, else the driver assigned to the vehicle when the hire started.
         var pemandu = p.NoKpPemandu is { } kp
-            ? await conn.ExecuteScalarAsync<Guid?>(new CommandDefinition("SELECT id FROM pemandu.pemandu WHERE no_kp = @kp", new { kp }, tx, cancellationToken: ct))
+            ? await conn.ExecuteScalarAsync<Guid?>(new CommandDefinition("SELECT id FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks(@kp)", new { kp }, tx, cancellationToken: ct))
             : await conn.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
                 SELECT pemandu_id FROM pemandu.penugasan
                 WHERE no_pendaftaran = @No AND mula <= @Mula AND (tamat IS NULL OR tamat > @Mula) ORDER BY mula DESC LIMIT 1

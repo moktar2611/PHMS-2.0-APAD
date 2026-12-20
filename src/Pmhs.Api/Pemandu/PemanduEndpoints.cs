@@ -42,14 +42,14 @@ public static class PemanduEndpoints
         var kp = RepositoriPemandu.NormalkanKp(carian);
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = (await conn.QueryAsync<PemanduSenarai>(new CommandDefinition("""
-            SELECT d.id AS Id, d.no_kp AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
+            SELECT d.id AS Id, pemandu.kp_buka(d.no_kp_sulit) AS NoKp, d.nama AS Nama, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat, d.status AS Status,
                    psv.status AS StatusPsv, psv.tarikh_luput AS PsvLuput, t.no_pendaftaran AS KenderaanSemasa, d.agensi_disemak_pada AS AgensiDisemakPada
             FROM pemandu.pemandu d
             LEFT JOIN teras.syarikat s ON s.id = d.syarikat_id
             LEFT JOIN LATERAL (SELECT status, tarikh_luput FROM pemandu.lesen l WHERE l.pemandu_id = d.id AND l.jenis = 'PSV'
                                ORDER BY (l.status = 'SAH') DESC, l.tarikh_luput DESC NULLS LAST LIMIT 1) psv ON true
             LEFT JOIN pemandu.penugasan t ON t.pemandu_id = d.id AND t.tamat IS NULL
-            WHERE (@kp::text IS NULL OR d.no_kp = @kp)
+            WHERE (@kp::text IS NULL OR d.no_kp_indeks = pemandu.kp_indeks(@kp))
               AND (@kp::text IS NOT NULL OR @carian::text IS NULL OR lower(d.nama) LIKE '%' || lower(@carian) || '%')
               AND (@syarikat::text IS NULL OR d.syarikat_id = @syarikat)
               AND (@status::text IS NULL OR d.status = @status)
@@ -72,7 +72,7 @@ public static class PemanduEndpoints
     internal static async Task<ProfilPemandu?> BinaProfilAsync(NpgsqlConnection conn, RepositoriPemandu repo, Guid id, IReadOnlyList<string> gagal, CancellationToken ct)
     {
         var b = await conn.QuerySingleOrDefaultAsync<BarisProfil>(new CommandDefinition("""
-            SELECT d.id AS Id, d.no_kp AS NoKp, d.nama AS Nama, d.no_telefon AS NoTelefon, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat,
+            SELECT d.id AS Id, pemandu.kp_buka(d.no_kp_sulit) AS NoKp, d.nama AS Nama, d.no_telefon AS NoTelefon, d.syarikat_id AS SyarikatId, s.nama AS NamaSyarikat,
                    d.status AS Status, d.kod_qr AS KodQr, d.agensi_disemak_pada AS AgensiDisemakPada, d.dicipta_pada AS DiciptaPada, d.dicipta_oleh AS DiciptaOleh
             FROM pemandu.pemandu d LEFT JOIN teras.syarikat s ON s.id = d.syarikat_id WHERE d.id = @id
             """, new { id }, cancellationToken: ct));
@@ -203,7 +203,7 @@ public static class PemanduEndpoints
         string? kp;
         await using (var conn = await db.OpenConnectionAsync(ct))
         {
-            kp = await conn.ExecuteScalarAsync<string?>(new CommandDefinition("SELECT no_kp FROM pemandu.pemandu WHERE id = @id", new { id }, cancellationToken: ct));
+            kp = await conn.ExecuteScalarAsync<string?>(new CommandDefinition("SELECT pemandu.kp_buka(no_kp_sulit) FROM pemandu.pemandu WHERE id = @id", new { id }, cancellationToken: ct));
         }
         if (kp is null) return TypedResults.NotFound();
         var hasil = await repo.SegarkanAgensiAsync(id, kp, ct);

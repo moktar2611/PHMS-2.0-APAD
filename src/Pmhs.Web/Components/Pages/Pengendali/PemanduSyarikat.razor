@@ -68,7 +68,7 @@
                                 <a href="/pemandu/@p.Id/kad">Kad QR</a>
                                 <form method="post" @formname="@($"lepas-{p.Id}")" @onsubmit="() => LepasAsync(p.Id)" data-enhance="false">
                                     <AntiforgeryToken />
-                                    <button type="submit" class="kecil" onclick="return confirm('Lepaskan pemandu ini daripada syarikat?')">Lepaskan</button>
+                                    <button type="submit" class="kecil" data-sahkan="Lepaskan pemandu ini daripada syarikat?">Lepaskan</button>
                                 </form>
                             </td>
                         </tr>

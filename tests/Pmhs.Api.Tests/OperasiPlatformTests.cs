@@ -289,6 +289,110 @@ public sealed class OperasiPlatformTests(ApiFactory factory) : IClassFixture<Api
         }
     }
 
+    // ---------- IC numbers encrypted at rest ----------
+
+    [Fact]
+    public async Task No_kp_disulitkan_dalam_pangkalan_data_dan_masih_boleh_dicari()
+    {
+        var syarikat = await SyarikatAsync();
+        var kp = $"{Random.Shared.NextInt64(10_000_000_000, 99_999_999_999)}2";
+        var res = await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Sulit bin Rahsia", null, syarikat));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var id = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // Nothing readable in the table: the plain column is empty and the ciphertext does not contain the number.
+        await using (var conn = new NpgsqlConnection(factory.ConnectionString))
+        {
+            var r = await conn.QuerySingleAsync<(string? NoKp, byte[] Sulit, byte[] Indeks)>(
+                "SELECT no_kp, no_kp_sulit, no_kp_indeks FROM pemandu.pemandu WHERE id = @id", new { id });
+            Assert.Null(r.NoKp);
+            Assert.DoesNotContain(kp, System.Text.Encoding.Latin1.GetString(r.Sulit));
+            Assert.Equal(32, r.Indeks.Length);
+        }
+
+        // Officers still see and search by the number; the same IC cannot be registered twice.
+        Assert.Equal(kp, (await Pegawai().GetFromJsonAsync<JsonElement>($"/api/pemandu/{id}")).GetProperty("noKp").GetString());
+        var carian = await Pegawai().GetFromJsonAsync<JsonElement>($"/api/pemandu?kp={kp}");
+        Assert.Contains(id.ToString(), carian.GetRawText());
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Lain", null, null))).StatusCode);
+
+        // A connection without the key (a DBA's psql, a restored backup) cannot decrypt.
+        var tanpaKunci = factory.ConnectionString[..factory.ConnectionString.IndexOf(";Options=", StringComparison.Ordinal)];
+        await using var c2 = new NpgsqlConnection(tanpaKunci);
+        var e = await Assert.ThrowsAsync<PostgresException>(() =>
+            c2.ExecuteScalarAsync<string>("SELECT pemandu.kp_buka(no_kp_sulit) FROM pemandu.pemandu WHERE id = @id", new { id }));
+        Assert.Contains("Kripto:KunciKp", e.MessageText);
+    }
+
+    // ---------- Push notifications ----------
+
+    private sealed class PushPalsu : IPosPush
+    {
+        public List<MesejPush> Dihantar { get; } = [];
+        public HashSet<string> TokenTamat { get; } = [];
+
+        public Task<KeputusanPush> HantarAsync(MesejPush m, CancellationToken ct)
+        {
+            if (m.Token is not null && TokenTamat.Contains(m.Token)) return Task.FromResult(KeputusanPush.Tamat);
+            Dihantar.Add(m);
+            return Task.FromResult(KeputusanPush.Berjaya);
+        }
+    }
+
+    private async Task<(Guid Id, string Kp)> PemanduAsync(string syarikat)
+    {
+        var kp = $"{Random.Shared.NextInt64(10_000_000_000, 99_999_999_999)}4";
+        var res = await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Pemandu Push", null, syarikat));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        return ((await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(), kp);
+    }
+
+    [Fact]
+    public async Task Push_ke_telefon_pemandu_ikut_peraturan_peti_masuk_dan_pengumuman_ke_topik_awam()
+    {
+        var x = await SyarikatAsync();
+        var y = await SyarikatAsync();
+        var (a, kpA) = await PemanduAsync(x);
+        var (_, kpB) = await PemanduAsync(y);
+        var tokenA = "tokenA-" + Guid.NewGuid().ToString("N");
+        var tokenB = "tokenB-" + Guid.NewGuid().ToString("N");
+        Assert.Equal(HttpStatusCode.NoContent, (await factory.ClientAs(kpA, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenA, "android"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await factory.ClientAs(kpB, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenB, "ios"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await factory.ClientAs(kpA, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk("pendek", "android"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Pegawai().PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenA, "android"))).StatusCode);
+
+        var tajukA = Unik("Lesen PSV anda luput ");
+        var tajukY = Unik("Makluman syarikat ");
+        await SqlAsync<long>("""
+            INSERT INTO notifikasi.notifikasi (jenis, tahap, tajuk, isi, peranan, syarikat_id, pemandu_id)
+            VALUES ('PENGUMUMAN_DALAMAN', 'TINGGI', @tajukA, 'Isi peribadi', ARRAY['pemandu'], @x, @a),
+                   ('PENGUMUMAN_DALAMAN', 'SEDERHANA', @tajukY, 'Isi syarikat', ARRAY['pemandu'], @y, NULL)
+            """, new { tajukA, tajukY, x, a, y });
+        var tajukAwam = Unik("Laluan bas baharu ");
+        await SqlAsync<int>("INSERT INTO tadbir.pengumuman (tajuk, isi) VALUES (@tajukAwam, 'Mulai esok laluan baharu beroperasi.')", new { tajukAwam });
+
+        var pos = new PushPalsu();
+        var penghantar = new PenghantarPush(factory.Services.GetRequiredService<NpgsqlDataSource>(), pos, NullLogger<PenghantarPush>.Instance);
+        await penghantar.JalankanAsync(CancellationToken.None);
+
+        // Personal details stay off the lock screen by default (push.butiran = 0).
+        var keA = Assert.Single(pos.Dihantar, m => m.Token == tokenA);
+        Assert.DoesNotContain("Lesen", keA.Tajuk + keA.Isi);
+        Assert.Single(pos.Dihantar, m => m.Token == tokenB); // the company broadcast reaches only company Y's driver
+        Assert.Contains(pos.Dihantar, m => m.Topik == KunciPush.TopikAwam && m.Tajuk == tajukAwam);
+
+        // Sent once; an unregistered token is removed.
+        var sebelum = pos.Dihantar.Count;
+        await penghantar.JalankanAsync(CancellationToken.None);
+        Assert.Equal(sebelum, pos.Dihantar.Count);
+        pos.TokenTamat.Add(tokenA);
+        await SqlAsync<long>("""
+            INSERT INTO notifikasi.notifikasi (jenis, tahap, tajuk, isi, peranan, pemandu_id) VALUES ('PENGUMUMAN_DALAMAN', 'RENDAH', 'x', 'y', ARRAY['pemandu'], @a)
+            """, new { a });
+        await penghantar.JalankanAsync(CancellationToken.None);
+        Assert.Equal(0L, await SqlAsync<long>("SELECT count(*) FROM notifikasi.peranti WHERE token = @tokenA", new { tokenA }));
+    }
+
     // ---------- Process roles ----------
 
     [Theory]

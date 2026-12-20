@@ -150,6 +150,13 @@ def main():
         s = buka(awam, h)
         semak(s == 200, f"anonymous {h} -> {s}")
 
+    print("--- content security policy")
+    with urllib.request.urlopen(WEB + "/awam") as r:
+        csp = r.headers.get("Content-Security-Policy", "")
+        html = r.read().decode(errors="replace")
+    semak("script-src 'self'" in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0], f"portal sends a strict script CSP: {csp[:80]}")
+    semak("<script>" not in html and 'type="importmap"' not in html, "public page has no inline script")
+
     print("--- anti-robot check on public forms")
     s, c = minta("GET", f"{WEB}/awam/cabaran")
     semak(s == 200 and c.get("aktif") is True and c.get("algorithm") == "SHA-256", f"portal relays the challenge ({s})")

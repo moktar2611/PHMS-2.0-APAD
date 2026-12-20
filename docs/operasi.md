@@ -114,3 +114,50 @@ ingestion batches of 50 fixes and 21 ms for officer reads (4-core sandbox, every
 CodeQL (C#), Trivy image scan (HIGH/CRITICAL reported, build fails on fixable CRITICAL), CycloneDX SBOM per image (build
 artifact), Dependabot for NuGet, pub, GitHub Actions and Docker, code coverage report, Helm lint and a check that
 the production realm file matches its generator.
+
+## IC numbers encrypted at rest
+
+Since V0020 the driver IC number is stored only as `pemandu.pemandu.no_kp_sulit` (pgcrypto, AES-256) and
+`no_kp_indeks` (HMAC-SHA256, for exact search and uniqueness). The key is the deployment secret `Kripto:KunciKp`
+(at least 32 random characters, no spaces; same on every API pod and the migration Job). The API sends it as the
+connection startup option `pmhs.kunci_kp`, so it is never stored in the database, its backups or the server log;
+without it, SQL can see that a driver exists but not the IC. The API refuses to start outside Development without it.
+
+- **Keep the key safe**: losing it means losing every IC number (backups included). Store it in OpenBao with its own
+  backup, separate from the database backups.
+- **After the upgrade** run `VACUUM FULL pemandu.pemandu;` once, so old row versions with the plain number are removed,
+  and treat backups taken before V0020 as holding plain IC numbers.
+- **Rotating the key** (planned maintenance, API stopped): in one psql session
+  ```
+  SET pmhs.kunci_kp TO '<old key>';
+  CREATE TEMP TABLE kp AS SELECT id, pemandu.kp_buka(no_kp_sulit) AS no_kp FROM pemandu.pemandu;
+  SET pmhs.kunci_kp TO '<new key>';
+  UPDATE pemandu.pemandu p SET no_kp = kp.no_kp FROM kp WHERE kp.id = p.id;   -- trigger re-encrypts and re-indexes
+  ```
+  then deploy the new `Kripto:KunciKp`.
+- Driver accounts in Keycloak still use the IC as user name (needed for the driver app login); restrict Keycloak admin
+  access accordingly.
+
+## Push notifications
+
+The `PUSH_NOTIFIKASI` job (process role `kerja`) sends, every `push.selang_saat` seconds:
+
+- **Driver app**: each new notification a driver can see in the app inbox goes to the phones that driver signed in on
+  (`notifikasi.peranti`, registered by the app after login and removed at logout). Phones not seen for
+  `push.peranti_tamat_hari` days, and tokens Firebase reports as gone, are deleted.
+- **Public app**: each new public announcement (Pentadbiran > Pengumuman) goes to FCM topic `pmhs-awam`. Nothing is
+  stored about public phones.
+
+By default (`push.butiran = 0`) the lock screen shows only "PMHS APAD: Anda ada notifikasi baharu"; the text is read in the app after
+login. Set `push.butiran = 1` to show the title and message. `push.aktif = 0` stops all sending.
+
+To turn it on:
+
+1. Create a Firebase project for APAD, add the Android and iOS apps (iOS also needs an APNs key in Firebase).
+2. API config `Push:Fcm:ProjekId` and secret `Push:Fcm:AkaunPerkhidmatan` (service-account JSON, or a path to it),
+   with only the "Firebase Cloud Messaging API Admin" role. The API then calls `fcm.googleapis.com` and
+   `oauth2.googleapis.com`; allow them through the egress proxy.
+3. Build both apps with `--dart-define=FCM_API_KEY=... --dart-define=FCM_APP_ID=... --dart-define=FCM_SENDER_ID=...
+   --dart-define=FCM_PROJECT_ID=...` (from the Firebase app settings). Without them the apps run with push off.
+
+Sent and failed counts are in the metric `pmhs.notifikasi.push` and on the job status page.

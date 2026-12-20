@@ -125,7 +125,7 @@ else
                 <p class="bantuan">Menukar syarikat atau menggantung pemandu menamatkan penugasan kenderaan semasa. No. KP tidak boleh diubah.</p>
                 <form method="post" @formname="kod-qr" @onsubmit="KodQrAsync" data-enhance="false">
                     <AntiforgeryToken />
-                    <button type="submit" class="kecil" onclick="return confirm('Kad QR lama akan berhenti berfungsi. Teruskan?')">Keluarkan semula kod QR</button>
+                    <button type="submit" class="kecil" data-sahkan="Kad QR lama akan berhenti berfungsi. Teruskan?">Keluarkan semula kod QR</button>
                 </form>
             </section>
             <section class="panel">

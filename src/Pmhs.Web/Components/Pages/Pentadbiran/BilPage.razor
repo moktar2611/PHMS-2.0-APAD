@@ -57,7 +57,7 @@
                                 </form>
                                 <form method="post" @formname="@($"batal-{b.Id}")" @onsubmit="() => BatalAsync(b.Id)" data-enhance="false">
                                     <AntiforgeryToken />
-                                    <button type="submit" class="kecil" onclick="return confirm('Batalkan bil ini?')">Batal</button>
+                                    <button type="submit" class="kecil" data-sahkan="Batalkan bil ini?">Batal</button>
                                 </form>
                             }
                             else

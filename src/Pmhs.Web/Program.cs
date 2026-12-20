@@ -107,7 +107,9 @@ if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false))
     app.UseForwardedHeaders();
 }
 
-// Baseline browser hardening. No script-src yet: Blazor and MapLibre need a reviewed CSP (blob: workers, tile host) first.
+// Browser hardening, including a full Content-Security-Policy (DasarKandungan).
+var csp = DasarKandungan.Bina(app.Configuration);
+var cspNamaPengepala = app.Configuration.GetValue("Keselamatan:CspLaporSahaja", false) ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
 app.Use((ctx, next) =>
 {
     var h = ctx.Response.Headers;
@@ -115,7 +117,7 @@ app.Use((ctx, next) =>
     h.XFrameOptions = "DENY";
     h["Referrer-Policy"] = "strict-origin-when-cross-origin";
     h["Permissions-Policy"] = "camera=(), microphone=(), payment=(), usb=()";
-    h.ContentSecurityPolicy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+    h[cspNamaPengepala] = csp;
     return next(ctx);
 });
 

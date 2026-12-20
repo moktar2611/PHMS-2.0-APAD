@@ -142,6 +142,38 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
     _hantarGilir();
     _pemasa = Timer.periodic(const Duration(minutes: 1), (_) => _hantarGilir());
     _semakNotifikasi();
+    _mulaPush();
+  }
+
+  // Push (when the build has APAD's Firebase settings): register this phone for the driver's notifications, keep the
+  // token fresh, and refresh the bell when a message arrives while the app is open.
+  StreamSubscription<String>? _langganToken;
+  StreamSubscription<dynamic>? _langganMesej;
+  String? _tokenPush;
+
+  Future<void> _mulaPush() async {
+    if (!await PushPmhs.mula()) return;
+    Future<void> daftar(String? t) async {
+      if (t == null) return;
+      _tokenPush = t;
+      try {
+        await widget.api.pos('api/aplikasi-pemandu/peranti', {'token': t, 'platform': PushPmhs.platform});
+      } catch (_) {}
+    }
+
+    await daftar(await PushPmhs.token());
+    _langganToken = PushPmhs.semasaDiperbaharui.listen(daftar);
+    _langganMesej = PushPmhs.semasaTerbuka.listen((_) => _semakNotifikasi());
+  }
+
+  Future<void> _logKeluar() async {
+    final t = _tokenPush;
+    if (t != null) {
+      try {
+        await widget.api.pos('api/aplikasi-pemandu/peranti/buang', {'token': t, 'platform': PushPmhs.platform});
+      } catch (_) {}
+    }
+    await widget.sesi.logKeluar();
   }
 
   @override
@@ -156,6 +188,8 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
 
   @override
   void dispose() {
+    _langganToken?.cancel();
+    _langganMesej?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _pemasa?.cancel();
     _pemasaNotifikasi?.cancel();
@@ -244,7 +278,7 @@ class _LamanPemanduState extends State<LamanPemandu> with WidgetsBindingObserver
             ),
           ),
           const ButangPaparan(),
-          IconButton(tooltip: t('Log keluar'), onPressed: widget.sesi.logKeluar, icon: const Icon(Icons.logout)),
+          IconButton(tooltip: t('Log keluar'), onPressed: _logKeluar, icon: const Icon(Icons.logout)),
         ],
       ),
       body: SafeArea(

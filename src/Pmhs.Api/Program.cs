@@ -38,8 +38,8 @@ builder.AddTelemetriPmhs("pmhs-api", perananProses.ToString());
 builder.Services.Configure<HostOptions>(o => o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 builder.Services.AddSingleton<PencatatKerja>();
 
-var connectionString = builder.Configuration.GetConnectionString("Pmhs")
-    ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set.");
+var connectionString = PenyulitanKp.TambahKunci(builder.Configuration.GetConnectionString("Pmhs")
+    ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set."), builder.Configuration);
 
 // Deployment step (Helm pre-upgrade Job): apply database migrations and exit, so API pods start with
 // Database:MigrateOnStartup=false and several replicas never race to migrate.
@@ -186,6 +186,14 @@ builder.Services.AddSingleton<IPosEmel, PosEmelSmtp>();
 builder.Services.AddScoped<PenghantarEmel>();
 builder.Services.AddKerjaLatar<PerkhidmatanEmel>(perananProses, PerananProses.Kerja);
 
+// Push notifications to the mobile apps through Firebase Cloud Messaging (section Push:Fcm; off when not set).
+var push = new TetapanPush();
+builder.Configuration.GetSection("Push:Fcm").Bind(push);
+builder.Services.AddSingleton(push);
+builder.Services.AddHttpClient<IPosPush, PosPushFcm>().DenganKetahanan(cubaan: TimeSpan.FromSeconds(10), jumlah: TimeSpan.FromSeconds(25));
+builder.Services.AddScoped<PenghantarPush>();
+builder.Services.AddKerjaLatar<PerkhidmatanPush>(perananProses, PerananProses.Kerja);
+
 // Journey Planner for every mode: imported GTFS timetables (rail, Rapid bus, ferry), cached in memory, refreshed daily.
 builder.Services.AddSingleton<RangkaianGtfs>();
 builder.Services.AddHttpClient<PemuatGtfs>()
@@ -316,6 +324,7 @@ app.MapPengurusanAplikasi();
 app.MapPembantuAi();
 app.MapChatbotAwam();
 app.MapKarbon(pentadbiran);
+app.MapPeranti();
 app.MapEksport(pentadbiran);
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 

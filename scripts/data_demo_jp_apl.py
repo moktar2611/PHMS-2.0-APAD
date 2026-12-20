@@ -198,8 +198,9 @@ print("sos 2", call("POST", f"{APL}/sos", pemandu, {"uuidKlien": str(uuid.uuid4(
                                                     "longitud": 102.0405})[0])
 
 # Earlier points (DEMO ONLY: written straight into the database, as the daily job only scores yesterday).
-sql = "".join(f"""INSERT INTO apl.mata_ganjaran (pemandu_id, tarikh, sebab, mata, butiran)
-SELECT id, DATE '{(hari_ini - dt.timedelta(days=n)).isoformat()}', '{s}', {m}, {b} FROM pemandu.pemandu WHERE no_kp = '880512145523' ON CONFLICT DO NOTHING;
+# The IC lookup needs the encryption key of the dev database (appsettings.Development.json, Kripto:KunciKp).
+sql = "SET pmhs.kunci_kp TO 'kunci-no-kp-dev-only-0123456789abcdef';\n" + "".join(f"""INSERT INTO apl.mata_ganjaran (pemandu_id, tarikh, sebab, mata, butiran)
+SELECT id, DATE '{(hari_ini - dt.timedelta(days=n)).isoformat()}', '{s}', {m}, {b} FROM pemandu.pemandu WHERE no_kp_indeks = pemandu.kp_indeks('880512145523') ON CONFLICT DO NOTHING;
 """ for n, s, m, b in [(1, "HARI_TANPA_AMARAN", 10, "NULL"), (1, "PERJALANAN_TEPAT", 4, "'2 perjalanan tepat masa'"), (2, "HARI_TANPA_AMARAN", 10, "NULL"),
                        (2, "SEMAKAN_LENGKAP", 5, "NULL"), (3, "PERJALANAN_TEPAT", 2, "'1 perjalanan tepat masa'")])
 r = subprocess.run(["docker", "exec", "-i", "pmhs-postgres-1", "psql", "-U", "pmhs", "-d", "pmhs", "-q"], input=sql, text=True, capture_output=True)

@@ -40,7 +40,7 @@ else
                         <AntiforgeryToken /><button type="submit">Kira semula</button>
                     </form>
                     <form method="post" @formname="hantar" @onsubmit='() => TindakanAsync("hantar", null, "Tuntutan dihantar kepada APAD untuk pengesahan.")' data-enhance="false">
-                        <AntiforgeryToken /><button type="submit" onclick="return confirm('Hantar tuntutan ini kepada APAD? Pengiraan akan dibekukan.')">Hantar kepada APAD</button>
+                        <AntiforgeryToken /><button type="submit" data-sahkan="Hantar tuntutan ini kepada APAD? Pengiraan akan dibekukan.">Hantar kepada APAD</button>
                     </form>
                 }
             </AuthorizeView>
