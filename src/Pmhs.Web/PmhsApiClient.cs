@@ -296,7 +296,7 @@ public sealed partial class PmhsApiClient(HttpClient http)
         return new Hasil<T>(default, await RalatAsync(res, ct));
     }
 
-    private static async Task<IReadOnlyList<string>> RalatAsync(HttpResponseMessage res, CancellationToken ct)
+    internal static async Task<IReadOnlyList<string>> RalatAsync(HttpResponseMessage res, CancellationToken ct)
     {
         try
         {

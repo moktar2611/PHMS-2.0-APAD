@@ -69,6 +69,8 @@ jobs:
       - run: dotnet build -c Release
       - name: Start API and portal
         run: |
+          # Stand-in for the on-premise model server (Ollama/vLLM) on Ollama's port, for the Pembantu AI checks.
+          nohup python3 scripts/llm_palsu.py > llm.log 2>&1 &
           nohup dotnet run --no-build -c Release --project src/Pmhs.Api --launch-profile http > api.log 2>&1 &
           nohup dotnet run --no-build -c Release --project src/Pmhs.Web --launch-profile http > web.log 2>&1 &
           for url in http://localhost:5100/health/ready http://localhost:5200/not-found; do

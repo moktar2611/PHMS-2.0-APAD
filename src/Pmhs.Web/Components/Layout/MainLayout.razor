@@ -91,6 +91,9 @@
                 <NavLink href="/" Match="NavLinkMatch.All" class="utama"><Ikon Nama="papan" />Papan Pemuka</NavLink>
                 <NavLink href="/amaran" class="utama"><Ikon Nama="amaran" />Amaran</NavLink>
                 <NavLink href="/notifikasi" class="utama"><Ikon Nama="loceng" />Notifikasi</NavLink>
+                <AuthorizeView Roles="@Label.StafPmhs" Context="ai">
+                    <NavLink href="/pembantu-ai" class="utama"><Ikon Nama="ai" />Pembantu AI</NavLink>
+                </AuthorizeView>
                 <details open="@Buka("/telematik")">
                     <summary><span><Ikon Nama="telematik" />Telematik Berpusat</span></summary>
                     <NavLink href="/telematik/peta-langsung" data-enhance-nav="false">Peta penjejakan langsung</NavLink>
@@ -179,6 +182,7 @@
                         <NavLink href="/pentadbiran/bil">Bil carian pemandu</NavLink>
                         <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
                         <NavLink href="/pentadbiran/notifikasi">Notifikasi</NavLink>
+                        <NavLink href="/pentadbiran/pembantu-ai">Pembantu AI (LLM)</NavLink>
                         <NavLink href="/pentadbiran/maklumat-awam">Maklumat awam APAD</NavLink>
                         <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
                         <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>

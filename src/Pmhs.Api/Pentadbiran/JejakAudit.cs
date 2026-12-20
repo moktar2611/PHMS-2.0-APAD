@@ -83,4 +83,10 @@ public static class TindakanAudit
     // In-app notifications.
     public const string JenisNotifikasiDikemasKini = "JENIS_NOTIFIKASI_DIKEMAS_KINI";
     public const string PengumumanDalamanDihantar = "PENGUMUMAN_DALAMAN_DIHANTAR";
+
+    // Pembantu AI (on-premise LLM).
+    public const string KegunaanAiDikemasKini = "KEGUNAAN_AI_DIKEMAS_KINI";
+    public const string DokumenAiDicipta = "DOKUMEN_AI_DICIPTA";
+    public const string DokumenAiDikemasKini = "DOKUMEN_AI_DIKEMAS_KINI";
+    public const string DokumenAiDipadam = "DOKUMEN_AI_DIPADAM";
 }

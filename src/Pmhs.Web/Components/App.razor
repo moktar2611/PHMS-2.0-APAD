@@ -16,6 +16,8 @@
     <Routes />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["js/notifikasi.js"]"></script>
+    @* Loaded on every page (and re-run after enhanced navigation) because page-level scripts do not run on enhanced navigation. *@
+    <script src="@Assets["js/pembantu-ai.js"]"></script>
 </body>
 
 </html>
