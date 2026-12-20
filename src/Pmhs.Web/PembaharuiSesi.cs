@@ -28,7 +28,9 @@ public static class PembaharuiSesi
         var config = ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
         var terbiar = TimeSpan.FromMinutes(config.GetValue("Sesi:MinitTerbiar", 30));
         // Live page refresh (js/langsung.js) is a background poll too.
-        var tinjau = ctx.Request.Headers.ContainsKey(PengepalaTinjau) || ctx.Request.Headers.ContainsKey("X-Langsung");
+        // The live map's EventSource cannot send headers, so its stream path counts as a background poll too.
+        var tinjau = ctx.Request.Headers.ContainsKey(PengepalaTinjau) || ctx.Request.Headers.ContainsKey("X-Langsung")
+            || ctx.Request.Path.StartsWithSegments(PetaLangsungProksi.LaluanStrim, StringComparison.OrdinalIgnoreCase);
 
         var aktif = props.Items.TryGetValue(KunciAktif, out var a) && DateTimeOffset.TryParse(a, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)
             ? t

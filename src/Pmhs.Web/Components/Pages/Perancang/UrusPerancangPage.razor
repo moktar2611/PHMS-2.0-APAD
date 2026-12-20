@@ -4,7 +4,6 @@
 @inject PmhsApiClient Api
 @inject LabelKod Kod
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Journey Planner: lokasi &amp; notis · PMHS 2.0</PageTitle>
 
@@ -18,8 +17,7 @@
 
 <section class="panel">
     <h2>@(Poi.Id is null ? "Lokasi baharu" : $"Kemas kini: {Poi.Nama}")</h2>
-    <div class="peta" role="region" aria-label="Peta: klik untuk meletakkan lokasi" data-geojson="@geo" data-klik="poi-lat,poi-lon"
-         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+    <div class="peta" role="region" aria-label="Peta: klik untuk meletakkan lokasi" data-geojson="@geo" data-klik="poi-lat,poi-lon"></div>
     <EditForm Model="Poi" FormName="poi" OnSubmit="SimpanPoiAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Poi.Id" value="@Poi.Id" />
         <label>Nama <InputText @bind-Value="Poi.Nama" required placeholder="cth. Hospital Kuala Lumpur" /></label>
@@ -112,6 +110,8 @@
 
 <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
 <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
 <script src="@Assets["js/peta-bas.js"]"></script>
 
 @code {

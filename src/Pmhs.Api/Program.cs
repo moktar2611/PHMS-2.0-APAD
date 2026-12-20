@@ -18,6 +18,7 @@ using Pmhs.Api.Pelancongan;
 using Pmhs.Api.Pemandu;
 using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Perancang;
+using Pmhs.Api.PetaLangsung;
 using Pmhs.Api.PetiNotifikasi;
 using Pmhs.Api.Teksi;
 using Pmhs.Api.Telematik;
@@ -146,6 +147,10 @@ builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 builder.Services.AddSingleton<PenyemakLuput>();
 builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
 
+// Peta Penjejakan Langsung: pushes new fixes and alerts to open live-map streams (SSE).
+builder.Services.AddSingleton<PenyiarLangsung>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PenyiarLangsung>());
+
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
 var hadJp = builder.Configuration.GetValue("Awam:HadJpSeminit", 120);
@@ -225,6 +230,7 @@ app.MapGet("/api/rujukan/kategori-permit", RujukanEndpoints.SenaraiKategoriPermi
 
 app.MapTelematik();
 app.MapPapanPemuka();
+app.MapPetaLangsung();
 app.MapPemandu();
 app.MapPengendali();
 app.MapAduan();

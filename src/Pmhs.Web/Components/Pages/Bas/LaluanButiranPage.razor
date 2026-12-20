@@ -3,7 +3,6 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Laluan @(laluan?.Laluan.Kod) · PMHS 2.0</PageTitle>
 
@@ -23,8 +22,7 @@ else
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
 
-    <div id="peta-laluan" class="peta" role="region" aria-label="Peta laluan dan hentian" data-geojson="@geo"
-         data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+    <div id="peta-laluan" class="peta" role="region" aria-label="Peta laluan dan hentian" data-geojson="@geo"></div>
 
     <div class="dua-lajur">
         <section class="panel">
@@ -152,6 +150,8 @@ else
 
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+    <script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+    <script src="@Assets["js/peta-asas.js"]"></script>
     <script src="@Assets["js/peta-bas.js"]"></script>
 }
 

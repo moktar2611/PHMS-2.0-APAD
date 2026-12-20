@@ -11,6 +11,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080
+# Self-hosted basemap: mount the folder holding malaysia.pmtiles (scripts/bina_peta_asas.py) here, read-only.
+ENV Peta__FolderPetaAsas=/data/peta
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Pmhs.Web.dll"]

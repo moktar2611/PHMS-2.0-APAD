@@ -11,17 +11,11 @@
     var labelMasa = document.getElementById("ms-masa");
     var labelLaju = document.getElementById("ms-laju");
     var carta = document.getElementById("ms-carta");
-    var jubin = el.dataset.jubin || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-    var atribusi = el.dataset.atribusi || "© OpenStreetMap";
     var fmt = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
     var map = new maplibregl.Map({
         container: el,
-        style: {
-            version: 8,
-            sources: { osm: { type: "raster", tiles: [jubin], tileSize: 256, attribution: atribusi, maxzoom: 19 } },
-            layers: [{ id: "osm", type: "raster", source: "osm" }]
-        },
+        style: PmhsPeta.gaya(el),
         center: [101.7, 3.1],
         zoom: 10
     });

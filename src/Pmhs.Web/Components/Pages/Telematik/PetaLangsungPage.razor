@@ -1,0 +1,173 @@
+@page "/telematik/peta-langsung"
+@attribute [Authorize]
+
+@* Peta Penjejakan Langsung. The page is a shell: js/peta-langsung.js loads everything (snapshot and live stream) through
+   the portal's /peta-langsung/* proxies, which add the signed-in user's token, so the company filter of the API applies. *@
+
+<PageTitle>Peta penjejakan langsung · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1>Peta penjejakan langsung</h1>
+    <span class="pl-sambungan" id="pl-sambungan" data-keadaan="menyambung" role="status" aria-live="polite">Menyambung…</span>
+    <button type="button" class="kedua pl-kiosk-butang" id="pl-kiosk-mula" title="Skrin penuh untuk bilik kawalan: bertukar antara negeri secara automatik">Mod skrin dinding</button>
+</div>
+
+@* Wall-screen (kiosk) bar: shown only in wall-screen mode, above the counters. *@
+<div class="pl-kiosk-bar" id="pl-kiosk-bar" hidden>
+    <strong class="pl-kiosk-jenama">PMHS 2.0 · Peta penjejakan langsung</strong>
+    <span class="pl-kiosk-paparan" id="pl-kiosk-paparan" aria-live="polite">Seluruh negara</span>
+    <span class="pl-kiosk-amaran" id="pl-kiosk-amaran"></span>
+    <span class="pl-kiosk-jam" id="pl-kiosk-jam"></span>
+    <button type="button" class="kedua" id="pl-kiosk-jeda" aria-pressed="false">Jeda putaran</button>
+    <button type="button" class="kedua" id="pl-kiosk-keluar">Keluar</button>
+</div>
+
+<form class="penapis pl-alat" id="pl-penapis" onsubmit="return false" aria-label="Penapis peta">
+    <label>Cari no. pendaftaran
+        <input id="pl-cari" type="search" list="pl-cari-senarai" autocomplete="off" placeholder="cth. WXY1234" spellcheck="false" />
+        <datalist id="pl-cari-senarai"></datalist>
+    </label>
+    <label>Mod kenderaan
+        <select id="pl-mod"><option value="">Semua mod</option></select>
+    </label>
+    <label id="pl-syarikat-label">Syarikat
+        <select id="pl-syarikat"><option value="">Semua syarikat</option></select>
+    </label>
+    <label>Negeri
+        <select id="pl-negeri"><option value="">Semua negeri</option></select>
+    </label>
+    <label>Status
+        <select id="pl-status">
+            <option value="">Semua status</option>
+            <option value="BERGERAK">Bergerak</option>
+            <option value="BERHENTI">Berhenti</option>
+            <option value="TIADA_ISYARAT">Tiada isyarat</option>
+            <option value="AMARAN">Ada amaran</option>
+        </select>
+    </label>
+    <fieldset class="pl-lapisan">
+        <legend>Lapisan</legend>
+        <label><input type="checkbox" id="pl-lapis-zon" checked /> Zon geofence</label>
+        <label><input type="checkbox" id="pl-lapis-amaran" checked /> Amaran</label>
+        <label><input type="checkbox" id="pl-lapis-jejak" /> Jejak semua</label>
+        <label><input type="checkbox" id="pl-lapis-haba" /> Peta haba insiden</label>
+        <label id="pl-haba-jenis-label" hidden>Jenis insiden
+            <select id="pl-haba-jenis"><option value="">Semua jenis</option></select>
+        </label>
+    </fieldset>
+</form>
+
+<section class="kad-kpi pl-kpi" aria-label="Ringkasan kenderaan dipaparkan">
+    <div class="kad"><span class="nilai" id="pl-bil-jumlah" data-testid="pl-jumlah">-</span><span>Dipaparkan</span></div>
+    <div class="kad bergerak"><span class="nilai" id="pl-bil-bergerak">-</span><span>Bergerak</span></div>
+    <div class="kad berhenti"><span class="nilai" id="pl-bil-berhenti">-</span><span>Berhenti</span></div>
+    <div class="kad tiada"><span class="nilai" id="pl-bil-tiada">-</span><span>Tiada isyarat</span></div>
+    <div class="kad amaran"><span class="nilai" id="pl-bil-amaran">-</span><span>Ada amaran</span></div>
+</section>
+
+<div class="pl-grid">
+    <div class="panel pl-peta-panel">
+        <div id="peta-langsung" class="peta pl-peta" role="region" aria-label="Peta kedudukan kenderaan secara langsung"
+             data-strim="peta-langsung/strim"
+             data-sumber="peta-langsung/data"
+             data-butiran="peta-langsung/kenderaan/"
+             data-jejak="telematik/data/jejak"
+             data-zon="telematik/data/zon"
+             data-haba="peta-langsung/haba"
+             data-eksport="peta-langsung/eksport"
+             data-nadi="peta-langsung/kiosk-nadi"
+             data-kiosk="@(Paparan == "dinding" ? "1" : "")"
+             data-pilih="@No"></div>
+        <div id="pl-main-semula-bar" class="pl-ms-bar" hidden>
+            <strong id="pl-ms-tajuk">Main semula</strong>
+            <button type="button" id="pl-ms-main">▶ Main</button>
+            <input type="range" id="pl-ms-gelangsar" min="0" max="1000" value="0" aria-label="Kedudukan masa main semula" />
+            <label>Kelajuan
+                <select id="pl-ms-kadar">
+                    <option value="1">1×</option>
+                    <option value="4">4×</option>
+                    <option value="16" selected>16×</option>
+                    <option value="60">60×</option>
+                    <option value="300">300×</option>
+                </select>
+            </label>
+            <span id="pl-ms-masa" class="nilai-main">-</span>
+            <span id="pl-ms-laju" class="nilai-main">-</span>
+            <button type="button" class="kedua" id="pl-ms-tamat">Kembali ke langsung</button>
+        </div>
+        <p class="petunjuk">
+            <span class="titik bergerak"></span> Bergerak (anak panah = arah)
+            <span class="titik berhenti"></span> Berhenti
+            <span class="titik tiada"></span> Tiada isyarat
+            <span class="titik amaran"></span> Ada amaran
+            <span class="kotak-zon larangan"></span> Zon larangan
+            <span class="kotak-zon permit"></span> Zon permit
+            <span class="pl-garis-jejak"></span> Jejak terkini
+            <span class="pl-haba-petunjuk" id="pl-haba-petunjuk" hidden><span class="pl-haba-skala"></span> Insiden: sedikit → banyak <span id="pl-haba-ringkasan"></span></span>
+        </p>
+    </div>
+
+    <aside class="panel pl-sisi" aria-label="Senarai dan butiran kenderaan">
+        <div class="pl-tab" role="tablist">
+            <button type="button" role="tab" id="pl-tab-senarai" aria-controls="pl-panel-senarai" aria-selected="true">Kenderaan</button>
+            <button type="button" role="tab" id="pl-tab-butiran" aria-controls="pl-panel-butiran" aria-selected="false">Butiran</button>
+            <button type="button" role="tab" id="pl-tab-amaran" aria-controls="pl-panel-amaran" aria-selected="false">Amaran <span class="pl-lencana" id="pl-lencana-amaran" hidden>0</span></button>
+        </div>
+
+        <div id="pl-panel-senarai" role="tabpanel" aria-labelledby="pl-tab-senarai">
+            <ul class="pl-senarai" id="pl-senarai" data-testid="pl-senarai"><li class="kosong">Memuatkan…</li></ul>
+        </div>
+
+        <div id="pl-panel-butiran" role="tabpanel" aria-labelledby="pl-tab-butiran" hidden>
+            <p class="kosong" id="pl-butiran-kosong">Pilih kenderaan pada peta atau senarai untuk melihat butirannya.</p>
+            <div id="pl-butiran" hidden>
+                <div class="pl-butiran-kepala">
+                    <strong id="pl-b-no" data-testid="pl-butiran-no"></strong>
+                    <span class="status" id="pl-b-status"></span>
+                </div>
+                <div class="pl-butang-baris">
+                    <button type="button" id="pl-ikut" aria-pressed="false">Ikut kenderaan</button>
+                    <button type="button" class="kedua" id="pl-zum">Zum</button>
+                    <button type="button" class="kedua" id="pl-tutup">Tutup</button>
+                </div>
+                <dl class="pl-dl" id="pl-b-dl"></dl>
+                <h3>Amaran 24 jam</h3>
+                <ul class="senarai-amaran pl-b-amaran" id="pl-b-amaran"></ul>
+                <h3>Main semula jejak sejarah</h3>
+                <div class="pl-ms-borang">
+                    <label>Dari (MYT) <input type="datetime-local" step="60" id="pl-ms-dari" /></label>
+                    <label>Hingga (MYT) <input type="datetime-local" step="60" id="pl-ms-hingga" /></label>
+                    <div class="pl-butang-baris">
+                        <button type="button" id="pl-ms-muat">Main semula</button>
+                        <a id="pl-ms-penuh" href="/telematik/main-semula">Paparan penuh</a>
+                    </div>
+                    <div class="pl-butang-baris">
+                        <span class="bantuan">Muat turun jejak:</span>
+                        <button type="button" class="kedua" id="pl-eksport-gpx" title="GPX untuk GPS, QGIS dan aplikasi peta">GPX</button>
+                        <button type="button" class="kedua" id="pl-eksport-kml" title="KML untuk Google Earth">KML</button>
+                    </div>
+                    <span class="bantuan" id="pl-ms-bantuan"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="pl-panel-amaran" role="tabpanel" aria-labelledby="pl-tab-amaran" hidden>
+            <ul class="senarai-amaran pl-amaran" id="pl-amaran"><li class="kosong">Tiada amaran belum diakui dalam 24 jam lepas.</li></ul>
+            <p><a href="/amaran">Akui amaran di halaman Amaran</a></p>
+        </div>
+    </aside>
+</div>
+
+<link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
+<script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
+<script src="@Assets["js/peta-langsung.js"]"></script>
+
+@code {
+    /// <summary>Optional vehicle to select when the map opens (links from the dashboard and alerts).</summary>
+    [SupplyParameterFromQuery] public string? No { get; set; }
+
+    /// <summary><c>?paparan=dinding</c> opens the page in wall-screen mode (for control room displays).</summary>
+    [SupplyParameterFromQuery] public string? Paparan { get; set; }
+}
