@@ -80,6 +80,15 @@ public static class TindakanAudit
     public const string NotisJpDikemasKini = "NOTIS_JP_DIKEMAS_KINI";
     public const string SosDitangani = "SOS_DITANGANI";
 
+    // Journey Planner: outside timetables (GTFS) and modes.
+    public const string SuapanGtfsDicipta = "SUAPAN_GTFS_DICIPTA";
+    public const string SuapanGtfsDikemasKini = "SUAPAN_GTFS_DIKEMAS_KINI";
+    public const string SuapanGtfsDipadam = "SUAPAN_GTFS_DIPADAM";
+    public const string SuapanGtfsDiimport = "SUAPAN_GTFS_DIIMPORT";
+    public const string PeraturanModDikemasKini = "PERATURAN_MOD_DIKEMAS_KINI";
+    public const string PaparanModDikemasKini = "PAPARAN_MOD_DIKEMAS_KINI";
+    public const string PautanTempahanDikemasKini = "PAUTAN_TEMPAHAN_DIKEMAS_KINI";
+
     // In-app notifications.
     public const string JenisNotifikasiDikemasKini = "JENIS_NOTIFIKASI_DIKEMAS_KINI";
     public const string PengumumanDalamanDihantar = "PENGUMUMAN_DALAMAN_DIHANTAR";

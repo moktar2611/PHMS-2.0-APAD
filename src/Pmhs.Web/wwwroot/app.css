@@ -283,7 +283,12 @@ button.sekunder[aria-pressed=true] { background: var(--biru); color: #fff; }
 .jp-kaki, .jp-garis { list-style: none; padding: 0; margin: .5rem 0 0; }
 .jp-kaki li, .jp-garis li { display: grid; grid-template-columns: 3.6rem 1fr; gap: .75rem; padding: .35rem 0 .35rem .1rem; position: relative; }
 .jp-kaki li > div, .jp-garis li > div { border-left: 4px solid var(--kelabu); padding-left: .75rem; }
-.jp-kaki li.bas > div { border-left-color: var(--biru); }
+.jp-kaki li.bas > div { border-left-color: var(--warna-kaki, var(--biru)); }
+.titik-mod { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: middle; margin-right: .1rem; }
+.jp-mod .pilihan, .jp-sambungan .pilihan { display: inline-flex; align-items: center; gap: .25rem; margin-right: .6rem; }
+.butang-kecil { display: inline-block; margin: .3rem .4rem 0 0; padding: .15rem .6rem; border: 1px solid var(--biru); border-radius: 999px;
+    color: var(--biru); font-size: .85rem; font-weight: 600; text-decoration: none; }
+.butang-kecil:hover, .butang-kecil:focus { background: var(--biru); color: #fff; }
 .jp-kaki li.jalan > div { border-left-style: dotted; }
 .jp-kaki li.tamat > div { border-left-color: var(--hijau); }
 .jp-jam { font-weight: 700; font-variant-numeric: tabular-nums; }
