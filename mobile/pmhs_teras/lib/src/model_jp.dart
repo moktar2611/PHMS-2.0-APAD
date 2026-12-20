@@ -21,14 +21,69 @@ class Lokasi {
   final String? kategori;
   final double latitud;
   final double longitud;
-  bool get hentian => jenis == 'HENTIAN';
+
+  /// A bus stop or a rail/ferry station (both have a departure board).
+  bool get hentian => jenis == 'HENTIAN' || jenis == 'STESEN';
+  bool get stesen => jenis == 'STESEN';
 }
 
+/// Parses "#RRGGBB" into a 32-bit ARGB value; null when missing or malformed.
+int? warnaHex(String? hex) {
+  if (hex == null || hex.length != 7 || !hex.startsWith('#')) return null;
+  final v = int.tryParse(hex.substring(1), radix: 16);
+  return v == null ? null : 0xFF000000 | v;
+}
+
+/// A public mode from /api/jp/v1/mod (bus, MRT, LRT, Monorel, ERL, KTM, ferry ...), with its display group and colour.
 class ModAwam {
-  ModAwam(this.kod, this.nama);
-  factory ModAwam.json(Map<String, dynamic> j) => ModAwam(j['kod'] as String, j['nama'] as String);
+  ModAwam(this.kod, this.nama, {this.namaEn, this.kumpulan = 'BAS', this.warna});
+  factory ModAwam.json(Map<String, dynamic> j) => ModAwam(
+    j['kod'] as String,
+    j['nama'] as String,
+    namaEn: j['namaEn'] as String?,
+    kumpulan: j['kumpulan'] as String? ?? 'BAS',
+    warna: j['warna'] as String?,
+  );
   final String kod;
   final String nama;
+  final String? namaEn;
+
+  /// BAS, REL, FERI, TEKSI, EHAILING or LAIN.
+  final String kumpulan;
+  final String? warna;
+  String namaUntuk(bool en) => en && (namaEn ?? '').isNotEmpty ? namaEn! : nama;
+}
+
+/// How to reach the first station and leave the last one, from /api/jp/v1/sambungan (JALAN, TEKSI, EHAILING).
+class PilihanSambungan {
+  PilihanSambungan.json(Map<String, dynamic> j)
+    : kod = j['kod'] as String,
+      nama = j['nama'] as String,
+      namaEn = j['namaEn'] as String? ?? j['nama'] as String,
+      warna = j['warna'] as String?;
+  final String kod;
+  final String nama;
+  final String namaEn;
+  final String? warna;
+}
+
+/// A booking link for a taxi or e-hailing leg; the template holds {dari_lat} {dari_lon} {ke_lat} {ke_lon} {dari_nama} {ke_nama}.
+class PautanTempahan {
+  PautanTempahan.json(Map<String, dynamic> j)
+    : nama = j['nama'] as String,
+      jenis = j['jenis'] as String,
+      templatUrl = j['templatUrl'] as String;
+  final String nama;
+  final String jenis;
+  final String templatUrl;
+
+  String url(double dariLat, double dariLon, String dariNama, double keLat, double keLon, String keNama) => templatUrl
+      .replaceAll('{dari_lat}', dariLat.toStringAsFixed(6))
+      .replaceAll('{dari_lon}', dariLon.toStringAsFixed(6))
+      .replaceAll('{ke_lat}', keLat.toStringAsFixed(6))
+      .replaceAll('{ke_lon}', keLon.toStringAsFixed(6))
+      .replaceAll('{dari_nama}', Uri.encodeComponent(dariNama))
+      .replaceAll('{ke_nama}', Uri.encodeComponent(keNama));
 }
 
 class HentianDekat {
@@ -82,7 +137,10 @@ class KetibaanBas {
       lewatMinit = _i(j['lewatMinit']),
       status = j['status'] as String,
       noPendaftaran = j['noPendaftaran'] as String?,
-      langsung = j['langsung'] as bool? ?? false;
+      langsung = j['langsung'] as bool? ?? false,
+      mod = j['mod'] as String?,
+      warna = j['warna'] as String?,
+      platform = j['platform'] as String?;
   final int perjalananId;
   final String kodLaluan;
   final String namaLaluan;
@@ -93,6 +151,11 @@ class KetibaanBas {
   final String status;
   final String? noPendaftaran;
   final bool langsung;
+
+  /// Mode name for timetable services (e.g. "LRT"); null for PMHS buses.
+  final String? mod;
+  final String? warna;
+  final String? platform;
 }
 
 class PapanKetibaan {
@@ -135,7 +198,15 @@ class Kaki {
       namaLaluan = j['namaLaluan'] as String?,
       noPendaftaran = j['noPendaftaran'] as String?,
       lewatSaat = _i(j['lewatSaat']),
-      hentian = _l(j['hentian']).map(HentianKaki.json).toList();
+      hentian = _l(j['hentian']).map(HentianKaki.json).toList(),
+      mod = j['mod'] as String?,
+      sumber = j['sumber'] as String?,
+      pengendali = j['pengendali'] as String?,
+      warna = j['warna'] as String?,
+      warnaTeks = j['warnaTeks'] as String?,
+      papanTanda = j['papanTanda'] as String?,
+      tambangSen = (j['tambangSen'] as num?)?.toInt(),
+      minitMenunggu = _i(j['minitMenunggu']);
   final String jenis;
   final String dariNama;
   final String keNama;
@@ -149,7 +220,26 @@ class Kaki {
   final String? noPendaftaran;
   final int lewatSaat;
   final List<HentianKaki> hentian;
+  final String? mod;
+
+  /// "GTFS" for imported timetables (scheduled times only), null for PMHS buses with live times.
+  final String? sumber;
+  final String? pengendali;
+  final String? warna;
+  final String? warnaTeks;
+  final String? papanTanda;
+
+  /// Estimated fare of a taxi / e-hailing leg.
+  final int? tambangSen;
+  final int minitMenunggu;
   bool get bas => jenis == 'BAS';
+
+  /// A ride on a scheduled service: PMHS bus or a timetable (rail, ferry, other buses).
+  bool get kenderaan => jenis == 'BAS' || jenis == 'TRANSIT';
+
+  /// A taxi or e-hailing leg.
+  bool get kereta => jenis == 'TEKSI' || jenis == 'EHAILING';
+  bool get jadualSahaja => sumber == 'GTFS';
   int get minit => tamat.difference(mula).inMinutes;
 }
 
@@ -160,21 +250,27 @@ class CadanganPerjalanan {
       minitJumlah = _i(j['minitJumlah']),
       pertukaran = _i(j['pertukaran']),
       jalanM = _i(j['jalanM']),
-      kaki = _l(j['kaki']).map(Kaki.json).toList();
+      kaki = _l(j['kaki']).map(Kaki.json).toList(),
+      tambangKeretaSen = (j['tambangKeretaSen'] as num?)?.toInt();
   final DateTime bertolak;
   final DateTime tiba;
   final int minitJumlah;
   final int pertukaran;
   final int jalanM;
   final List<Kaki> kaki;
+  final int? tambangKeretaSen;
 }
 
 class AnggaranTeksi {
   AnggaranTeksi.json(Map<String, dynamic> j)
-    : nama = j['nama'] as String,
+    : kategori = j['kategori'] as String? ?? '',
+      nama = j['nama'] as String,
       tambangSen = _i(j['tambangSen']),
       minit = _i(j['minit']),
       jarakKm = _d(j['jarakKm']);
+
+  /// Taxi category code, or EHAILING for the e-hailing estimate.
+  final String kategori;
   final String nama;
   final int tambangSen;
   final int minit;
@@ -185,10 +281,17 @@ class HasilPerancang {
   HasilPerancang.json(Map<String, dynamic> j)
     : cadangan = _l(j['cadangan']).map(CadanganPerjalanan.json).toList(),
       teksi = _l(j['teksi']).map(AnggaranTeksi.json).toList(),
-      notis = _l(j['notis']).map(NotisJp.json).toList();
+      notis = _l(j['notis']).map(NotisJp.json).toList(),
+      tempahan = _l(j['tempahan']).map(PautanTempahan.json).toList(),
+      atribusi = (j['atribusi'] as List? ?? const []).cast<String>();
   final List<CadanganPerjalanan> cadangan;
   final List<AnggaranTeksi> teksi;
   final List<NotisJp> notis;
+  final List<PautanTempahan> tempahan;
+
+  /// Data credits required by the imported timetable feeds.
+  final List<String> atribusi;
+  List<PautanTempahan> tempahanUntuk(String jenis) => tempahan.where((p) => p.jenis == jenis).toList();
 }
 
 class HentianGarisMasa {

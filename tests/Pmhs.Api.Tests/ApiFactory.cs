@@ -70,6 +70,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Telematik:RahsiaPenyedia:palsu", "rahsia-ujian");
         builder.UseSetting("Pelancongan:SemakTobtabAktif", "false");
         builder.UseSetting("AplikasiPemandu:Aktif", "false");
+        builder.UseSetting("Gtfs:Aktif", "false");
         builder.UseSetting("Notifikasi:Aktif", "false"); // tests run the expiry check by hand with a chosen date
         builder.UseSetting("Karbon:Aktif", "false"); // tests compute emissions by hand
         builder.UseSetting("Mqtt:Hos", "");

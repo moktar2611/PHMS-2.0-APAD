@@ -29,7 +29,7 @@
                 <ul class="jp-senarai">
                     @foreach (var h in berdekatan)
                     {
-                        <li><a href="@Pautan(h.Kod)">@h.Nama</a> <span class="kecil">@TeksJp.Jarak(h.JarakM)</span> @if (h.MesraOku) { <span title="@T("Kebolehcapaian OKU tersedia")">♿</span> }</li>
+                        <li>@(h.Jenis == "STESEN" ? "🚉" : "🚏") <a href="@Pautan(h.Kod)">@h.Nama</a> <span class="kecil">@TeksJp.Jarak(h.JarakM)</span> @if (h.MesraOku) { <span title="@T("Kebolehcapaian OKU tersedia")">♿</span> }</li>
                     }
                 </ul>
             }
@@ -54,7 +54,25 @@
                     }
                     @if (papan.Ketibaan.Count == 0)
                     {
-                        <p>@T("Tiada bas dijadualkan dalam tempoh terdekat.")</p>
+                        <p>@(Stesen ? T("Tiada perkhidmatan dijadualkan dalam tempoh terdekat.") : T("Tiada bas dijadualkan dalam tempoh terdekat."))</p>
+                    }
+                    else if (Stesen)
+                    {
+                        <table class="jp-papan" data-testid="papan-ketibaan">
+                            <thead><tr><th>@T("Laluan")</th><th>@T("Destinasi")</th><th>@T("Jadual")</th><th>@T("Platform")</th></tr></thead>
+                            <tbody>
+                                @foreach (var k in papan.Ketibaan)
+                                {
+                                    var w = k.Warna ?? "#1545B3";
+                                    <tr>
+                                        <td><span class="cip-bas" style="background:@w;color:@TeksJp.TeksAtas(w)" title="@k.NamaLaluan">@k.KodLaluan</span> <span class="kecil">@k.NamaLaluan</span></td>
+                                        <td>@k.Destinasi</td>
+                                        <td><strong>@TeksJp.Jam(k.Jadual)</strong> <span class="status">@T("Jadual sahaja")</span></td>
+                                        <td>@(k.Platform ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     }
                     else
                     {
@@ -103,6 +121,7 @@
     [SupplyParameterFromQuery] public double? Lon { get; set; }
 
     private string T(string bm) => TeksJp.T(Bahasa, bm);
+    private bool Stesen => papan?.Kod.Contains(':') == true;
     private string Pautan(string kod) => $"/perancang/hentian?{(TeksJp.Inggeris(Bahasa) ? "bahasa=en&" : "")}kod={Uri.EscapeDataString(kod)}";
 
     private IReadOnlyList<HentianBerdekatan> utama = [];

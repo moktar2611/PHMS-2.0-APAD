@@ -20,6 +20,7 @@ using Pmhs.Api.Pemandu;
 using Pmhs.Api.PembantuAi;
 using Pmhs.Api.Pentadbiran;
 using Pmhs.Api.Perancang;
+using Pmhs.Api.Perancang.Gtfs;
 using Pmhs.Api.PetaLangsung;
 using Pmhs.Api.PetiNotifikasi;
 using Pmhs.Api.Teksi;
@@ -153,6 +154,10 @@ builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 builder.Services.AddSingleton<PenyemakLuput>();
 builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
 
+// Journey Planner for every mode: imported GTFS timetables (rail, Rapid bus, ferry), cached in memory, refreshed daily.
+builder.Services.AddSingleton<RangkaianGtfs>();
+builder.Services.AddHttpClient<PemuatGtfs>(c => c.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddHostedService<PerkhidmatanGtfs>();
 // Peta Penjejakan Langsung: pushes new fixes and alerts to open live-map streams (SSE).
 builder.Services.AddSingleton<PenyiarLangsung>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PenyiarLangsung>());
@@ -265,6 +270,7 @@ app.MapPelancongan();
 app.MapTeksi();
 app.MapEhailing();
 app.MapJp();
+app.MapRangkaianJp();
 app.MapAplikasiPemandu();
 app.MapPengurusanAplikasi();
 app.MapPembantuAi();

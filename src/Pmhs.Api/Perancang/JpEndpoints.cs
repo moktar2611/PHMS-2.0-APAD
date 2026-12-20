@@ -5,6 +5,7 @@ using Npgsql;
 using Pmhs.Api.Auth;
 using Pmhs.Api.Bas;
 using Pmhs.Api.Pentadbiran;
+using Pmhs.Api.Perancang.Gtfs;
 using Pmhs.Api.Teksi;
 
 namespace Pmhs.Api.Perancang;
@@ -14,7 +15,7 @@ public sealed record LokasiCarian(string Jenis, string? Kod, int? Id, string Nam
 public sealed record HentianBerdekatan(string Kod, string Nama, string Jenis, double Latitud, double Longitud, int JarakM, bool MesraOku);
 
 public sealed record Ketibaan(long PerjalananId, string KodLaluan, string NamaLaluan, string Destinasi, DateTimeOffset Jadual, DateTimeOffset Jangkaan,
-    int LewatMinit, string Status, string? NoPendaftaran, bool Langsung);
+    int LewatMinit, string Status, string? NoPendaftaran, bool Langsung, string? Mod = null, string? Warna = null, string? Platform = null);
 
 public sealed record PapanKetibaan(string Kod, string Nama, double Latitud, double Longitud, bool MesraOku, DateTimeOffset Masa,
     IReadOnlyList<Ketibaan> Ketibaan, IReadOnlyList<NotisAwam> Notis);
@@ -25,7 +26,10 @@ public sealed record NotisAwam(int Id, string Jenis, string NamaJenis, string Ta
 public sealed record AnggaranTeksi(string Kategori, string Nama, int TambangSen, int Minit, double JarakKm);
 
 public sealed record HasilPerancang(IReadOnlyList<Cadangan> Cadangan, IReadOnlyList<AnggaranTeksi> Teksi, IReadOnlyList<NotisAwam> Notis,
-    DateTimeOffset DijanaPada);
+    DateTimeOffset DijanaPada, IReadOnlyList<PautanTempahan>? Tempahan = null, IReadOnlyList<string>? Atribusi = null);
+
+/// <summary>How the public may reach the first station and leave the last one: JALAN always, TEKSI / EHAILING when jp.akses_kereta is on.</summary>
+public sealed record PilihanSambungan(string Kod, string Nama, string NamaEn, string Warna);
 
 public sealed record HentianGarisMasa(int Urutan, string Kod, string Nama, double Latitud, double Longitud, DateTimeOffset Rancang,
     DateTimeOffset Jangkaan, DateTimeOffset? Sebenar);
@@ -34,7 +38,7 @@ public sealed record GarisMasaPerjalanan(long Id, string KodLaluan, string NamaL
     double? Latitud, double? Longitud, DateTimeOffset? MasaKedudukan, string? BentukGeoJson, IReadOnlyList<HentianGarisMasa> Hentian);
 
 public sealed record StatusSuapan(int PerjalananBerjalan, int PerjalananDijadualkan, int KenderaanLangsung, DateTimeOffset? KedudukanTerkini,
-    string Gtfs, string GtfsRtKedudukan, string GtfsRtPerjalanan);
+    string Gtfs, string GtfsRtKedudukan, string GtfsRtPerjalanan, int SuapanJadual = 0, int PerjalananJadual = 0);
 
 public sealed record Poi(int Id, string Nama, string Kategori, double Latitud, double Longitud, string? Alamat, bool Aktif,
     DateTimeOffset DikemasKiniPada, string DikemasKiniOleh);
@@ -47,8 +51,9 @@ public sealed record NotisMasuk(string Jenis, string Tajuk, string Isi, DateTime
 /// <summary>
 /// Journey Planner (SF-JP, proposal s.8.2): open, anonymous API v1 for the public portal, the public app and future
 /// third-party journey planners ("reka bentuk API terbuka"), plus APAD screens for points of interest and notices.
-/// Bus data comes from Mod Bas (stops, routes, BOP trips, live delays from telematics). GUESS for APAD: rail (Prasarana,
-/// KTMB) and live road traffic need outside feeds that PMHS does not have yet.
+/// Bus data comes from Mod Bas (stops, routes, BOP trips, live delays from telematics); rail (MRT, LRT, Monorel, ERL, KTM),
+/// Rapid bus and ferries come from GTFS timetables APAD imports in Rangkaian &amp; mod (scheduled times only). Live road
+/// traffic is still out of scope.
 /// </summary>
 public static class JpEndpoints
 {
@@ -60,6 +65,7 @@ public static class JpEndpoints
         var g = app.MapGroup("/api/jp/v1").WithTags("Journey Planner v1").WithGroupName(NamaDokumen).AllowAnonymous()
             .RequireRateLimiting(PolisiHadKadar);
         g.MapGet("/mod", Mod);
+        g.MapGet("/sambungan", Sambungan);
         g.MapGet("/cari", Cari);
         g.MapGet("/hentian/utama", HentianUtama);
         g.MapGet("/hentian/berdekatan", Berdekatan);
@@ -82,7 +88,22 @@ public static class JpEndpoints
     private static async Task<IResult> Mod(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
-        return TypedResults.Ok((await DataJp.ModAwamAsync(conn, ct)).Select(m => new { m.Kod, m.Nama }));
+        return TypedResults.Ok(await DataJp.ModPaparanAsync(conn, ct));
+    }
+
+    private static async Task<IResult> Sambungan(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await PilihanSambunganAsync(conn, ct));
+    }
+
+    internal static async Task<IReadOnlyList<PilihanSambungan>> PilihanSambunganAsync(NpgsqlConnection conn, CancellationToken ct)
+    {
+        var senarai = new List<PilihanSambungan> { new(JenisKaki.Jalan, "Jalan kaki", "Walk", "#5F6B7A") };
+        var p = await ParameterSistem.BacaTetapanAsync(conn, ct);
+        if (!p.Ya("jp.akses_kereta", true)) return senarai;
+        foreach (var m in await DataJp.PaparanKeretaAsync(conn, ct)) senarai.Add(new PilihanSambungan(m.Kod, m.Nama, m.NamaEn ?? m.Nama, m.Warna));
+        return senarai;
     }
 
     /// <summary>Quick location search ("autofill"): stops and points of interest whose name or code matches.</summary>
@@ -104,7 +125,13 @@ public static class JpEndpoints
                        CASE WHEN lower(p.nama) LIKE lower(@awal) THEN 0 ELSE 1 END
                 FROM jp.poi p LEFT JOIN tadbir.senarai_kod k ON k.kategori = 'kategori_poi' AND k.kod = p.kategori
                 WHERE p.aktif AND (p.nama ILIKE @corak OR p.alamat ILIKE @corak)
-            ) x ORDER BY kedudukan, length(Nama), Nama LIMIT 10
+                UNION ALL
+                -- Stations and stops of imported timetables (one row per station: platforms with a parent are left out).
+                SELECT 'STESEN', s.kod || ':' || g.stop_id, NULL, g.nama, s.nama, ST_Y(g.lokasi::geometry), ST_X(g.lokasi::geometry),
+                       CASE WHEN lower(g.nama) LIKE lower(@awal) THEN 0 ELSE 1 END
+                FROM jp.g_hentian g JOIN jp.suapan_gtfs s ON s.id = g.suapan_id
+                WHERE s.aktif AND g.jenis IN (0, 1) AND (g.jenis = 1 OR g.induk_stop_id IS NULL) AND (g.nama ILIKE @corak OR g.kod ILIKE @corak)
+            ) x ORDER BY kedudukan, length(Nama), Nama LIMIT 12
             """, new { corak, teks, awal = teks.Replace("%", "") + "%" }, cancellationToken: ct));
         return TypedResults.Ok(hasil);
     }
@@ -132,14 +159,22 @@ public static class JpEndpoints
                    round(ST_Distance(lokasi, ST_SetSRID(ST_MakePoint(@lo, @la), 4326)::geography))::int AS JarakM, mesra_oku AS MesraOku
             FROM bas.hentian
             WHERE aktif AND ST_DWithin(lokasi, ST_SetSRID(ST_MakePoint(@lo, @la), 4326)::geography, @radius)
+            UNION ALL
+            SELECT s.kod || ':' || g.stop_id, g.nama, 'STESEN', ST_Y(g.lokasi::geometry), ST_X(g.lokasi::geometry),
+                   round(ST_Distance(g.lokasi, ST_SetSRID(ST_MakePoint(@lo, @la), 4326)::geography))::int, g.mesra_oku
+            FROM jp.g_hentian g JOIN jp.suapan_gtfs s ON s.id = g.suapan_id
+            WHERE s.aktif AND g.jenis IN (0, 1) AND (g.jenis = 1 OR g.induk_stop_id IS NULL)
+              AND ST_DWithin(g.lokasi, ST_SetSRID(ST_MakePoint(@lo, @la), 4326)::geography, @radius)
             ORDER BY JarakM LIMIT 20
             """, new { la, lo, radius }, cancellationToken: ct)));
     }
 
     /// <summary>Live departure board for one stop: next buses with scheduled and expected times (s.8.2, tab 2 of the prototype).</summary>
-    private static async Task<IResult> PapanKetibaanAsync(string kod, NpgsqlDataSource db, TimeProvider masa, CancellationToken ct)
+    private static async Task<IResult> PapanKetibaanAsync(string kod, NpgsqlDataSource db, TimeProvider masa, RangkaianGtfs rangkaian,
+        CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        if (kod.Contains(':')) return await PapanStesenAsync(conn, kod.Trim(), masa, rangkaian, ct);
         return await PapanAsync(conn, kod, masa.GetUtcNow(), ct) is { } papan ? TypedResults.Ok(papan) : TypedResults.NotFound();
     }
 
@@ -175,18 +210,39 @@ public static class JpEndpoints
             senarai.OrderBy(k => k.Jangkaan).Take(30).ToList(), notis);
     }
 
+    /// <summary>Departure board of a station or stop from an imported timetable (scheduled times; no live data).</summary>
+    private static async Task<IResult> PapanStesenAsync(NpgsqlConnection conn, string kod, TimeProvider masa, RangkaianGtfs rangkaian,
+        CancellationToken ct)
+    {
+        var g = await rangkaian.AmbilAsync(ct);
+        if (g.Stesen(kod) is not { } st) return TypedResults.NotFound();
+        var t = await ParameterSistem.BacaTetapanAsync(conn, ct);
+        var kini = masa.GetUtcNow();
+        var mod = (await DataJp.ModPaparanAsync(conn, ct)).ToDictionary(m => m.Kod);
+        var senarai = g.Pelepasan(kod, kini.AddMinutes(-1), kini.AddMinutes(t.Integer("jp.minit_papan_ketibaan_rel", 60)), mod.Keys.ToHashSet())
+            .Take(40)
+            .Select(p => new Ketibaan(p.PerjalananId, p.KodLaluan, p.NamaLaluan, p.Destinasi, p.Masa, p.Masa, 0, "JADUAL", null, false, p.Mod,
+                p.Warna ?? mod.GetValueOrDefault(p.Mod)?.Warna, p.Platform))
+            .ToList();
+        var notis = (await NotisAktifAsync(conn, kini, null, null, ct)).Where(n => n.LaluanId is null && n.KodHentian is null).ToList();
+        return TypedResults.Ok(new PapanKetibaan(kod, st.Nama, st.Lat, st.Lon, st.Oku, kini, senarai, notis));
+    }
+
     /// <summary>
     /// Journey search. Origin and destination are coordinates (from the location search, the map or the phone's GPS);
     /// masa is the departure time, or the arrival deadline when jenisMasa=TIBA. mod narrows the public modes.
     /// </summary>
     private static async Task<IResult> Rancang(double? dariLat, double? dariLon, string? dariNama, double? keLat, double? keLon, string? keNama,
-        DateTimeOffset? masa, string? jenisMasa, string? mod, string? keutamaan, NpgsqlDataSource db, TimeProvider jam, CancellationToken ct)
+        DateTimeOffset? masa, string? jenisMasa, string? mod, string? keutamaan, string? sambungan, NpgsqlDataSource db, TimeProvider jam,
+        RangkaianGtfs rangkaian, CancellationToken ct)
     {
         var ralat = new Dictionary<string, string[]>();
         if (dariLat is not { } dLa || dariLon is not { } dLo || dLa is < -90 or > 90 || dLo is < -180 or > 180) ralat["dari"] = ["Pilih lokasi pelepasan."];
         if (keLat is not { } kLa || keLon is not { } kLo || kLa is < -90 or > 90 || kLo is < -180 or > 180) ralat["ke"] = ["Pilih destinasi."];
         var utama = string.IsNullOrWhiteSpace(keutamaan) ? Keutamaan.Pantas : keutamaan.Trim().ToUpperInvariant();
         if (!Keutamaan.Semua.Contains(utama)) ralat["keutamaan"] = ["Keutamaan mesti PANTAS, KURANG_PERTUKARAN atau KURANG_JALAN."];
+        var samb = string.IsNullOrWhiteSpace(sambungan) ? JenisKaki.Jalan : sambungan.Trim().ToUpperInvariant();
+        if (samb is not (JenisKaki.Jalan or JenisKaki.Teksi or JenisKaki.Ehailing)) ralat["sambungan"] = ["Sambungan mesti JALAN, TEKSI atau EHAILING."];
         var tiba = string.Equals(jenisMasa, "TIBA", StringComparison.OrdinalIgnoreCase);
         var kini = jam.GetUtcNow();
         var m = masa ?? kini;
@@ -204,14 +260,40 @@ public static class JpEndpoints
         var destinasi = new TitikJp(keLat!.Value, keLon!.Value, Nama(keNama, "Destinasi"));
         var dari = tiba ? m.AddHours(-t.JamTetingkap) : m;
         var hingga = tiba ? m : m.AddHours(t.JamTetingkap);
-        var trip = dipilih.Count == 0 ? [] : await DataJp.TripAsync(conn, dari, hingga, dipilih, ct);
-        var hentian = await DataJp.HentianAsync(conn, ct);
+        var trip = new List<TripJp>(dipilih.Count == 0 ? [] : await DataJp.TripAsync(conn, dari, hingga, dipilih, ct));
+        var hentian = new List<HentianJp>(await DataJp.HentianAsync(conn, ct));
+        var rangkaianGtfs = await rangkaian.AmbilAsync(ct);
+        trip.AddRange(rangkaianGtfs.Trip(dari, hingga.AddHours(2), dipilih));
+        hentian.AddRange(rangkaianGtfs.Hentian);
+        if (samb != JenisKaki.Jalan)
+        {
+            var kereta = await DataJp.AksesKeretaAsync(conn, samb, rangkaianGtfs.HentianAksesKereta, m, ct);
+            if (kereta is not null)
+            {
+                // PMHS bus stops count as stations too when their mode (e.g. Bas ekspres) is in Stesen untuk teksi / e-hailing.
+                var layak = new HashSet<int>(rangkaianGtfs.HentianAksesKereta);
+                var modAkses = (await KodRujukanEndpoints.SenaraiAsync(conn, "mod_akses_kereta_jp", aktifSahaja: true, ct)).Select(x => x.Kod).ToHashSet();
+                foreach (var tr in trip.Where(x => x.Sumber == "PMHS" && modAkses.Contains(x.Mod)))
+                {
+                    foreach (var w in tr.Hentian) layak.Add(w.HentianId);
+                }
+                t = t with { Kereta = kereta with { HentianLayak = layak } };
+            }
+        }
         var cadangan = PerancangPerjalanan.Cari(asal, destinasi, m, hentian, trip, t, utama, tiba ? m : null);
 
-        var teksi = await AnggaranTeksiAsync(conn, asal, destinasi, tiba ? m.AddMinutes(-30) : m, ct);
-        var laluan = cadangan.SelectMany(c => c.Kaki).Where(k => k.LaluanId is not null).Select(k => k.LaluanId!.Value).Distinct().ToArray();
+        var teksi = (await AnggaranTeksiAsync(conn, asal, destinasi, tiba ? m.AddMinutes(-30) : m, ct)).ToList();
+        if (await AnggaranEhailingAsync(conn, asal, destinasi, ct) is { } eh) teksi.Add(eh);
+        var laluan = cadangan.SelectMany(c => c.Kaki).Where(k => k.LaluanId is > 0).Select(k => k.LaluanId!.Value).Distinct().ToArray();
         var notis = await NotisAktifAsync(conn, kini, laluan, null, ct);
-        return TypedResults.Ok(new HasilPerancang(cadangan, teksi, notis, kini));
+        var tempahan = await DataJp.PautanTempahanAsync(conn, ct);
+        var adaJadual = cadangan.SelectMany(c => c.Kaki).Any(k => k.Jenis == JenisKaki.Transit);
+        var atribusi = adaJadual
+            ? (await conn.QueryAsync<string>(new CommandDefinition(
+                "SELECT DISTINCT coalesce(atribusi, nama) FROM jp.suapan_gtfs WHERE aktif AND diimport_pada IS NOT NULL ORDER BY 1",
+                cancellationToken: ct))).ToList()
+            : [];
+        return TypedResults.Ok(new HasilPerancang(cadangan, teksi, notis, kini, tempahan, atribusi));
     }
 
     private static string Nama(string? s, string lalai) =>
@@ -237,6 +319,19 @@ public static class JpEndpoints
             KalkulatorTambang.Kira(new Tarif(x.Permulaan, x.KmTermasuk, x.SenPerKm, x.SenMinit, x.Surcaj), (decimal)Math.Round(km, 2), 0, mula,
                 p.Integer("tek.surcaj_malam_mula_jam", 0), p.Integer("tek.surcaj_malam_tamat_jam", 6), p.Integer("tek.bundar_tambang_sen", 1)),
             minit, Math.Round(km, 1))).ToList();
+    }
+
+    /// <summary>Direct e-hailing estimate (jp.eh_* parameters). Off with jp.anggaran_ehailing.</summary>
+    private static async Task<AnggaranTeksi?> AnggaranEhailingAsync(NpgsqlConnection conn, TitikJp a, TitikJp b, CancellationToken ct)
+    {
+        var p = await ParameterSistem.BacaTetapanAsync(conn, ct);
+        if (!p.Ya("jp.anggaran_ehailing", true)) return null;
+        var m = (int)Math.Round(PenilaiPerjalanan.JarakM(a.Latitud, a.Longitud, b.Latitud, b.Longitud) * (double)p.Perpuluhan("jp.faktor_jalan_raya", 1.4m));
+        if (m < 200) return null;
+        var minit = (int)Math.Ceiling(m / 1000d / Math.Max(1, p.Integer("jp.laju_purata_teksi_kmj", 30)) * 60);
+        var sen = DataJp.TambangEhailing(m, minit, p.Integer("jp.eh_tambang_asas_sen", 200), p.Integer("jp.eh_sen_per_km", 80),
+            p.Integer("jp.eh_sen_per_minit", 25), p.Integer("jp.eh_tambang_minimum_sen", 600));
+        return new AnggaranTeksi(JenisKaki.Ehailing, "E-hailing (anggaran)", sen, minit + p.Integer("jp.minit_menunggu_ehailing", 5), Math.Round(m / 1000d, 1));
     }
 
     /// <summary>Journey timeline of one trip (dashboard journey timeline): stops with scheduled, expected and actual times, and the bus.</summary>
@@ -301,8 +396,10 @@ public static class JpEndpoints
             """, new { kini = kini.UtcDateTime, laluan, hentian, semua }, cancellationToken: ct))).ToList();
 
     /// <summary>Feed status for the "Status suapan GTFS-RT" indicator.</summary>
-    private static async Task<IResult> Status(NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> Status(NpgsqlDataSource db, RangkaianGtfs rangkaian, TimeProvider jam, CancellationToken ct)
     {
+        var g = await rangkaian.AmbilAsync(ct);
+        var jadual = g.TripPadaHari(DateOnly.FromDateTime(jam.GetUtcNow().ToOffset(RangkaianGtfs.ZonMalaysia).DateTime)).Length;
         await using var conn = await db.OpenConnectionAsync(ct);
         var t = await ParameterSistem.BacaTetapanAsync(conn, ct);
         var r = await conn.QuerySingleAsync<(int Berjalan, int Dijadualkan, int Langsung, DateTime? Terkini)>(new CommandDefinition("""
@@ -314,7 +411,9 @@ public static class JpEndpoints
                     WHERE p.status = 'BERJALAN' AND k.masa > now() - INTERVAL '1 day')
             """, new { minit = t.Integer("jp.minit_data_langsung", 15) }, cancellationToken: ct));
         return TypedResults.Ok(new StatusSuapan(r.Berjalan, r.Dijadualkan, r.Langsung, r.Terkini is { } x ? DataJp.Utc(x) : null,
-            "/api/bas/gtfs.zip", "/api/bas/gtfs-rt/kedudukan-kenderaan", "/api/bas/gtfs-rt/kemas-kini-perjalanan"));
+            "/api/bas/gtfs.zip", "/api/bas/gtfs-rt/kedudukan-kenderaan", "/api/bas/gtfs-rt/kemas-kini-perjalanan",
+            await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT count(*)::int FROM jp.suapan_gtfs WHERE aktif AND diimport_pada IS NOT NULL",
+                cancellationToken: ct)), jadual));
     }
 
     // ------------------------------------------------------------------ APAD: points of interest and notices

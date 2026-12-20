@@ -33,18 +33,28 @@ ThemeData temaPmhs({bool kontrasTinggi = false}) {
 
 /// Small coloured pill for a route code, e.g. "T101".
 class CipLaluan extends StatelessWidget {
-  const CipLaluan(this.kod, {super.key});
+  const CipLaluan(this.kod, {super.key, this.warna, this.warnaTeks});
   final String kod;
+
+  /// Route colour as ARGB (from the timetable feed or the mode); theme primary when null.
+  final int? warna;
+  final int? warnaTeks;
 
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final latar = warna == null ? s.primary : Color(warna!);
+    final teks = warnaTeks != null
+        ? Color(warnaTeks!)
+        : warna == null
+        ? s.onPrimary
+        : (latar.computeLuminance() > .5 ? Colors.black : Colors.white);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: s.primary, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(4)),
       child: Text(
         kod,
-        style: TextStyle(color: s.onPrimary, fontWeight: FontWeight.bold),
+        style: TextStyle(color: teks, fontWeight: FontWeight.bold),
       ),
     );
   }
