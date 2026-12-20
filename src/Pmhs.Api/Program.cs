@@ -51,6 +51,8 @@ if (args.Contains("--migrasi-sahaja"))
 }
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+// Row-level security (V0023): operators' requests use company-limited connections (KeselamatanBaris:Aktif).
+builder.Services.AddSingleton(sp => new SumberDataSyarikat(connectionString, builder.Configuration, sp.GetRequiredService<ILogger<SumberDataSyarikat>>()));
 SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
 SqlMapper.AddTypeHandler(new DateOnlyHandler());
 SqlMapper.AddTypeHandler(new TimeOnlyHandler());
@@ -266,6 +268,7 @@ app.Use((ctx, next) =>
     return next(ctx);
 });
 app.UseAuthentication();
+app.GunaKeselamatanBaris();
 app.UseAuthorization();
 app.UseRateLimiter();
 

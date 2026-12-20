@@ -494,7 +494,7 @@ public static class Label
         _ => kod,
     };
 
-    private static readonly TimeSpan Myt = TimeSpan.FromHours(8);
+    internal static readonly TimeSpan Myt = TimeSpan.FromHours(8);
 
     private static readonly string[] NamaBulan =
         ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];

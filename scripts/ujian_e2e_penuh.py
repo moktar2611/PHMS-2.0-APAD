@@ -157,6 +157,31 @@ def main():
     semak("script-src 'self'" in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0], f"portal sends a strict script CSP: {csp[:80]}")
     semak("<script>" not in html and 'type="importmap"' not in html, "public page has no inline script")
 
+    print("--- English portal (BM | EN switch)")
+    import http.cookiejar
+    balang = http.cookiejar.CookieJar()
+    pembuka = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(balang))
+    with pembuka.open(WEB + "/bahasa/en?kembali=/awam") as r:
+        html = r.read().decode(errors="replace")
+    semak('<html lang="en"' in html and "Public Portal" in html and "Make a complaint" in html, "EN switch shows the public portal in English")
+    for h in ["/awam/aduan", "/awam/hubungi", "/awam/kategori-lesen"]:
+        with pembuka.open(WEB + h) as r:
+            semak(r.status == 200 and '<html lang="en"' in r.read().decode(errors="replace"), f"EN {h}")
+    with pembuka.open(WEB + "/bahasa/ms?kembali=/awam") as r:
+        html = r.read().decode(errors="replace")
+    semak('<html lang="ms"' in html and "Buat aduan" in html, "BM switch returns to Malay")
+
+    class TanpaUbahHala(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+
+    try:
+        urllib.request.build_opener(TanpaUbahHala).open(WEB + "/bahasa/en?kembali=//contoh.invalid/")
+        ke = None
+    except urllib.error.HTTPError as e:
+        ke = e.headers.get("Location")
+    semak(ke == "/", f"language switch never redirects off-site (Location: {ke})")
+
     print("--- anti-robot check on public forms")
     s, c = minta("GET", f"{WEB}/awam/cabaran")
     semak(s == 200 and c.get("aktif") is True and c.get("algorithm") == "SHA-256", f"portal relays the challenge ({s})")
@@ -220,8 +245,8 @@ def main():
     for k in kerja:  # one row per job and process; judge each job by its most recent run
         if k["kod"] not in terkini or (k.get("mulaTerakhir") or "") > (terkini[k["kod"]].get("mulaTerakhir") or ""):
             terkini[k["kod"]] = k
-    gagal = [k for k, v in terkini.items() if (v.get("gagalTerakhir") or "") > (v.get("berjayaTerakhir") or "")]
-    semak(not gagal, f"no background job failing on its latest run: {gagal}")
+    kerja_gagal = [k for k, v in terkini.items() if (v.get("gagalTerakhir") or "") > (v.get("berjayaTerakhir") or "")]
+    semak(not kerja_gagal, f"no background job failing on its latest run: {kerja_gagal}")
 
     print("--- Pembantu AI (on-premise LLM)")
     b = pelayar["bppp1"]

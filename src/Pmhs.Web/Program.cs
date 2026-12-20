@@ -79,6 +79,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<LabelKod>();
+builder.Services.AddScoped<Bahasa>();
 builder.Services.AddScoped<MaklumatAwamCache>();
 builder.Services.AddTransient<AccessTokenHandler>();
 builder.Services.AddHttpClient(nameof(PembaharuiSesi), c => c.Timeout = TimeSpan.FromSeconds(10));
@@ -413,6 +414,21 @@ app.MapPost("/awam/sembang/maklum-balas", async (HttpContext ctx, PmhsAiClient a
     using var res = await ai.MaklumBalasAwamAsync(ctx.Request.Body, ct);
     return Results.StatusCode((int)res.StatusCode);
 }).AllowAnonymous().DisableAntiforgery();
+
+// Language switch (BM | EN) for the layout and public pages; returns to the same local page.
+app.MapGet("/bahasa/{kod}", (string kod, string? kembali, HttpContext ctx) =>
+{
+    if (!Bahasa.Sah(kod)) return Results.NotFound();
+    ctx.Response.Cookies.Append(Bahasa.NamaKuki, kod, new CookieOptions
+    {
+        HttpOnly = true,
+        SameSite = SameSiteMode.Lax,
+        Secure = ctx.Request.IsHttps,
+        IsEssential = true,
+        MaxAge = TimeSpan.FromDays(365),
+    });
+    return Results.LocalRedirect(SafeLocal(kembali));
+}).AllowAnonymous();
 
 app.MapPost("/log-keluar", () => TypedResults.SignOut(
     new AuthenticationProperties { RedirectUri = "/" },

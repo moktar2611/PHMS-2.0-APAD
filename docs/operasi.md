@@ -161,3 +161,44 @@ To turn it on:
    --dart-define=FCM_PROJECT_ID=...` (from the Firebase app settings). Without them the apps run with push off.
 
 Sent and failed counts are in the metric `pmhs.notifikasi.push` and on the job status page.
+
+## Row-level security (operator companies)
+
+Migration V0023 turns on PostgreSQL row-level security as a second line behind the API's own company filter.
+
+- Requests from an operator (role `pengendali`, not allowed to see all companies) get a separate connection pool per
+  company. Each connection starts with `pmhs.syarikat_id=<company>` and `role=pmhs_pengendali`
+  (`src/Pmhs.Api/Sistem/SumberDataSyarikat.cs`). Policy `pengasingan_syarikat` then shows and accepts only that
+  company's rows. Staff, background jobs and public endpoints use the normal pool, where no company is set and policies
+  let every row through.
+- Covered: alerts, impact recordings, bus routes and trips, deliveries, taxi trips and notices, driver assignments and
+  bills, fund contracts and claims, TOBTAB licences and notices, carbon daily/statements, driver-app SOS, checks and
+  messages, vehicles and eVP (read also allows cars an e-hailing company has registered). Not covered, on purpose:
+  drivers, complaints, driver searches, company ratings, user notifications, carbon transactions, e-hailing platforms,
+  registrations and logs, and `telematik.kedudukan` (hypertable, written only by ingestion).
+- `pmhs_pengendali` is a NOLOGIN role without BYPASSRLS. The migration creates it and grants it to the API's database
+  user. On managed PostgreSQL where the API user cannot create roles, a DBA runs once:
+  `CREATE ROLE pmhs_pengendali NOLOGIN NOBYPASSRLS; GRANT pmhs_pengendali TO <api user>;` and restarts the API (table
+  grants are refreshed after every migration by `teras.beri_capaian_pengendali()`). The API logs a warning at the first
+  operator request when the role is missing.
+- Config: `KeselamatanBaris:Aktif` (default true), `KeselamatanBaris:Peranan` (default `pmhs_pengendali`),
+  `KeselamatanBaris:SaizKolamSyarikat` (connections per company pool, default 10). Size PostgreSQL `max_connections`
+  for the API's main pool plus active companies times this number, or put PgBouncer (session mode) in front.
+
+## API gateway (Kong)
+
+`deploy/kong/kong.yml` is a declarative (DB-less) config for Kong OSS 3.9 (Apache-2.0):
+
+- Partner routes, HTTPS only, need a client certificate signed by the partner CA (mTLS) and still a Keycloak token:
+  agencies `/api/luaran`, telematics providers (POST position/event/recording, taxi trips), e-hailing platforms
+  `/api/ehailing/v1`. Public routes: `/api/awam`, `/api/jp/v1`, GTFS feeds, driver app. Everything else (staff API) is
+  not published through the gateway; staff reach it through the portal.
+- Rate limits per route group, a 2 MB body limit (20 MB for recordings), `X-Request-ID`, and the public-IP header
+  `X-Pmhs-Ip-Awam` is stripped from callers. Limits are GUESSes for APAD to confirm.
+- Dev: `scripts/kong/jana_sijil_dev.sh`, then `docker compose --profile gateway up -d kong` (ports 8000/8443); the API
+  must listen on an address the container reaches (`ASPNETCORE_URLS=http://0.0.0.0:5100`). `scripts/kong/ujian_gateway.sh`
+  checks the routes; CI runs it against a stub upstream.
+- Production: issue the gateway and partner certificates from the OpenBao PKI (one client certificate per partner),
+  install Kong with its official Helm chart using this file as the declarative config, set the API's
+  `ProksiTerbalik:Aktif=true` with the Kong pod network in `ProksiTerbalik:RangkaianDipercayai` so audit and limits see
+  the caller's IP.

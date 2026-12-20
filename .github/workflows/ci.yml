@@ -66,6 +66,19 @@ jobs:
           helm template pmhs deploy/helm/pmhs > /dev/null
           helm template pmhs deploy/helm/pmhs -f deploy/helm/pmhs/values-contoh-produksi.yaml > /dev/null
 
+  kong:
+    name: Kong gateway (config, routes, mTLS)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the gateway with a stand-in upstream on :5100
+        run: |
+          scripts/kong/jana_sijil_dev.sh
+          nohup python3 -m http.server 5100 --bind 0.0.0.0 > upstream.log 2>&1 &
+          docker run --rm -e KONG_DATABASE=off -v "$PWD/deploy/kong/kong.yml:/kong.yml:ro" kong:3.9.1 kong config parse /kong.yml
+          docker compose --profile gateway up -d kong
+      - run: scripts/kong/ujian_gateway.sh
+
   mobile:
     name: Mobile apps (Flutter analyze + test)
     runs-on: ubuntu-24.04

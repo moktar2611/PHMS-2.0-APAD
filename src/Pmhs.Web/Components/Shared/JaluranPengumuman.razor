@@ -6,8 +6,8 @@
 
 @if (senarai.Count > 0)
 {
-    <section class="jaluran-pengumuman tiada-cetak" aria-label="Pengumuman">
-        <a class="pg-label" href="/awam">Pengumuman</a>
+    <section class="jaluran-pengumuman tiada-cetak" aria-label="@B.T("Pengumuman")">
+        <a class="pg-label" href="/awam">@B.T("Pengumuman")</a>
         <div class="pg-teks">
             @foreach (var p in senarai.Take(3))
             {

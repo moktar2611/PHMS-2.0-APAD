@@ -1,52 +1,51 @@
 @page "/awam"
 @inject PmhsApiClient Api
 
-<PageTitle>Portal Awam · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Portal Awam · PMHS 2.0")</PageTitle>
 
 <div class="awam-utama">
     <section class="sepanduk">
-        <h1>Portal Awam PMHS 2.0</h1>
-        <p>Rancang perjalanan pengangkutan awam, semak pemandu kenderaan perdagangan dan salurkan aduan mutu perkhidmatan kepada APAD.</p>
-        <span class="slogan">Mudah · Selamat · Efisien</span>
+        <h1>@B.T("Portal Awam PMHS 2.0")</h1>
+        <p>@B.T("Rancang perjalanan pengangkutan awam, semak pemandu kenderaan perdagangan dan salurkan aduan mutu perkhidmatan kepada APAD.")</p>
+        <span class="slogan">@B.T("Mudah · Selamat · Efisien")</span>
     </section>
 
-    <h2 class="tajuk-tengah">PERKHIDMATAN AWAM</h2>
-    <nav aria-label="Menu awam">
+    <h2 class="tajuk-tengah">@B.T("PERKHIDMATAN AWAM")</h2>
+    <nav aria-label="@B.T("Menu awam")">
         <ul class="jubin-grid">
-            <li><a class="jubin" href="/perancang"><Ikon Nama="laluan" /><span>Perancang perjalanan<small>Bas, berjalan kaki dan teksi</small></span></a></li>
-            <li><a class="jubin" href="/perancang/hentian"><Ikon Nama="jam" /><span>Papan ketibaan<small>Masa bas tiba di hentian</small></span></a></li>
-            <li><a class="jubin" href="/awam/aduan"><Ikon Nama="aduan" /><span>Buat aduan<small>Pemandu atau perkhidmatan</small></span></a></li>
-            <li><a class="jubin" href="/awam/aduan/status"><Ikon Nama="cari" /><span>Semak status aduan<small>Guna nombor rujukan</small></span></a></li>
-            <li><a class="jubin" href="/awam/soalan-lazim"><Ikon Nama="soalan" /><span>Soalan lazim<small>Lesen, aduan dan telematik</small></span></a></li>
-            <li><a class="jubin" href="/awam/hubungi"><Ikon Nama="telefon" /><span>Hubungi kami<small>Pejabat dan waktu kaunter</small></span></a></li>
-            <li><a class="jubin" href="/awam/sembang"><Ikon Nama="sembang" /><span>Tanya APAD<small>Pembantu maya, 24 jam</small></span></a></li>
+            <li><a class="jubin" href="/perancang"><Ikon Nama="laluan" /><span>@B.T("Perancang perjalanan")<small>@B.T("Bas, berjalan kaki dan teksi")</small></span></a></li>
+            <li><a class="jubin" href="/perancang/hentian"><Ikon Nama="jam" /><span>@B.T("Papan ketibaan")<small>@B.T("Masa bas tiba di hentian")</small></span></a></li>
+            <li><a class="jubin" href="/awam/aduan"><Ikon Nama="aduan" /><span>@B.T("Buat aduan")<small>@B.T("Pemandu atau perkhidmatan")</small></span></a></li>
+            <li><a class="jubin" href="/awam/aduan/status"><Ikon Nama="cari" /><span>@B.T("Semak status aduan")<small>@B.T("Guna nombor rujukan")</small></span></a></li>
+            <li><a class="jubin" href="/awam/soalan-lazim"><Ikon Nama="soalan" /><span>@B.T("Soalan lazim")<small>@B.T("Lesen, aduan dan telematik")</small></span></a></li>
+            <li><a class="jubin" href="/awam/hubungi"><Ikon Nama="telefon" /><span>@B.T("Hubungi kami")<small>@B.T("Pejabat dan waktu kaunter")</small></span></a></li>
+            <li><a class="jubin" href="/awam/sembang"><Ikon Nama="sembang" /><span>@B.T("Tanya APAD")<small>@B.T("Pembantu maya, 24 jam")</small></span></a></li>
         </ul>
     </nav>
 
-    <h2 class="tajuk-tengah">MOD PENGANGKUTAN DIPANTAU</h2>
-    <nav aria-label="Kategori lesen">
+    <h2 class="tajuk-tengah">@B.T("MOD PENGANGKUTAN DIPANTAU")</h2>
+    <nav aria-label="@B.T("Kategori lesen")">
         <ul class="jubin-grid jubin-mod">
-            <li><a class="jubin" href="/awam/kategori-lesen#barangan"><img src="img/ikon/barangan.svg" alt="" /><span>Kenderaan barangan</span></a></li>
-            <li><a class="jubin" href="/awam/kategori-lesen#bas"><img src="img/ikon/bas.svg" alt="" /><span>Bas</span></a></li>
-            <li><a class="jubin" href="/awam/kategori-lesen#teksi"><img src="img/ikon/teksi.svg" alt="" /><span>Teksi &amp; kereta sewa</span></a></li>
-            <li><a class="jubin" href="/awam/kategori-lesen#pelancongan"><img src="img/ikon/pelancongan.svg" alt="" /><span>Kenderaan pelancongan</span></a></li>
-            <li><a class="jubin" href="/awam/kategori-lesen#ehailing"><img src="img/ikon/ehailing.svg" alt="" /><span>E-hailing</span></a></li>
-            <li><a class="jubin" href="/perancang/hentian"><img src="img/ikon/terminal.svg" alt="" /><span>Hentian &amp; terminal</span></a></li>
+            <li><a class="jubin" href="/awam/kategori-lesen#barangan"><img src="img/ikon/barangan.svg" alt="" /><span>@B.T("Kenderaan barangan")</span></a></li>
+            <li><a class="jubin" href="/awam/kategori-lesen#bas"><img src="img/ikon/bas.svg" alt="" /><span>@B.T("Bas")</span></a></li>
+            <li><a class="jubin" href="/awam/kategori-lesen#teksi"><img src="img/ikon/teksi.svg" alt="" /><span>@B.T("Teksi & kereta sewa")</span></a></li>
+            <li><a class="jubin" href="/awam/kategori-lesen#pelancongan"><img src="img/ikon/pelancongan.svg" alt="" /><span>@B.T("Kenderaan pelancongan")</span></a></li>
+            <li><a class="jubin" href="/awam/kategori-lesen#ehailing"><img src="img/ikon/ehailing.svg" alt="" /><span>@B.T("E-hailing")</span></a></li>
+            <li><a class="jubin" href="/perancang/hentian"><img src="img/ikon/terminal.svg" alt="" /><span>@B.T("Hentian & terminal")</span></a></li>
         </ul>
     </nav>
 
     <div class="dua-lajur">
     <section class="panel">
-        <h2>Semak pemandu</h2>
-        <p>Imbas kod QR pada kad pemandu di dalam kenderaan menggunakan kamera telefon anda. Kod QR membawa anda terus ke maklumat asas
-            pemandu: status lesen PSV, syarikat pengendali, rekod prestasi dan penilaian syarikat.</p>
+        <h2>@B.T("Semak pemandu")</h2>
+        <p>@B.T("Imbas kod QR pada kad pemandu di dalam kenderaan menggunakan kamera telefon anda. Kod QR membawa anda terus ke maklumat asas pemandu: status lesen PSV, syarikat pengendali, rekod prestasi dan penilaian syarikat.")</p>
     </section>
 
     <section class="panel">
-        <h2>Pengumuman</h2>
+        <h2>@B.T("Pengumuman")</h2>
         @if (pengumuman.Count == 0)
         {
-            <p>Tiada pengumuman terkini.</p>
+            <p>@B.T("Tiada pengumuman terkini.")</p>
         }
         @foreach (var p in pengumuman)
         {

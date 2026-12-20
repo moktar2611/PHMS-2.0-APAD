@@ -1,13 +1,13 @@
 @page "/awam/soalan-lazim"
 @inject MaklumatAwamCache Maklumat
 
-<PageTitle>Soalan Lazim · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Soalan Lazim · PMHS 2.0")</PageTitle>
 
 <div class="awam-utama">
-    <h1>Soalan Lazim</h1>
+    <h1>@B.T("Soalan Lazim")</h1>
     @if (m.SoalanLazim.Count == 0)
     {
-        <p class="notis">Tiada soalan lazim untuk dipaparkan sekarang.</p>
+        <p class="notis">@B.T("Tiada soalan lazim untuk dipaparkan sekarang.")</p>
     }
     @foreach (var k in m.SoalanLazim.GroupBy(s => s.Kategori))
     {
@@ -22,7 +22,7 @@
             }
         </section>
     }
-    <p class="bantuan">Ada soalan lain? <a href="/awam/hubungi">Hubungi APAD</a>.</p>
+    <p class="bantuan">@B.T("Ada soalan lain?") <a href="/awam/hubungi">@B.T("Hubungi APAD")</a>.</p>
 </div>
 
 @code {
