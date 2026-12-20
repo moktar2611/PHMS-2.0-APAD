@@ -2,20 +2,19 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Semakan pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Semakan pemandu · PMHS 2.0")</PageTitle>
 
 <div class="awam">
-    <h1>Semakan pemandu</h1>
+    <h1>@B.T("Semakan pemandu")</h1>
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
 
     @if (pemandu is null)
     {
         <section class="panel">
-            <p class="amaran-teks">Kod QR ini tidak sah atau telah dibatalkan.</p>
-            <p>Kad yang dibatalkan mungkin telah digantikan. Jika anda berada di dalam kenderaan, anda masih boleh membuat aduan menggunakan
-                no. pendaftaran kenderaan.</p>
-            <a class="butang" href="/awam/aduan">Buat aduan</a>
+            <p class="amaran-teks">@B.T("Kod QR ini tidak sah atau telah dibatalkan.")</p>
+            <p>@B.T("Kad yang dibatalkan mungkin telah digantikan. Jika anda berada di dalam kenderaan, anda masih boleh membuat aduan menggunakan no. pendaftaran kenderaan.")</p>
+            <a class="butang" href="/awam/aduan">@B.T("Buat aduan")</a>
         </section>
     }
     else
@@ -24,45 +23,45 @@
             <h2>@pemandu.Nama</h2>
             @if (pemandu.Status != "AKTIF")
             {
-                <p class="amaran-teks">Pemandu ini @Label.StatusPemandu(pemandu.Status).ToLowerInvariant() dalam rekod APAD.</p>
+                <p class="amaran-teks">@B.F("Pemandu ini {0} dalam rekod APAD.", B.T(Label.StatusPemandu(pemandu.Status)).ToLowerInvariant())</p>
             }
             <dl>
-                <dt>Syarikat pengendali</dt><dd>@(pemandu.NamaSyarikat ?? "Tidak berdaftar dengan mana-mana syarikat")</dd>
-                <dt>Lesen PSV</dt>
-                <dd><span class="@Label.KelasLesen(pemandu.LesenPsv?.Status)">@Label.StatusLesen(pemandu.LesenPsv?.Status)</span>
-                    @if (pemandu.LesenPsv?.TarikhLuput is { } t) { <span class="kecil"> · tamat @Label.Tarikh(t)</span> }</dd>
+                <dt>@B.T("Syarikat pengendali")</dt><dd>@(pemandu.NamaSyarikat ?? B.T("Tidak berdaftar dengan mana-mana syarikat"))</dd>
+                <dt>@B.T("Lesen PSV")</dt>
+                <dd><span class="@Label.KelasLesen(pemandu.LesenPsv?.Status)">@B.T(Label.StatusLesen(pemandu.LesenPsv?.Status))</span>
+                    @if (pemandu.LesenPsv?.TarikhLuput is { } t) { <span class="kecil"> · @B.T("tamat") @Label.Tarikh(t)</span> }</dd>
                 @if (pemandu.LesenGdl is { } g)
                 {
-                    <dt>Lesen GDL</dt><dd><span class="@Label.KelasLesen(g.Status)">@Label.StatusLesen(g.Status)</span></dd>
+                    <dt>@B.T("Lesen GDL")</dt><dd><span class="@Label.KelasLesen(g.Status)">@B.T(Label.StatusLesen(g.Status))</span></dd>
                 }
-                <dt>Skor prestasi</dt>
-                <dd><strong>@pemandu.Skor / 100</strong> <span class="@Label.KelasRisiko(pemandu.KategoriRisiko)">@Label.Risiko(pemandu.KategoriRisiko)</span></dd>
-                <dt>Rekod keselamatan</dt>
-                <dd>@pemandu.Hentaman insiden hentaman, @pemandu.AduanBerasas aduan berasas dalam @pemandu.TetingkapHari hari lepas</dd>
-                <dt>Penilaian syarikat</dt>
-                <dd>@(pemandu.PenilaianSyarikat is { } n ? $"{n.Purata:0.0} / 5 ({n.Bilangan} penilaian)" : "Belum dinilai")</dd>
+                <dt>@B.T("Skor prestasi")</dt>
+                <dd><strong>@pemandu.Skor / 100</strong> <span class="@Label.KelasRisiko(pemandu.KategoriRisiko)">@B.T(Label.Risiko(pemandu.KategoriRisiko))</span></dd>
+                <dt>@B.T("Rekod keselamatan")</dt>
+                <dd>@B.F("{0} insiden hentaman, {1} aduan berasas dalam {2} hari lepas", pemandu.Hentaman, pemandu.AduanBerasas, pemandu.TetingkapHari)</dd>
+                <dt>@B.T("Penilaian syarikat")</dt>
+                <dd>@(pemandu.PenilaianSyarikat is { } n ? B.F("{0:0.0} / 5 ({1} penilaian)", n.Purata, n.Bilangan) : B.T("Belum dinilai"))</dd>
             </dl>
-            <p class="kecil">Data lesen dikemas kini daripada JPJ pada @Label.Masa(pemandu.DisemakPada). GUESS: medan yang dipaparkan kepada awam belum disahkan APAD.</p>
-            <div class="tindakan"><a class="butang" href="/awam/aduan?kod=@Kod">Buat aduan tentang pemandu ini</a></div>
+            <p class="kecil">@B.F("Data lesen dikemas kini daripada JPJ pada {0}. GUESS: medan yang dipaparkan kepada awam belum disahkan APAD.", Label.Masa(pemandu.DisemakPada))</p>
+            <div class="tindakan"><a class="butang" href="/awam/aduan?kod=@Kod">@B.T("Buat aduan tentang pemandu ini")</a></div>
         </section>
 
         @if (pemandu.SyarikatId is not null)
         {
             <section class="panel">
-                <h2>Nilai syarikat @pemandu.NamaSyarikat</h2>
+                <h2>@B.F("Nilai syarikat {0}", pemandu.NamaSyarikat)</h2>
                 <EditForm Model="Borang" FormName="penilaian" OnSubmit="NilaiAsync" Enhance="false" class="borang" data-cabaran>
                     <input type="hidden" name="Borang.Bukti" data-bukti />
                     <fieldset class="bintang">
-                        <legend>Penilaian</legend>
+                        <legend>@B.T("Penilaian")</legend>
                         <InputRadioGroup @bind-Value="Borang.Bintang">
                             @for (var i = 5; i >= 1; i--)
                             {
-                                <label><InputRadio Value="i" /> @i bintang</label>
+                                <label><InputRadio Value="i" /> @B.F("{0} bintang", i)</label>
                             }
                         </InputRadioGroup>
                     </fieldset>
-                    <label>Ulasan (pilihan) <InputTextArea class="teks" @bind-Value="Borang.Ulasan" maxlength="500" /></label>
-                    <div class="tindakan"><button type="submit">Hantar penilaian</button> <span class="bantuan" data-cabaran-status role="status"></span></div>
+                    <label>@B.T("Ulasan (pilihan)") <InputTextArea class="teks" @bind-Value="Borang.Ulasan" maxlength="500" /></label>
+                    <div class="tindakan"><button type="submit">@B.T("Hantar penilaian")</button> <span class="bantuan" data-cabaran-status role="status"></span></div>
                 </EditForm>
             </section>
         }
@@ -89,7 +88,7 @@
         var h = await Api.HantarPenilaianAsync(new PenilaianMasuk(Kod, null, Borang.Bintang, Borang.Ulasan, Borang.Bukti));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/semak/{Uri.EscapeDataString(Kod)}?mesej={Uri.EscapeDataString("Terima kasih. Penilaian anda telah direkodkan.")}");
+            Nav.NavigateTo($"/semak/{Uri.EscapeDataString(Kod)}?mesej={Uri.EscapeDataString(B.T("Terima kasih. Penilaian anda telah direkodkan."))}");
             return;
         }
         ralat = h.Ralat;

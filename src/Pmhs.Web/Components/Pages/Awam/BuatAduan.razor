@@ -2,19 +2,19 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Buat aduan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Buat aduan · PMHS 2.0")</PageTitle>
 
 <div class="awam">
-    <h1>Aduan mutu perkhidmatan</h1>
+    <h1>@B.T("Aduan mutu perkhidmatan")</h1>
     <SenaraiRalat Ralat="ralat" />
 
     @if (Rujukan is not null)
     {
         <section class="panel notis penting" data-testid="aduan-diterima">
-            <h2>Aduan diterima</h2>
-            <p>No. rujukan anda: <code>@Rujukan</code></p>
-            <p>Simpan nombor ini untuk menyemak status aduan. Nombor ini tidak akan dipaparkan semula.</p>
-            <a href="/awam/aduan/status?rujukan=@Rujukan">Semak status</a>
+            <h2>@B.T("Aduan diterima")</h2>
+            <p>@B.T("No. rujukan anda:") <code>@Rujukan</code></p>
+            <p>@B.T("Simpan nombor ini untuk menyemak status aduan. Nombor ini tidak akan dipaparkan semula.")</p>
+            <a href="/awam/aduan/status?rujukan=@Rujukan">@B.T("Semak status")</a>
         </section>
     }
     else
@@ -22,40 +22,40 @@
         <section class="panel">
             @if (pemandu is not null)
             {
-                <p>Aduan tentang pemandu <strong>@pemandu.Nama</strong>@(pemandu.NamaSyarikat is null ? "" : $" ({pemandu.NamaSyarikat})").</p>
+                <p>@B.T("Aduan tentang pemandu") <strong>@pemandu.Nama</strong>@(pemandu.NamaSyarikat is null ? "" : $" ({pemandu.NamaSyarikat})").</p>
             }
             <EditForm Model="Borang" FormName="aduan" OnSubmit="HantarAsync" Enhance="false" class="borang" data-cabaran>
                 <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
                 <input type="hidden" name="Borang.Bukti" data-bukti />
                 @if (pemandu is null)
                 {
-                    <label>No. pendaftaran kenderaan <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" /></label>
+                    <label>@B.T("No. pendaftaran kenderaan") <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="@B.T("cth. WXY1234")" /></label>
                 }
                 else
                 {
-                    <label>No. pendaftaran kenderaan (pilihan) <InputText @bind-Value="Borang.NoPendaftaran" /></label>
+                    <label>@B.T("No. pendaftaran kenderaan (pilihan)") <InputText @bind-Value="Borang.NoPendaftaran" /></label>
                 }
                 <label>
-                    Kategori
+                    @B.T("Kategori")
                     <InputSelect @bind-Value="Borang.Kategori" required>
-                        <option value="">-- Pilih --</option>
+                        <option value="">@B.T("-- Pilih --")</option>
                         @foreach (var k in Label.KategoriAduan)
                         {
-                            <option value="@k.Kod">@k.Nama</option>
+                            <option value="@k.Kod">@B.T(k.Nama)</option>
                         }
                     </InputSelect>
                 </label>
-                <label>Keterangan <InputTextArea class="teks" @bind-Value="Borang.Keterangan" required minlength="10" maxlength="2000" /></label>
-                <label>Masa kejadian (pilihan) <InputText type="datetime-local" @bind-Value="Borang.Masa" /></label>
-                <label>Lokasi kejadian (pilihan) <InputText @bind-Value="Borang.Lokasi" maxlength="300" /></label>
+                <label>@B.T("Keterangan") <InputTextArea class="teks" @bind-Value="Borang.Keterangan" required minlength="10" maxlength="2000" /></label>
+                <label>@B.T("Masa kejadian (pilihan)") <InputText type="datetime-local" @bind-Value="Borang.Masa" /></label>
+                <label>@B.T("Lokasi kejadian (pilihan)") <InputText @bind-Value="Borang.Lokasi" maxlength="300" /></label>
                 <fieldset>
-                    <legend>Maklumat anda (pilihan, untuk APAD menghubungi anda)</legend>
-                    <label>Nama <InputText @bind-Value="Borang.Nama" maxlength="150" /></label>
-                    <label>No. telefon <InputText type="tel" @bind-Value="Borang.Telefon" /></label>
-                    <label>E-mel <InputText type="email" @bind-Value="Borang.Emel" /></label>
+                    <legend>@B.T("Maklumat anda (pilihan, untuk APAD menghubungi anda)")</legend>
+                    <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" maxlength="150" /></label>
+                    <label>@B.T("No. telefon") <InputText type="tel" @bind-Value="Borang.Telefon" /></label>
+                    <label>@B.T("E-mel") <InputText type="email" @bind-Value="Borang.Emel" /></label>
                 </fieldset>
-                <p class="bantuan">Maklumat peribadi anda hanya dilihat oleh pegawai APAD dan tidak dikongsi dengan syarikat pengendali (Akta Perlindungan Data Peribadi 2010).</p>
-                <div class="tindakan"><button type="submit">Hantar aduan</button> <span class="bantuan" data-cabaran-status role="status"></span></div>
+                <p class="bantuan">@B.T("Maklumat peribadi anda hanya dilihat oleh pegawai APAD dan tidak dikongsi dengan syarikat pengendali (Akta Perlindungan Data Peribadi 2010).")</p>
+                <div class="tindakan"><button type="submit">@B.T("Hantar aduan")</button> <span class="bantuan" data-cabaran-status role="status"></span></div>
             </EditForm>
         </section>
     }

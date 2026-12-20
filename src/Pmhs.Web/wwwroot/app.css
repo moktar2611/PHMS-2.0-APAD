@@ -59,7 +59,10 @@ a:hover { color: var(--biru-gelap); }
 .jalur-atas { background: var(--biru); color: #fff; font-size: .78rem; }
 .jalur-atas .lebar { min-height: 2.6rem; flex-wrap: wrap; gap: .4rem 1.25rem; }
 .jalur-atas .ruang { flex: 1; }
-.jalur-atas .bahasa { text-transform: uppercase; letter-spacing: .03em; opacity: .9; }
+.jalur-atas .bahasa { display: inline-flex; gap: .35rem; align-items: center; letter-spacing: .03em; }
+.jalur-atas .bahasa a { text-decoration: none; padding: .1rem .3rem; border-radius: 3px; opacity: .85; }
+.jalur-atas .bahasa a[aria-current] { font-weight: 700; opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.jalur-atas .bahasa a:hover, .jalur-atas .bahasa a:focus-visible { opacity: 1; background: rgba(255,255,255,.15); }
 .jalur-atas .tarikh { text-transform: uppercase; letter-spacing: .03em; }
 .jalur-atas .who { font-weight: 600; }
 .jalur-atas form { margin: 0; }
@@ -120,7 +123,7 @@ main:focus { outline: none; }
     .pintasan { display: none; } .jenama strong { font-size: 1.2rem; } .jenama > span > span { font-size: .78rem; }
     .shell { flex-direction: column; } .side { width: auto; border-right: none; border-bottom: 1px solid var(--garis); }
     main { padding: 1.25rem 1rem 2rem; }
-    .jalur-atas .bahasa { display: none; }
+    .jalur-atas .tarikh { display: none; }
     .jubin { min-height: 8rem; padding: 1rem .6rem; font-size: .82rem; } .jubin svg { width: 3rem; height: 3rem; }
     .sepanduk { padding: 1.25rem; }
 }

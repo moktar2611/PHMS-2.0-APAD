@@ -1,16 +1,16 @@
 @page "/awam/hubungi"
 @inject MaklumatAwamCache Maklumat
 
-<PageTitle>Hubungi Kami · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Hubungi Kami · PMHS 2.0")</PageTitle>
 
 <div class="awam-utama">
-    <h1>Hubungi Kami</h1>
-    <p>Pejabat dan talian Agensi Pengangkutan Awam Darat (APAD). Untuk aduan tentang pemandu atau perkhidmatan, gunakan
-        <a href="/awam/aduan">borang aduan</a> dalam portal ini.</p>
+    <h1>@B.T("Hubungi Kami")</h1>
+    <p>@B.T("Pejabat dan talian Agensi Pengangkutan Awam Darat (APAD). Untuk aduan tentang pemandu atau perkhidmatan, gunakan")
+        <a href="/awam/aduan">@B.T("borang aduan")</a> @B.T("dalam portal ini.")</p>
 
     @if (m.Talian.Count > 0)
     {
-        <h2 class="tajuk-tengah">TALIAN &amp; PAUTAN</h2>
+        <h2 class="tajuk-tengah">@B.T("TALIAN & PAUTAN")</h2>
         <ul class="talian-grid">
             @foreach (var t in m.Talian)
             {
@@ -29,10 +29,10 @@
         </ul>
     }
 
-    <h2 class="tajuk-tengah">PEJABAT &amp; WAKTU OPERASI KAUNTER</h2>
+    <h2 class="tajuk-tengah">@B.T("PEJABAT & WAKTU OPERASI KAUNTER")</h2>
     @if (m.Pejabat.Count == 0)
     {
-        <p class="notis">Maklumat pejabat tidak dapat dipaparkan sekarang. Sila cuba sebentar lagi.</p>
+        <p class="notis">@B.T("Maklumat pejabat tidak dapat dipaparkan sekarang. Sila cuba sebentar lagi.")</p>
     }
     @foreach (var w in m.Pejabat.GroupBy(p => p.Wilayah))
     {
@@ -44,15 +44,15 @@
                     <article class="panel kad-pejabat">
                         <h4>@p.Nama</h4>
                         <p class="alamat">@p.Alamat</p>
-                        @if (p.Telefon is not null) { <p><span class="kecil">Telefon</span> @p.Telefon</p> }
-                        @if (p.Faks is not null) { <p><span class="kecil">Faks</span> @p.Faks</p> }
+                        @if (p.Telefon is not null) { <p><span class="kecil">@B.T("Telefon")</span> @p.Telefon</p> }
+                        @if (p.Faks is not null) { <p><span class="kecil">@B.T("Faks")</span> @p.Faks</p> }
                         @if (p.WaktuOperasi is not null) { <p class="waktu">@p.WaktuOperasi</p> }
                     </article>
                 }
             </div>
         </section>
     }
-    <p class="bantuan">Waktu operasi boleh berubah pada cuti umum. Sumber: portal rasmi APAD.</p>
+    <p class="bantuan">@B.T("Waktu operasi boleh berubah pada cuti umum. Sumber: portal rasmi APAD.")</p>
 </div>
 
 @code {

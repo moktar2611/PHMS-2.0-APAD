@@ -64,7 +64,8 @@
         const hantar = borang.querySelector("[data-hantar]");
         const henti = borang.querySelector("[data-henti]");
         const penafian = akar.querySelector(".tanya-penafian");
-        let bahasa = localStorage.getItem(KUNCI_BAHASA) === "en" ? "en" : "ms";
+        // The visitor's own choice in the panel wins; otherwise follow the portal language (BM | EN switch in the top strip).
+        let bahasa = (localStorage.getItem(KUNCI_BAHASA) ?? document.documentElement.lang) === "en" ? "en" : "ms";
         let keadaan = baca();
         let pembatal = null;
 

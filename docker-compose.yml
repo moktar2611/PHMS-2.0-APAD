@@ -97,6 +97,29 @@ services:
     profiles: ["emel"]
     ports: ["1025:1025", "8025:8025"]
 
+  # API gateway (Kong OSS 3.9, Apache-2.0): docker compose --profile gateway up -d, after
+  #   scripts/kong/jana_sijil_dev.sh   (dev partner CA, a partner client certificate and the gateway's TLS certificate)
+  # http://localhost:8000 (public and app routes), https://localhost:8443 (partner routes need a client certificate).
+  # Run the API with ProksiTerbalik__Aktif=true ProksiTerbalik__RangkaianDipercayai__0=172.16.0.0/12 so it logs
+  # the caller's IP. Routes and limits: deploy/kong/kong.yml.
+  kong:
+    image: ${PMHS_KONG_IMAGE:-kong:3.9.1}
+    profiles: ["gateway"]
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000, 0.0.0.0:8443 ssl"
+      KONG_ADMIN_LISTEN: "off"
+      KONG_SSL_CERT: /kong/sijil-dev/gateway.pem
+      KONG_SSL_CERT_KEY: /kong/sijil-dev/gateway-kunci.pem
+      KONG_NGINX_PROXY_SSL_CLIENT_CERTIFICATE: /kong/sijil-dev/ca-rakan.pem
+      KONG_NGINX_PROXY_SSL_VERIFY_CLIENT: "optional"
+      KONG_NGINX_PROXY_SSL_VERIFY_DEPTH: "2"
+      KONG_HEADERS: "off"
+    volumes: [./deploy/kong:/kong:ro]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8000:8000", "8443:8443"]
+
   # Monitoring (audit item C3): docker compose --profile pemantauan up -d, then run the API and portal with
   #   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
   # Grafana http://localhost:3000 (admin / admin-dev-only), dashboard "PMHS 2.0 - Ringkasan operasi".

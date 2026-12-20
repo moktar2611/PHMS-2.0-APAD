@@ -11,30 +11,30 @@
         @if (!Penuh)
         {
             <button type="button" class="tanya-butang" aria-expanded="false" aria-controls="tanya-panel">
-                <Ikon Nama="sembang" /><span>Tanya APAD</span>
+                <Ikon Nama="sembang" /><span>@B.T("Tanya APAD")</span>
             </button>
         }
-        <section id="@(Penuh ? "tanya-panel-penuh" : "tanya-panel")" class="tanya-panel" role="@(Penuh ? "region" : "dialog")" aria-label="Tanya APAD" hidden="@(!Penuh)">
+        <section id="@(Penuh ? "tanya-panel-penuh" : "tanya-panel")" class="tanya-panel" role="@(Penuh ? "region" : "dialog")" aria-label="@B.T("Tanya APAD")" hidden="@(!Penuh)">
             <header class="tanya-kepala">
                 <span class="tanya-avatar" aria-hidden="true"><Ikon Nama="ai" /></span>
-                <span class="tanya-nama"><strong>Tanya APAD</strong><small data-t="subtajuk">Pembantu maya APAD</small></span>
-                <span class="tanya-bahasa" role="group" aria-label="Bahasa / Language">
+                <span class="tanya-nama"><strong>@B.T("Tanya APAD")</strong><small data-t="subtajuk">@B.T("Pembantu maya APAD")</small></span>
+                <span class="tanya-bahasa" role="group" aria-label="@B.T("Bahasa / Language")">
                     <button type="button" data-bahasa="ms" aria-pressed="true">BM</button>
                     <button type="button" data-bahasa="en" aria-pressed="false">EN</button>
                 </span>
-                <button type="button" class="tanya-ikon" data-baharu title="Perbualan baharu" aria-label="Perbualan baharu"><Ikon Nama="muat-semula" /></button>
+                <button type="button" class="tanya-ikon" data-baharu title="@B.T("Perbualan baharu")" aria-label="@B.T("Perbualan baharu")"><Ikon Nama="muat-semula" /></button>
                 @if (!Penuh)
                 {
-                    <a class="tanya-ikon" href="/awam/sembang" title="Buka skrin penuh" aria-label="Buka skrin penuh"><Ikon Nama="besar" /></a>
-                    <button type="button" class="tanya-ikon" data-tutup title="Tutup" aria-label="Tutup">×</button>
+                    <a class="tanya-ikon" href="/awam/sembang" title="@B.T("Buka skrin penuh")" aria-label="@B.T("Buka skrin penuh")"><Ikon Nama="besar" /></a>
+                    <button type="button" class="tanya-ikon" data-tutup title="@B.T("Tutup")" aria-label="@B.T("Tutup")">×</button>
                 }
             </header>
             <div class="tanya-senarai" aria-live="polite"></div>
             <form class="tanya-borang">
-                <label class="sr-only" for="@(Penuh ? "tanya-kotak-penuh" : "tanya-kotak")" data-t="label">Soalan anda</label>
+                <label class="sr-only" for="@(Penuh ? "tanya-kotak-penuh" : "tanya-kotak")" data-t="label">@B.T("Soalan anda")</label>
                 <textarea id="@(Penuh ? "tanya-kotak-penuh" : "tanya-kotak")" rows="2" maxlength="@ms.PanjangMesejMaks" required></textarea>
-                <button type="submit" data-hantar data-t="hantar">Hantar</button>
-                <button type="button" data-henti hidden data-t="henti">Henti</button>
+                <button type="submit" data-hantar data-t="hantar">@B.T("Hantar")</button>
+                <button type="button" data-henti hidden data-t="henti">@B.T("Henti")</button>
             </form>
             <p class="tanya-penafian"></p>
         </section>

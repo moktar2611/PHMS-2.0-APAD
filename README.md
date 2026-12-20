@@ -457,14 +457,21 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
 - **Uploads**: GTFS import caps the upload at 50 MB and everything it unzips at 300 MB (zip bomb guard).
 - **MQTT in production**: `mosquitto/mosquitto-produksi.conf` and `mosquitto/acl` (TLS, no anonymous access, one account per
   provider named after its provider code, publish only under `pmhs/telematik/<own code>/#`).
+- **Row-level security** (V0023): operator requests use a per-company database connection as role `pmhs_pengendali`,
+  and PostgreSQL policies hide other companies' rows even if an API query forgets its company filter
+  (`KeselamatanBaris:*`, see [docs/operasi.md](docs/operasi.md)).
+- **API gateway**: Kong OSS in DB-less mode (`deploy/kong/kong.yml`, `docker compose --profile gateway up kong`) with
+  rate limits per route group and mTLS for agency, telematics-provider and e-hailing-platform clients
+  (`scripts/kong/jana_sijil_dev.sh` makes dev certificates, `scripts/kong/ujian_gateway.sh` checks the routes).
+- **English**: the layout and public pages have a BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default;
+  text in `src/Pmhs.Web/TerjemahanEn.cs`). Staff page contents, database content and API messages stay in BM.
 - Review notes and open items: [docs/semakan-keselamatan.md](docs/semakan-keselamatan.md).
 
 ## Not done yet
 
-- Production config: secrets from OpenBao, TLS, Kong in front of the API (a Helm chart now exists, see
+- Production config: secrets from OpenBao, TLS (a Helm chart and a Kong declarative config now exist, see
   [docs/operasi.md](docs/operasi.md)).
 - Token refresh in the portal (the cookie currently expires with the Keycloak idle timeout, 30 minutes).
-- PostgreSQL row-level security as a second line behind the API's company filter.
 - Malay translations for Keycloak's login pages (Keycloak ships no `ms` bundle).
 - SF-ADM items not in M2 yet: backup and restore screens (status is on Pentadbiran > Status sistem; runbook in
   [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-pemulihan.md)), database maintenance, integration/API supervision,

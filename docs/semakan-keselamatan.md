@@ -47,6 +47,7 @@ Date: 2026-12-19. Scope: `main` after PRs 1 to 7 were merged (API, portal, Keycl
 3. ~~**Full Content Security Policy**~~ (done 2026-12-20: `script-src 'self'` with no inline scripts or handlers, tile
    host and Keycloak taken from config, `Keselamatan:CspLaporSahaja` for a report-only trial).
 4. ~~CAPTCHA on public complaint/rating forms~~ (done 2026-12-20: proof-of-work check, `captcha.*`), ~~IC encryption at
-   rest~~ (done 2026-12-20: V0020, pgcrypto + HMAC index, secret `Kripto:KunciKp`), PostgreSQL row-level security as a second line
-   behind the API filter, API gateway (Kong) rate limits and mTLS for agency/provider clients.
+   rest~~ (done 2026-12-20: V0020, pgcrypto + HMAC index, secret `Kripto:KunciKp`), ~~PostgreSQL row-level security as a second line
+   behind the API filter~~ (done 2026-12-20: V0023, role `pmhs_pengendali`, see docs/operasi.md), ~~API gateway (Kong) rate
+   limits and mTLS for agency/provider clients~~ (done 2026-12-20: `deploy/kong/kong.yml`, compose profile `gateway`).
 5. API audit IP behind Kong (forwarded headers for the API, like the portal now has).
