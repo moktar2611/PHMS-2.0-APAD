@@ -1,0 +1,59 @@
+@using System.Text.Json
+@inject PmhsAiClient Ai
+
+@* Public chatbot "Tanya APAD" (js/tanya-apad.js). As a floating button and panel on public pages (data-permanent keeps the
+   conversation across enhanced navigation), or as the whole page on /awam/sembang. Texts and suggested questions come from
+   the admin screen in both languages; the visitor switches language in the panel. Nothing renders when the chatbot is off. *@
+@if (ms.Aktif && ms.PaparPortal)
+{
+    <div id="@(Penuh ? "tanya-apad-penuh" : "tanya-apad")" class="tanya @(Penuh ? "penuh" : "terapung")" data-permanent="@(!Penuh)"
+         data-tanya='@JsonSerializer.Serialize(new { ms = Teks(ms), en = Teks(en) }, Json)'>
+        @if (!Penuh)
+        {
+            <button type="button" class="tanya-butang" aria-expanded="false" aria-controls="tanya-panel">
+                <Ikon Nama="sembang" /><span>Tanya APAD</span>
+            </button>
+        }
+        <section id="@(Penuh ? "tanya-panel-penuh" : "tanya-panel")" class="tanya-panel" role="@(Penuh ? "region" : "dialog")" aria-label="Tanya APAD" hidden="@(!Penuh)">
+            <header class="tanya-kepala">
+                <span class="tanya-avatar" aria-hidden="true"><Ikon Nama="ai" /></span>
+                <span class="tanya-nama"><strong>Tanya APAD</strong><small data-t="subtajuk">Pembantu maya APAD</small></span>
+                <span class="tanya-bahasa" role="group" aria-label="Bahasa / Language">
+                    <button type="button" data-bahasa="ms" aria-pressed="true">BM</button>
+                    <button type="button" data-bahasa="en" aria-pressed="false">EN</button>
+                </span>
+                <button type="button" class="tanya-ikon" data-baharu title="Perbualan baharu" aria-label="Perbualan baharu"><Ikon Nama="muat-semula" /></button>
+                @if (!Penuh)
+                {
+                    <a class="tanya-ikon" href="/awam/sembang" title="Buka skrin penuh" aria-label="Buka skrin penuh"><Ikon Nama="besar" /></a>
+                    <button type="button" class="tanya-ikon" data-tutup title="Tutup" aria-label="Tutup">×</button>
+                }
+            </header>
+            <div class="tanya-senarai" aria-live="polite"></div>
+            <form class="tanya-borang">
+                <label class="sr-only" for="@(Penuh ? "tanya-kotak-penuh" : "tanya-kotak")" data-t="label">Soalan anda</label>
+                <textarea id="@(Penuh ? "tanya-kotak-penuh" : "tanya-kotak")" rows="2" maxlength="@ms.PanjangMesejMaks" required></textarea>
+                <button type="submit" data-hantar data-t="hantar">Hantar</button>
+                <button type="button" data-henti hidden data-t="henti">Henti</button>
+            </form>
+            <p class="tanya-penafian"></p>
+        </section>
+    </div>
+}
+
+@code {
+    /// <summary>True on /awam/sembang: the chat fills the page instead of floating.</summary>
+    [Parameter] public bool Penuh { get; set; }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private StatusChatbotAwam ms = StatusChatbotAwam.Tiada;
+    private StatusChatbotAwam en = StatusChatbotAwam.Tiada;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ms = await Ai.StatusAwamAsync("ms");
+        if (ms.Aktif) en = await Ai.StatusAwamAsync("en");
+    }
+
+    private static object Teks(StatusChatbotAwam s) => new { s.Salam, s.Penafian, s.Dimatikan, s.Sibuk, s.Cadangan, s.PanjangMesejMaks };
+}

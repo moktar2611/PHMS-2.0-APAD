@@ -1,0 +1,300 @@
+@page "/pentadbiran/chatbot-awam"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@using System.Globalization
+@using System.Text.Json
+@inject PmhsAiClient Ai
+@inject NavigationManager Nav
+
+<PageTitle>Chatbot awam · Pentadbiran · PMHS 2.0</PageTitle>
+
+<h1><Ikon Nama="sembang" /> Chatbot awam (Tanya APAD)</h1>
+<p>Chatbot untuk orang awam tanpa log masuk, di portal awam (butang <em>Tanya APAD</em> dan halaman <a href="/awam/sembang">/awam/sembang</a>) dan dalam
+    aplikasi mudah alih awam. Ia menggunakan model AI dalaman yang sama seperti Pembantu AI dan hanya menjawab daripada maklumat awam: dokumen yang ditanda
+    <em>Awam</em>, soalan lazim, pejabat dan talian APAD, kelas lesen, serta data langsung awam (status aduan, bas seterusnya, notis perjalanan).</p>
+<ul class="kecil">
+    <li>Suis, had penggunaan, sumber data langsung dan tempoh simpanan: <a href="/pentadbiran/parameter#k-llm_awam">Parameter sistem</a> (kumpulan Chatbot awam).</li>
+    <li>Arahan (prompt), model, suhu dan panjang jawapan: <a href="/pentadbiran/pembantu-ai?edit=@PmhsAiClient.KodAwam#borang">Pembantu AI, fungsi Chatbot awam</a>. Uji jawapan di skrin yang sama.</li>
+    <li>Dokumen rujukan: <a href="/pentadbiran/pembantu-ai#dokumen">Pangkalan pengetahuan</a>; tandakan <em>Awam</em> bagi dokumen yang boleh dipetik.</li>
+</ul>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>Ringkasan @Hari hari</h2>
+    @if (ringkasan is { } r)
+    {
+        <div class="kad-kpi">
+            <div class="kad"><span class="nilai">@(r.Sesi.ToString("N0", CultureInfo.InvariantCulture))</span><span>Perbualan</span></div>
+            <div class="kad"><span class="nilai">@(r.Soalan.ToString("N0", CultureInfo.InvariantCulture))</span><span>Soalan</span></div>
+            <div class="kad bergerak"><span class="nilai">@(r.Positif.ToString("N0", CultureInfo.InvariantCulture))</span><span>Membantu 👍</span></div>
+            <div class="kad amaran"><span class="nilai">@(r.Negatif.ToString("N0", CultureInfo.InvariantCulture))</span><span>Tidak membantu 👎</span></div>
+            <div class="kad amaran"><span class="nilai">@(r.Ralat.ToString("N0", CultureInfo.InvariantCulture))</span><span>Gagal / tamat masa</span></div>
+            <div class="kad"><span class="nilai">@((r.PurataMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s")</span><span>Purata masa jawapan</span></div>
+            <div class="kad"><span class="nilai">@(r.Berjalan.ToString(CultureInfo.InvariantCulture))</span><span>Sedang dijawab sekarang</span></div>
+        </div>
+    }
+</section>
+
+@if (sesi is { } s)
+{
+    <section class="panel" id="perbualan">
+        <h2>Perbualan @Label.Masa(s.DiciptaPada) · @(s.Saluran == "APLIKASI" ? "Aplikasi" : "Portal") · @(s.Bahasa == "en" ? "English" : "Bahasa Melayu")</h2>
+        <p class="kecil">Teks pelawat disimpan selepas No. KP, telefon dan e-mel disamarkan. <a href="@PautanSenarai()">Kembali ke senarai</a></p>
+        <div class="ai-mesej-senarai tanya-transkrip">
+            @foreach (var m in s.Mesej)
+            {
+                <article class="ai-mesej @(m.Peranan == "user" ? "pengguna" : "pembantu")">
+                    @if (string.IsNullOrEmpty(m.Kandungan))
+                    {
+                        <p class="kecil">(Teks tidak disimpan)</p>
+                    }
+                    else
+                    {
+                        <div class="ai-teks" data-md>@m.Kandungan</div>
+                    }
+                    @if (m.Peranan == "assistant")
+                    {
+                        <footer class="kecil">
+                            @if (Sumber(m.Rujukan) is { Count: > 0 } sumber) { <span>Rujukan: @string.Join("; ", sumber)</span> }
+                            <span>@m.Model · @(((m.TempohMs ?? 0) / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)) s
+                                @if (m.MaklumBalas == 1) { <span> · 👍 membantu</span> }
+                                @if (m.MaklumBalas == -1) { <strong> · 👎 tidak membantu</strong> }
+                            </span>
+                            @if (!string.IsNullOrEmpty(m.Ulasan)) { <span>Ulasan pelawat: “@m.Ulasan”</span> }
+                        </footer>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+}
+
+<section class="panel" id="senarai">
+    <h2>Perbualan terkini</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Tempoh
+            <select name="hari">
+                @foreach (var h in new[] { 1, 7, 30, 90 })
+                {
+                    <option value="@h" selected="@(h == Hari)">@h hari</option>
+                }
+            </select>
+        </label>
+        <label>Maklum balas
+            <select name="maklumBalas">
+                <option value="" selected="@string.IsNullOrEmpty(MaklumBalas)">Semua</option>
+                <option value="negatif" selected="@(MaklumBalas == "negatif")">Tidak membantu 👎</option>
+                <option value="positif" selected="@(MaklumBalas == "positif")">Membantu 👍</option>
+                <option value="ada" selected="@(MaklumBalas == "ada")">Ada maklum balas</option>
+            </select>
+        </label>
+        <button type="submit">Tapis</button>
+    </form>
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>Masa</th><th>Saluran</th><th>Soalan pertama</th><th>Soalan</th><th>👍</th><th>👎</th><th></th></tr></thead>
+            <tbody>
+                @if (senarai.Count == 0) { <tr><td colspan="7">Tiada perbualan.</td></tr> }
+                @foreach (var p in senarai)
+                {
+                    <tr>
+                        <td class="kecil">@Label.Masa(p.DikemasKiniPada)</td>
+                        <td>@(p.Saluran == "APLIKASI" ? "Aplikasi" : "Portal") · @p.Bahasa.ToUpperInvariant()</td>
+                        <td>@(p.SoalanPertama ?? "(teks tidak disimpan)")</td>
+                        <td>@p.Soalan</td>
+                        <td>@p.Positif</td>
+                        <td>@(p.Negatif > 0 ? p.Negatif.ToString(CultureInfo.InvariantCulture) : "")</td>
+                        <td><a href="@PautanSenarai(p.Id)#perbualan">Lihat</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="bantuan">Gunakan jawapan yang tidak membantu untuk menambah atau membetulkan dokumen awam dan soalan lazim.</p>
+</section>
+
+@if (dipilihTeks is not null)
+{
+    <section class="panel" id="borang-teks">
+        <h2>Kemas kini teks: @dipilihTeks.Keterangan</h2>
+        <EditForm Model="BorangT" FormName="teks" OnSubmit="SimpanTeksAsync" Enhance="false" class="borang">
+            <input type="hidden" name="BorangT.Kunci" value="@BorangT.Kunci" />
+            <label>Bahasa Melayu <InputTextArea class="teks" @bind-Value="BorangT.TeksMs" required maxlength="1000" rows="3" /></label>
+            <label>Bahasa Inggeris <InputTextArea class="teks" @bind-Value="BorangT.TeksEn" required maxlength="1000" rows="3" /></label>
+            <div class="tindakan"><button type="submit">Simpan</button> <a href="/pentadbiran/chatbot-awam">Batal</a></div>
+        </EditForm>
+    </section>
+}
+
+<section class="panel" id="teks">
+    <h2>Teks paparan</h2>
+    <table>
+        <thead><tr><th>Teks</th><th>Bahasa Melayu</th><th>Bahasa Inggeris</th><th>Dikemas kini</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var t in teks)
+            {
+                <tr>
+                    <td><strong>@t.Keterangan</strong></td>
+                    <td class="kecil">@t.TeksMs</td>
+                    <td class="kecil">@t.TeksEn</td>
+                    <td class="kecil">@Label.Masa(t.DikemasKiniPada)<br />@t.DikemasKiniOleh</td>
+                    <td><a href="/pentadbiran/chatbot-awam?teks=@t.Kunci#borang-teks">Kemas kini</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="panel" id="cadangan">
+    <h2>Cadangan soalan</h2>
+    <p class="kecil">Butang soalan yang dipaparkan apabila perbualan baharu dibuka (paling banyak 8 yang aktif, mengikut susunan).</p>
+    <table>
+        <thead><tr><th>Susunan</th><th>Bahasa Melayu</th><th>Bahasa Inggeris</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in cadangan)
+            {
+                <tr class="@(c.Aktif ? "" : "mati")">
+                    <td>@c.Susunan</td>
+                    <td>@c.TeksMs</td>
+                    <td>@c.TeksEn</td>
+                    <td>@(c.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td>
+                        <a href="/pentadbiran/chatbot-awam?cadangan=@c.Id#borang-cadangan">Kemas kini</a>
+                        <form method="post" @formname="@($"padam-cadangan-{c.Id}")" @onsubmit="() => PadamCadanganAsync(c.Id)" data-enhance="false" class="sebaris">
+                            <AntiforgeryToken />
+                            <button type="submit" class="kecil bahaya" onclick="return confirm('Padam cadangan ini?')">Padam</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <EditForm Model="BorangC" FormName="cadangan" OnSubmit="SimpanCadanganAsync" Enhance="false" class="borang" id="borang-cadangan">
+        <input type="hidden" name="BorangC.Id" value="@BorangC.Id" />
+        <h3>@(BorangC.Id is null ? "Cadangan baharu" : "Kemas kini cadangan")</h3>
+        <label>Bahasa Melayu <InputText @bind-Value="BorangC.TeksMs" required maxlength="200" /></label>
+        <label>Bahasa Inggeris <InputText @bind-Value="BorangC.TeksEn" required maxlength="200" /></label>
+        <div class="dua-medan">
+            <label>Susunan <InputNumber @bind-Value="BorangC.Susunan" min="0" max="32000" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="BorangC.Aktif" /> Aktif</label>
+        </div>
+        <div class="tindakan"><button type="submit">Simpan</button> @if (BorangC.Id is not null) { <a href="/pentadbiran/chatbot-awam#cadangan">Batal</a> }</div>
+    </EditForm>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery(Name = "teks")] public string? KunciTeks { get; set; }
+    [SupplyParameterFromQuery(Name = "cadangan")] public int? IdCadangan { get; set; }
+    [SupplyParameterFromQuery(Name = "sesi")] public Guid? IdSesi { get; set; }
+    [SupplyParameterFromQuery(Name = "hari")] public int? HariQ { get; set; }
+    [SupplyParameterFromQuery] public string? MaklumBalas { get; set; }
+    [SupplyParameterFromForm(FormName = "teks", Name = "BorangT")] public BorangTeks? TeksMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "cadangan", Name = "BorangC")] public BorangCadangan? CadanganMasuk { get; set; }
+
+    private int Hari => HariQ is { } h && h is >= 1 and <= 366 ? h : 7;
+    private BorangTeks BorangT = new();
+    private BorangCadangan BorangC = new() { Aktif = true, Susunan = 100 };
+    private RingkasanChatbotAwam? ringkasan;
+    private IReadOnlyList<TeksAwam> teks = [];
+    private IReadOnlyList<CadanganAwam> cadangan = [];
+    private IReadOnlyList<SesiAwamRingkas> senarai = [];
+    private ButiranSesiAwam? sesi;
+    private TeksAwam? dipilihTeks;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (TeksMasuk is not null) BorangT = TeksMasuk;
+        if (CadanganMasuk is not null) BorangC = CadanganMasuk;
+        ringkasan = await Ai.RingkasanAwamAsync(Hari);
+        teks = await Ai.TeksAwamAsync();
+        cadangan = await Ai.CadanganAwamAsync();
+        senarai = await Ai.SesiAwamAsync(Hari, MaklumBalas);
+        if (IdSesi is { } id) sesi = await Ai.SesiAwamAsync(id);
+
+        dipilihTeks = teks.FirstOrDefault(t => t.Kunci == (TeksMasuk?.Kunci ?? KunciTeks));
+        if (TeksMasuk is null && dipilihTeks is { } d) BorangT = new BorangTeks { Kunci = d.Kunci, TeksMs = d.TeksMs, TeksEn = d.TeksEn };
+        if (CadanganMasuk is null && cadangan.FirstOrDefault(c => c.Id == IdCadangan) is { } c)
+        {
+            BorangC = new BorangCadangan { Id = c.Id, TeksMs = c.TeksMs, TeksEn = c.TeksEn, Susunan = c.Susunan, Aktif = c.Aktif };
+        }
+    }
+
+    private string PautanSenarai(Guid? id = null) =>
+        $"/pentadbiran/chatbot-awam?hari={Hari}&maklumBalas={Uri.EscapeDataString(MaklumBalas ?? "")}" + (id is { } i ? $"&sesi={i}" : "");
+
+    /// <summary>Titles of the passages and live data an answer was given (stored as JSON with the answer).</summary>
+    private static List<string> Sumber(string? json)
+    {
+        var hasil = new List<string>();
+        if (string.IsNullOrEmpty(json)) return hasil;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            foreach (var bahagian in new[] { "data", "rujukan" })
+            {
+                if (!doc.RootElement.TryGetProperty(bahagian, out var arr) || arr.ValueKind != JsonValueKind.Array) continue;
+                hasil.AddRange(arr.EnumerateArray().Select(e => $"[{e.GetProperty("no")}] {e.GetProperty("tajuk").GetString()}"));
+            }
+        }
+        catch (JsonException)
+        {
+        }
+        return hasil;
+    }
+
+    private async Task SimpanTeksAsync()
+    {
+        var h = await Ai.SimpanTeksAwamAsync(BorangT.Kunci ?? "", new TeksAwamMasuk(BorangT.TeksMs ?? "", BorangT.TeksEn ?? ""));
+        if (h.Berjaya)
+        {
+            PmhsAiClient.LupakanStatusAwam();
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Teks disimpan.")}#teks");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task SimpanCadanganAsync()
+    {
+        var h = await Ai.SimpanCadanganAwamAsync(BorangC.Id, new CadanganAwamMasuk(BorangC.TeksMs ?? "", BorangC.TeksEn ?? "", BorangC.Susunan, BorangC.Aktif));
+        if (h.Berjaya)
+        {
+            PmhsAiClient.LupakanStatusAwam();
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Cadangan soalan disimpan.")}#cadangan");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task PadamCadanganAsync(int id)
+    {
+        var h = await Ai.PadamCadanganAwamAsync(id);
+        if (h.Berjaya)
+        {
+            PmhsAiClient.LupakanStatusAwam();
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Cadangan dipadam.")}#cadangan");
+        }
+        else
+        {
+            ralat = h.Ralat;
+        }
+    }
+
+    public sealed class BorangTeks
+    {
+        public string? Kunci { get; set; }
+        public string? TeksMs { get; set; }
+        public string? TeksEn { get; set; }
+    }
+
+    public sealed class BorangCadangan
+    {
+        public int? Id { get; set; }
+        public string? TeksMs { get; set; }
+        public string? TeksEn { get; set; }
+        public int Susunan { get; set; }
+        public bool Aktif { get; set; }
+    }
+}

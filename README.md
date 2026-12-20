@@ -631,3 +631,23 @@ New settings in Parameter sistem, group "Peta penjejakan langsung" (V0013, all G
   default temperature and length, timeout, per-user per-minute and per-day limits, history length, passages per question,
   masking, retention). Admin changes are audited.
 - **Dev without a GPU:** `python3 scripts/llm_palsu.py` answers on Ollama's port with canned text (used by CI e2e).
+
+### Tanya APAD: public chatbot (portal and public app)
+
+| Screen | Path | Who |
+|---|---|---|
+| Chat bubble on every public page (hidden after login), BM/EN toggle, suggested questions, sources, thumbs feedback | widget, full page `/awam/sembang` | anyone, no login |
+| "Tanya" tab in the public app (`pmhs_awam`) | app | anyone |
+| Usage tiles, transcripts with feedback filter, greeting/disclaimer/off/busy texts, suggested questions | `/pentadbiran/chatbot-awam` | `pentadbir-sistem` |
+| Public prompt, model, temperature (feature `SEMBANG_AWAM`), "Awam" flag per knowledge document | `/pentadbiran/pembantu-ai` | `pentadbir-sistem` |
+
+- **Same on-prem model** as Pembantu AI. API: `GET /api/awam/sembang/status`, `POST /api/awam/sembang` (SSE),
+  `POST /api/awam/sembang/maklum-balas`. The portal relays these and requires the `X-Pmhs-Sembang` header.
+- **Public knowledge only.** Searches documents marked *Awam*, the public FAQ, APAD offices, hotlines and licence classes.
+  Staff-only documents never reach the public prompt.
+- **Live data without tool calling.** A complaint reference (`ADU-yymmdd-XXXXXX`) in the question adds its status, a stop
+  code or name adds the next arrivals, and notice words add matching service notices. Each is switchable.
+- **Abuse limits.** Per-visitor minute/day limits (visitor = HMAC of IP, never stored raw), an all-visitors daily budget,
+  max concurrent answers, max message length and messages per session. Personal data in questions is masked before the model.
+- **Dynamic.** Parameter group `llm_awam.` (main switch, show on portal/app, all limits, live-data switches, how many
+  context messages and passages, store transcript text, retention days), texts and suggestions in BM and EN, prompt in `ai.kegunaan`.

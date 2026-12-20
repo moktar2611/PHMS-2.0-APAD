@@ -89,4 +89,10 @@ public static class TindakanAudit
     public const string DokumenAiDicipta = "DOKUMEN_AI_DICIPTA";
     public const string DokumenAiDikemasKini = "DOKUMEN_AI_DIKEMAS_KINI";
     public const string DokumenAiDipadam = "DOKUMEN_AI_DIPADAM";
+
+    // Chatbot awam (Tanya APAD).
+    public const string TeksChatbotAwamDikemasKini = "TEKS_CHATBOT_AWAM_DIKEMAS_KINI";
+    public const string CadanganChatbotAwamDicipta = "CADANGAN_CHATBOT_AWAM_DICIPTA";
+    public const string CadanganChatbotAwamDikemasKini = "CADANGAN_CHATBOT_AWAM_DIKEMAS_KINI";
+    public const string CadanganChatbotAwamDipadam = "CADANGAN_CHATBOT_AWAM_DIPADAM";
 }

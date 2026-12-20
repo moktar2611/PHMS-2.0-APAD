@@ -61,6 +61,49 @@ public static partial class PangkalanPengetahuan
         return baris.Select((b, i) => new Petikan(i + 1, b.Tajuk, b.Sumber, b.Teks)).ToList();
     }
 
+    /// <summary>
+    /// Search for the public chatbot: only material that is already public. Knowledge-base documents marked awam, the FAQ,
+    /// APAD offices, public hotlines and licence class descriptions. Internal documents are never returned here.
+    /// </summary>
+    public static async Task<IReadOnlyList<Petikan>> CariAwamAsync(NpgsqlConnection conn, string soalan, int had, CancellationToken ct)
+    {
+        if (had <= 0 || Pertanyaan(soalan) is not { } q) return [];
+        var baris = await conn.QueryAsync<(string Tajuk, string? Sumber, string Teks)>(new CommandDefinition("""
+            WITH q AS (SELECT to_tsquery('simple', @q) AS q)
+            SELECT tajuk, sumber, teks FROM (
+                SELECT CASE WHEN EXISTS (SELECT 1 FROM ai.petikan p2 WHERE p2.dokumen_id = d.id AND p2.urutan > 1)
+                            THEN d.tajuk || ' (bahagian ' || p.urutan || ')' ELSE d.tajuk END AS tajuk,
+                       d.sumber, p.teks, ts_rank(p.tsv, q.q) AS skor
+                FROM ai.petikan p JOIN ai.dokumen d ON d.id = p.dokumen_id, q
+                WHERE d.aktif AND d.awam AND p.tsv @@ q.q
+                UNION ALL
+                SELECT 'Soalan lazim: ' || s.soalan, s.sumber_url, s.jawapan, ts_rank(to_tsvector('simple', s.soalan || ' ' || s.jawapan), q.q)
+                FROM tadbir.soalan_lazim s, q
+                WHERE s.aktif AND to_tsvector('simple', s.soalan || ' ' || s.jawapan) @@ q.q
+                UNION ALL
+                SELECT 'Pejabat APAD: ' || o.nama, o.sumber_url,
+                       o.nama || E'\nAlamat: ' || o.alamat || COALESCE(E'\nTelefon: ' || o.telefon, '') || COALESCE(E'\nFaks: ' || o.faks, '')
+                           || COALESCE(E'\nWaktu operasi: ' || o.waktu_operasi, ''),
+                       ts_rank(to_tsvector('simple', o.nama || ' ' || o.wilayah || ' ' || o.alamat || ' ' || COALESCE(o.waktu_operasi, '')), q.q)
+                FROM tadbir.pejabat o, q
+                WHERE o.aktif AND to_tsvector('simple', o.nama || ' ' || o.wilayah || ' ' || o.alamat || ' ' || COALESCE(o.waktu_operasi, '')) @@ q.q
+                UNION ALL
+                SELECT 'Talian awam APAD: ' || t.label, COALESCE(t.sumber_url, CASE WHEN t.pautan ~ '^https?://' THEN t.pautan END),
+                       t.label || ': ' || t.nilai, ts_rank(to_tsvector('simple', t.label || ' ' || t.nilai), q.q)
+                FROM tadbir.talian_awam t, q
+                WHERE t.aktif AND to_tsvector('simple', t.label || ' ' || t.nilai) @@ q.q
+                UNION ALL
+                SELECT 'Kelas lesen ' || k.kod || ': ' || k.nama, k.sumber_url, k.nama || ' (' || k.kod || '). ' || k.keterangan,
+                       ts_rank(to_tsvector('simple', k.kod || ' ' || k.nama || ' ' || k.keterangan), q.q)
+                FROM teras.kategori_permit k, q
+                WHERE k.keterangan IS NOT NULL AND to_tsvector('simple', k.kod || ' ' || k.nama || ' ' || k.keterangan) @@ q.q
+            ) x
+            ORDER BY skor DESC
+            LIMIT @had
+            """, new { q, had }, cancellationToken: ct));
+        return baris.Select((b, i) => new Petikan(i + 1, b.Tajuk, b.Sumber, b.Teks)).ToList();
+    }
+
     /// <summary>Splits a document into passages of about <see cref="SaizPetikan"/> characters on paragraph boundaries.</summary>
     public static IReadOnlyList<string> Pecah(string kandungan)
     {

@@ -89,4 +89,31 @@ void main() {
       expect(q.bilangan, 0);
     });
   });
+
+  test('server-sent events are split as they arrive, keeping an unfinished event for later', () {
+    final (satu, baki) = pecahPeristiwa('event: mula\ndata: {"sesiId":"s1"}\n\nevent: token\ndata: {"t":"Hel');
+    expect(satu.single.nama, 'mula');
+    expect(satu.single.data['sesiId'], 's1');
+    final (dua, baki2) = pecahPeristiwa('${baki}lo"}\n\nevent: tamat\ndata: {"mesejId":9}\n\n');
+    expect(dua.map((e) => e.nama), ['token', 'tamat']);
+    expect(dua.first.data['t'], 'Hello');
+    expect(baki2, '');
+  });
+
+  test('chatbot stream refusal carries the admin text and its code', () async {
+    final api = KlienApi(
+      Uri.parse('http://pmhs/'),
+      klien: MockClient(
+        (r) async => http.Response(
+          jsonEncode({'title': 'Terlalu ramai pengguna.', 'kod': 'SIBUK'}),
+          429,
+          headers: {'content-type': 'application/problem+json'},
+        ),
+      ),
+    );
+    await expectLater(
+      api.strimPeristiwa('api/awam/sembang', {'mesej': 'hai'}).toList(),
+      throwsA(isA<RalatApi>().having((e) => e.mesej, 'mesej', 'Terlalu ramai pengguna.').having((e) => e.medan['kod'], 'kod', ['SIBUK'])),
+    );
+  });
 }

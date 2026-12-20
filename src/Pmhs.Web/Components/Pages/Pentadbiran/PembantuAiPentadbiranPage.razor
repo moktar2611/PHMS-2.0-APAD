@@ -9,7 +9,8 @@
 <h1><Ikon Nama="ai" /> Pembantu AI (LLM dalaman)</h1>
 <p>Model bahasa besar sumber terbuka yang dijalankan dalam pelayan APAD sendiri (vLLM atau Ollama). Tentukan fungsi yang dibuka, siapa yang boleh
     menggunakannya, model dan arahannya, serta dokumen rujukan bagi pembantu sembang. Suis utama, had penggunaan, penyamaran data peribadi dan tempoh simpanan
-    ditetapkan dalam <a href="/pentadbiran/parameter">Parameter sistem</a> (kumpulan Pembantu AI).</p>
+    ditetapkan dalam <a href="/pentadbiran/parameter">Parameter sistem</a> (kumpulan Pembantu AI). Chatbot untuk orang awam diurus dalam
+    <a href="/pentadbiran/chatbot-awam">Chatbot awam (Tanya APAD)</a>.</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
@@ -43,6 +44,13 @@
         <EditForm Model="Borang" FormName="kegunaan" OnSubmit="SimpanAsync" Enhance="false" class="borang">
             <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            @if (dipilih.Kod == PmhsAiClient.KodAwam)
+            {
+                <p class="bantuan">Fungsi ini untuk orang awam tanpa log masuk, jadi tiada peranan. Had penggunaan, sumber data langsung dan teks paparan
+                    ditetapkan dalam <a href="/pentadbiran/chatbot-awam">Chatbot awam</a>.</p>
+            }
+            else
+            {
             <fieldset>
                 <legend>Peranan yang boleh menggunakan</legend>
                 <div class="grid-peranan">
@@ -53,6 +61,7 @@
                     @if (Boleh("pengendali-syarikat")) { <label><InputCheckbox @bind-Value="Borang.Pengendali" /> Pengendali Syarikat (data syarikat sendiri sahaja)</label> }
                 </div>
             </fieldset>
+            }
             <label>
                 Model
                 <InputSelect @bind-Value="Borang.Model">
@@ -84,7 +93,7 @@
                 {
                     <tr class="@(k.Aktif ? "" : "mati")">
                         <td><strong>@k.Nama</strong><br /><span class="kecil">@k.Keterangan</span></td>
-                        <td>@(k.Peranan.Length == 0 ? "Tiada" : string.Join(", ", k.Peranan.Select(Label.PerananRingkas)))</td>
+                        <td>@(k.Kod == PmhsAiClient.KodAwam ? "Orang awam (tanpa log masuk)" : k.Peranan.Length == 0 ? "Tiada" : string.Join(", ", k.Peranan.Select(Label.PerananRingkas)))</td>
                         <td><code>@(k.Model ?? "lalai")</code></td>
                         <td>@(k.Suhu?.ToString("0.00", CultureInfo.InvariantCulture) ?? "lalai") / @(k.TokenMaks?.ToString(CultureInfo.InvariantCulture) ?? "lalai")</td>
                         <td>@(k.Aktif ? "Aktif" : "Dimatikan")</td>
@@ -135,6 +144,7 @@
             <label>Muat naik fail teks <input type="file" accept=".txt,.md,text/plain,text/markdown" data-ai-fail="BorangDok.Kandungan" /></label>
             <label>Kandungan <InputTextArea class="teks" @bind-Value="BorangDok.Kandungan" required rows="12" /></label>
             <label class="pilihan"><InputCheckbox @bind-Value="BorangDok.Aktif" /> Aktif (digunakan sebagai rujukan)</label>
+            <label class="pilihan"><InputCheckbox @bind-Value="BorangDok.Awam" /> Awam: chatbot awam Tanya APAD juga boleh memetik dokumen ini (hanya untuk maklumat yang sudah terbuka kepada orang ramai)</label>
             <div class="tindakan"><button type="submit">Simpan dokumen</button> <a href="/pentadbiran/pembantu-ai#dokumen">Batal</a></div>
         </EditForm>
     }
@@ -156,7 +166,7 @@
                         <td><strong>@d.Tajuk</strong><br /><span class="kecil">@d.Panjang.ToString("N0", CultureInfo.InvariantCulture) aksara</span></td>
                         <td class="kecil">@(d.Sumber ?? "-")</td>
                         <td>@d.BilanganPetikan</td>
-                        <td>@(d.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@(d.Aktif ? "Aktif" : "Tidak aktif")@if (d.Awam) { <br /><span class="ai-keutamaan rendah">Awam</span> }</td>
                         <td class="kecil">@Label.Masa(d.DikemasKiniPada)<br />@d.DikemasKiniOleh</td>
                         <td>
                             <a href="/pentadbiran/pembantu-ai?dokumen=@d.Id#dokumen">Kemas kini</a>
@@ -271,7 +281,7 @@
         }
         if (DokMasuk is null && long.TryParse(Dokumen, CultureInfo.InvariantCulture, out var id) && await Ai.DokumenAsync(id) is { } dok)
         {
-            BorangDok = new BorangDokumen { Id = dok.Id, Tajuk = dok.Tajuk, Sumber = dok.Sumber, Kandungan = dok.Kandungan, Aktif = dok.Aktif };
+            BorangDok = new BorangDokumen { Id = dok.Id, Tajuk = dok.Tajuk, Sumber = dok.Sumber, Kandungan = dok.Kandungan, Aktif = dok.Aktif, Awam = dok.Awam };
         }
     }
 
@@ -323,7 +333,7 @@
 
     private async Task SimpanDokumenAsync()
     {
-        var h = await Ai.SimpanDokumenAsync(BorangDok.Id, new DokumenAiMasuk(BorangDok.Tajuk ?? "", BorangDok.Sumber, BorangDok.Kandungan ?? "", BorangDok.Aktif));
+        var h = await Ai.SimpanDokumenAsync(BorangDok.Id, new DokumenAiMasuk(BorangDok.Tajuk ?? "", BorangDok.Sumber, BorangDok.Kandungan ?? "", BorangDok.Aktif, BorangDok.Awam));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/pentadbiran/pembantu-ai?mesej={Uri.EscapeDataString($"Dokumen \"{BorangDok.Tajuk}\" disimpan.")}#dokumen");
@@ -375,5 +385,6 @@
         public string? Sumber { get; set; }
         public string? Kandungan { get; set; }
         public bool Aktif { get; set; }
+        public bool Awam { get; set; }
     }
 }
