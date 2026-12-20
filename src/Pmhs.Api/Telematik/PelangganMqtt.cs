@@ -15,7 +15,11 @@ public sealed class TetapanMqtt
     public bool Tls { get; set; }
     public string? NamaPengguna { get; set; }
     public string? KataLaluan { get; set; }
+    /// <summary>MQTT client id. "{hos}" is replaced by the machine (pod) name: with several ingestion pods each needs its
+    /// own id, or the broker disconnects one when the next connects.</summary>
     public string IdKlien { get; set; } = "pmhs-api";
+
+    public string IdKlienSebenar => IdKlien.Replace("{hos}", Environment.MachineName, StringComparison.Ordinal);
     /// <summary>
     /// pmhs/telematik/{provider code}/{registration no}. With several API instances use an MQTT 5 shared subscription,
     /// e.g. "$share/pmhs-api/pmhs/telematik/+/+", so each message is processed once.
@@ -61,7 +65,7 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
 
         var pilihan = new MqttClientOptionsBuilder()
             .WithTcpServer(tetapan.Hos, tetapan.Port)
-            .WithClientId(tetapan.IdKlien)
+            .WithClientId(tetapan.IdKlienSebenar)
             .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V500)
             .WithCleanStart(false)
             .WithSessionExpiryInterval(3600);

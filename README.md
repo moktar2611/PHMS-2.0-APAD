@@ -459,11 +459,13 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
 
 ## Not done yet
 
-- Production config: secrets from OpenBao, TLS, Kong in front of the API, Helm charts.
+- Production config: secrets from OpenBao, TLS, Kong in front of the API (a Helm chart now exists, see
+  [docs/operasi.md](docs/operasi.md)).
 - Token refresh in the portal (the cookie currently expires with the Keycloak idle timeout, 30 minutes).
 - PostgreSQL row-level security as a second line behind the API's company filter.
 - Malay translations for Keycloak's login pages (Keycloak ships no `ms` bundle).
-- SF-ADM items not in M2 yet: backup and restore screens, database maintenance, integration/API supervision,
+- SF-ADM items not in M2 yet: backup and restore screens (status is on Pentadbiran > Status sistem; runbook in
+  [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-pemulihan.md)), database maintenance, integration/API supervision,
   announcements. Welcome emails need an SMTP relay; until then the
   administrator hands over the temporary password.
 - API audit trail IP behind Kong (the portal has forwarded-headers support; the API still logs the gateway's IP).
@@ -687,3 +689,22 @@ Bursa Carbon Exchange) would need an accredited methodology and third-party veri
 
 Demo data: `python3 scripts/data_demo_karbon.py` (five operators, 25 vehicles, 12 months of backfilled GPS, statements
 for the last three months). DEMO ONLY: it writes GPS history straight into the database.
+
+## Operations: monitoring, backup, e-mail, exports, load test
+
+From the 2026-12-20 module audit ("Now" and "Next" batches). Full guide: [docs/operasi.md](docs/operasi.md);
+backup and recovery runbook: [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-pemulihan.md).
+
+- Background jobs can no longer stop the API; each run is logged in `tadbir.status_kerja` and shown on
+  Pentadbiran > Status sistem with its last error.
+- Process roles (`Proses__Peranan` = web | pengambilan | kerja) and a Helm chart (`deploy/helm/pmhs`) with a
+  migration Job; production Keycloak realm without test clients (`keycloak/realm-pmhs-produksi.json`).
+- OpenTelemetry traces, metrics and logs from API and portal; `docker compose --profile pemantauan up -d` starts
+  Collector, Prometheus, Loki, Tempo and Grafana with a PMHS dashboard and 9 alert rules.
+- GPS duplicates dropped by a unique key (counted as `pendua`); data retention parameters (`simpan.*`, 0 = keep).
+- Retries and circuit breakers on outbound calls (Keycloak, provider pulls, GTFS downloads).
+- Audit of reads of personal data (driver profile, driver search, complaint, exports), switch `audit.log_capaian`.
+- CSV / Excel / Print on the main list pages, every export in Pentadbiran > Log eksport (`eksport.baris_maks`).
+- E-mail notifications per rule (SMTP, queue with retries, `emel.*` parameters); Mailpit with `--profile emel`.
+- pgBackRest backup and monthly restore drill scripts (`scripts/sandaran/`), backup status on the Status page.
+- CodeQL, Trivy, SBOM, Dependabot, coverage report in CI; k6 load test (`tests/beban/pmhs.js`, manual workflow).

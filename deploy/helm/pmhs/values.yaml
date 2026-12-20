@@ -17,6 +17,7 @@ konfigurasi:
   Mqtt__Port: "8883"
   Mqtt__Tls: "true"
   Mqtt__Topik: "$share/pmhs-api/pmhs/telematik/+/+"   # shared subscription: each message to one ingestion pod
+  Mqtt__IdKlien: "pmhs-api-{hos}"   # one MQTT client id per pod
   Emel__Hos: ""                    # empty = no notification e-mails
   Emel__Port: "587"
   Emel__Tls: StartTls

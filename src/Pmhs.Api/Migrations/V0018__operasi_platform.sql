@@ -123,7 +123,7 @@ ON CONFLICT DO NOTHING;
 -- Written by scripts/sandaran/*.sh after each pgBackRest run and restore drill; read by Status sistem.
 CREATE TABLE tadbir.log_sandaran (
     id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    jenis       text        NOT NULL CHECK (jenis IN ('PENUH', 'BERBEZA', 'INKREMEN', 'UJI_PULIH')),
+    jenis       text        NOT NULL CHECK (jenis IN ('PENUH', 'BERBEZA', 'INKREMEN', 'UJI_PULIH', 'PEMULIHAN')),
     mula        timestamptz NOT NULL,
     tamat       timestamptz NOT NULL,
     berjaya     boolean     NOT NULL,
