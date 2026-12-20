@@ -1,0 +1,6 @@
+apiVersion: v2
+name: pmhs
+description: PMHS 2.0 (APAD) - API in separately scaled roles (web, pengambilan, kerja) and the Blazor portal.
+type: application
+version: 0.1.0
+appVersion: "2.0.0"

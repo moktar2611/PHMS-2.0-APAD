@@ -134,9 +134,9 @@ public sealed class PenyiarLangsung(NpgsqlDataSource db, ILogger<PenyiarLangsung
             {
                 return;
             }
-            catch (Exception e) when (e is NpgsqlException or InvalidOperationException or TimeoutException)
+            catch (Exception e)
             {
-                // Database restart or failover: keep the streams open and try again; browsers keep their last positions.
+                // Database restart or failover, or any other failure: keep the streams open and try again; browsers keep their last positions.
                 log.LogWarning(e, "Peta langsung: gagal membaca kedudukan baharu, cuba lagi.");
                 sejak = null;
             }

@@ -1,0 +1,27 @@
+# Development override: turns on WAL archiving with pgBackRest on the local database so the backup and restore-drill
+# scripts can be tried end to end.
+#   docker compose -f docker-compose.yml -f deploy/sandaran/compose.sandaran.yml up -d postgres
+#   scripts/sandaran/sandaran.sh penuh        # then: berbeza / inkremen
+#   scripts/sandaran/uji_pulih.sh
+services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=pmhs archive-push %p
+      - -c
+      - archive_timeout=60
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=5
+    volumes:
+      - ./deploy/sandaran/pgbackrest-dev.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      - pgbackrest:/var/lib/pgbackrest
+    environment:
+      PGBACKREST_CONFIG: /etc/pgbackrest/pgbackrest.conf
+
+volumes:
+  pgbackrest:

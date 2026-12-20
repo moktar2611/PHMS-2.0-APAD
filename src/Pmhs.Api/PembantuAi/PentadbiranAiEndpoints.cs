@@ -254,7 +254,7 @@ public static partial class PentadbiranAiEndpoints
 }
 
 /// <summary>Daily clean-up: conversations idle past llm.simpan_perbualan_hari and call logs past llm.simpan_log_hari.</summary>
-public sealed class PerkhidmatanPembantuAi(NpgsqlDataSource db, IConfiguration config, ILogger<PerkhidmatanPembantuAi> log) : BackgroundService
+public sealed class PerkhidmatanPembantuAi(NpgsqlDataSource db, IConfiguration config, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanPembantuAi> log) : BackgroundService
 {
     public static async Task<(int Perbualan, int Log)> BersihkanAsync(NpgsqlConnection conn, CancellationToken ct)
     {
@@ -282,22 +282,18 @@ public sealed class PerkhidmatanPembantuAi(NpgsqlDataSource db, IConfiguration c
         if (!config.GetValue("Llm:PembersihanAktif", true)) return;
         while (!stoppingToken.IsCancellationRequested)
         {
-            try
+            await kerja.JalankanAsync("BERSIH_PEMBANTU_AI", async ct =>
             {
-                await using var conn = await db.OpenConnectionAsync(stoppingToken);
+                await using var conn = await db.OpenConnectionAsync(ct);
                 var jam = Stopwatch.StartNew();
-                var (p, l) = await BersihkanAsync(conn, stoppingToken);
-                var a = await BersihkanAwamAsync(conn, stoppingToken);
+                var (p, l) = await BersihkanAsync(conn, ct);
+                var a = await BersihkanAwamAsync(conn, ct);
                 if (p + l + a > 0)
                 {
                     log.LogInformation("Pembantu AI: {Perbualan} perbualan, {Awam} perbualan awam dan {Log} log lama dipadam ({Ms} ms)",
                         p, a, l, jam.ElapsedMilliseconds);
                 }
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                log.LogWarning(e, "Pembersihan Pembantu AI gagal");
-            }
+            }, stoppingToken);
             await Task.Delay(TimeSpan.FromHours(6), stoppingToken);
         }
     }

@@ -23,14 +23,32 @@ using Pmhs.Api.Perancang;
 using Pmhs.Api.Perancang.Gtfs;
 using Pmhs.Api.PetaLangsung;
 using Pmhs.Api.PetiNotifikasi;
+using Pmhs.Api.Sistem;
 using Pmhs.Api.Teksi;
 using Pmhs.Api.Telematik;
 
 var builder = WebApplication.CreateBuilder(args);
 KonfigurasiSelamat.Semak(builder.Configuration, builder.Environment);
 
+// Which roles this process runs (web, pengambilan, kerja; default all), metrics/traces/logs, and job safety.
+var perananProses = new PerananProses(builder.Configuration["Proses:Peranan"]);
+builder.Services.AddSingleton(perananProses);
+builder.AddTelemetriPmhs("pmhs-api", perananProses.ToString());
+// A job that still throws despite PencatatKerja must not stop the API (the .NET default is to stop the host).
+builder.Services.Configure<HostOptions>(o => o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
+builder.Services.AddSingleton<PencatatKerja>();
+
 var connectionString = builder.Configuration.GetConnectionString("Pmhs")
     ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set.");
+
+// Deployment step (Helm pre-upgrade Job): apply database migrations and exit, so API pods start with
+// Database:MigrateOnStartup=false and several replicas never race to migrate.
+if (args.Contains("--migrasi-sahaja"))
+{
+    using var lf = LoggerFactory.Create(l => l.AddSimpleConsole());
+    PenghijrahanPangkalanData.Jalankan(connectionString, lf.CreateLogger("Migrasi"));
+    return;
+}
 
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
@@ -96,6 +114,11 @@ builder.Services.AddAuthorizationBuilder()
         c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
         || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)));
 
+// Behind the ingress / Kong: take the client address and scheme from X-Forwarded-* so the audit trail, export log and
+// per-IP limits see the real caller (security review open item 5). Off unless ProksiTerbalik:Aktif; only the listed
+// proxies or networks are trusted.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o => KonfigurasiSelamat.ProksiDipercayai(o, builder.Configuration));
+
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
 builder.Services.AddProblemDetails();
@@ -107,16 +130,18 @@ builder.Configuration.GetSection("Keycloak").Bind(kcAdmin);
 builder.Services.AddSingleton(kcAdmin);
 builder.Services.AddSingleton<TokenPentadbirKeycloak>();
 builder.Services.AddExceptionHandler<RalatKeycloakHandler>();
-builder.Services.AddHttpClient<IPengurusanPengguna, KeycloakPengurusanPengguna>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<IPengurusanPengguna, KeycloakPengurusanPengguna>()
+    .DenganKetahanan(cubaan: TimeSpan.FromSeconds(10), jumlah: TimeSpan.FromSeconds(25));
 
 // Telematik Berpusat (SF-TB): REST pull from providers and MQTT ingestion run as background services.
-builder.Services.AddHttpClient<PenarikTelematik>(c => c.Timeout = TimeSpan.FromSeconds(30));
-builder.Services.AddHostedService<PerkhidmatanTarik>();
+builder.Services.AddHttpClient<PenarikTelematik>()
+    .DenganKetahanan(cubaan: TimeSpan.FromSeconds(30), jumlah: TimeSpan.FromSeconds(75));
+builder.Services.AddKerjaLatar<PerkhidmatanTarik>(perananProses, PerananProses.Pengambilan);
 var mqtt = new TetapanMqtt();
 builder.Configuration.GetSection("Mqtt").Bind(mqtt);
 builder.Services.AddSingleton(mqtt);
 builder.Services.AddSingleton<PelangganMqtt>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<PelangganMqtt>());
+builder.Services.AddKerjaLatarTunggal<PelangganMqtt>(perananProses, PerananProses.Pengambilan);
 
 // Pangkalan Data Pemandu (SF-PDP) and agency connectors (SF-API). Only stubs exist until APAD obtains agency specs.
 var integrasi = new TetapanIntegrasi();
@@ -136,7 +161,7 @@ builder.Services.AddScoped<RepositoriPemandu>();
 // Mod Bas (SF-BAS) and Mod Barangan (SF-BRG): trip generation and evaluation, delivery ETA, document checks.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PenilaiOperasi>();
-builder.Services.AddHostedService<PerkhidmatanOperasi>();
+builder.Services.AddKerjaLatar<PerkhidmatanOperasi>(perananProses, PerananProses.Kerja);
 builder.Services.AddSingleton<IPuspakom, StubPuspakom>();
 builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPuspakom>());
 
@@ -144,23 +169,31 @@ builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IPus
 builder.Services.AddSingleton<IMotac, StubMotac>();
 builder.Services.AddSingleton<ISambunganAgensi>(sp => sp.GetRequiredService<IMotac>());
 builder.Services.AddSingleton<PenyemakTobtab>();
-builder.Services.AddHostedService<PerkhidmatanTobtab>();
+builder.Services.AddKerjaLatar<PerkhidmatanTobtab>(perananProses, PerananProses.Kerja);
 
 // Driver app (SF-MOB): reward points and "trip without checklist" alerts.
 builder.Services.AddSingleton<PenilaiAplikasi>();
-builder.Services.AddHostedService<PerkhidmatanAplikasi>();
+builder.Services.AddKerjaLatar<PerkhidmatanAplikasi>(perananProses, PerananProses.Kerja);
 
 // In-app notifications: events come from database triggers (V0011); this job adds expiry reminders and clears old rows.
 builder.Services.AddSingleton<PenyemakLuput>();
-builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
+builder.Services.AddKerjaLatar<PerkhidmatanNotifikasi>(perananProses, PerananProses.Kerja);
+// E-mail channel for notification rules marked "E-mel" (SMTP in section Emel; off when Emel:Hos is empty).
+var emel = new TetapanEmel();
+builder.Configuration.GetSection("Emel").Bind(emel);
+builder.Services.AddSingleton(emel);
+builder.Services.AddSingleton<IPosEmel, PosEmelSmtp>();
+builder.Services.AddScoped<PenghantarEmel>();
+builder.Services.AddKerjaLatar<PerkhidmatanEmel>(perananProses, PerananProses.Kerja);
 
 // Journey Planner for every mode: imported GTFS timetables (rail, Rapid bus, ferry), cached in memory, refreshed daily.
 builder.Services.AddSingleton<RangkaianGtfs>();
-builder.Services.AddHttpClient<PemuatGtfs>(c => c.Timeout = TimeSpan.FromMinutes(5));
-builder.Services.AddHostedService<PerkhidmatanGtfs>();
+builder.Services.AddHttpClient<PemuatGtfs>()
+    .DenganKetahanan(cubaan: TimeSpan.FromMinutes(5), jumlah: TimeSpan.FromMinutes(11), ulangMaks: 1);
+builder.Services.AddKerjaLatar<PerkhidmatanGtfs>(perananProses, PerananProses.Kerja);
 // Peta Penjejakan Langsung: pushes new fixes and alerts to open live-map streams (SSE).
 builder.Services.AddSingleton<PenyiarLangsung>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<PenyiarLangsung>());
+builder.Services.AddKerjaLatarTunggal<PenyiarLangsung>(perananProses, PerananProses.Web);
 // Pembantu AI: on-premise open-source LLM behind an OpenAI-compatible API (vLLM in production, Ollama in development).
 // Per-call timeouts come from llm.tamat_masa_saat, so the HttpClient itself does not time out.
 var llm = new TetapanLlm();
@@ -168,12 +201,17 @@ builder.Configuration.GetSection("Llm").Bind(llm);
 builder.Services.AddSingleton(llm);
 builder.Services.AddHttpClient<IKlienLlm, KlienLlm>(c => c.Timeout = Timeout.InfiniteTimeSpan);
 builder.Services.AddSingleton<PengawalAi>();
+builder.Services.AddSingleton<PengesahBukti>(); // proof-of-work anti-robot check on public forms (captcha.*)
 builder.Services.AddSingleton<PengawalAwam>(); // public chatbot "Tanya APAD": visitor limits and concurrent answers
-builder.Services.AddHostedService<PerkhidmatanPembantuAi>();
+builder.Services.AddKerjaLatar<PerkhidmatanPembantuAi>(perananProses, PerananProses.Kerja);
 
 // Pelepasan & kredit karbon: daily distance and emission per registered vehicle from the GPS fixes (V0016).
 builder.Services.AddSingleton<PengiraKarbon>();
-builder.Services.AddHostedService<PerkhidmatanKarbon>();
+builder.Services.AddKerjaLatar<PerkhidmatanKarbon>(perananProses, PerananProses.Kerja);
+
+// Retention settings (group "simpan"), applied every 6 hours.
+builder.Services.AddSingleton<PengekalanData>();
+builder.Services.AddKerjaLatar<PerkhidmatanPengekalan>(perananProses, PerananProses.Kerja);
 
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
@@ -206,6 +244,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
     PenghijrahanPangkalanData.Jalankan(connectionString, app.Logger);
 }
 
+if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false)) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.Use((ctx, next) =>
@@ -233,6 +272,7 @@ pentadbiran.MapGet("/ping", () => new { ok = true });
 pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
+pentadbiran.MapCutiUmum();
 pentadbiran.MapPentadbiranTelematik();
 pentadbiran.MapPentadbiranPdp();
 pentadbiran.MapPentadbiranKawasan();
@@ -276,6 +316,7 @@ app.MapPengurusanAplikasi();
 app.MapPembantuAi();
 app.MapChatbotAwam();
 app.MapKarbon(pentadbiran);
+app.MapEksport(pentadbiran);
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

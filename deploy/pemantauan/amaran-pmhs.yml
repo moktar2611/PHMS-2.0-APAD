@@ -1,0 +1,70 @@
+# Alert rules for PMHS 2.0 (audit 2026-12-20, item C3). Thresholds are GUESSES to tune after the first weeks of live
+# traffic. Route them with Alertmanager (or Grafana alerting) to the 24/7 support team.
+groups:
+  - name: pmhs
+    rules:
+      - alert: PmhsKerjaLatarGagal
+        expr: sum by (kerja) (increase(pmhs_kerja_pusingan_total{keputusan="gagal"}[15m])) > 0
+        for: 5m
+        labels: { tahap: amaran }
+        annotations:
+          ringkasan: "Kerja latar {{ $labels.kerja }} gagal"
+          keterangan: "Lihat Pentadbiran > Status sistem dan log aplikasi (Loki) untuk ralat penuh."
+
+      - alert: PmhsKerjaLatarBerhenti
+        # Jobs that run every minute or more often: no round at all for 15 minutes means the job or its pod stopped.
+        expr: sum by (kerja) (increase(pmhs_kerja_pusingan_total{kerja=~"OPERASI_BAS_BARANGAN|TARIK_TELEMATIK"}[15m])) == 0
+        for: 5m
+        labels: { tahap: kritikal }
+        annotations:
+          ringkasan: "Kerja latar {{ $labels.kerja }} tidak berjalan"
+
+      - alert: PmhsTelematikSenyap
+        expr: sum(rate(pmhs_telematik_kedudukan_total{jenis="baharu"}[10m])) == 0
+        for: 10m
+        labels: { tahap: kritikal }
+        annotations:
+          ringkasan: "Tiada kedudukan GPS baharu diterima selama 10 minit"
+          keterangan: "Semak broker MQTT, penyedia telematik (Pentadbiran > Penyedia) dan pod peranan pengambilan."
+
+      - alert: PmhsKelewatanGpsTinggi
+        expr: histogram_quantile(0.95, sum by (le) (rate(pmhs_telematik_kelewatan_seconds_bucket[5m]))) > 120
+        for: 10m
+        labels: { tahap: amaran }
+        annotations:
+          ringkasan: "95% kedudukan GPS tiba lebih 2 minit selepas direkodkan"
+
+      - alert: PmhsKadarPenduaTinggi
+        expr: sum(rate(pmhs_telematik_kedudukan_total{jenis="pendua"}[15m])) / clamp_min(sum(rate(pmhs_telematik_kedudukan_total[15m])), 1e-9) > 0.2
+        for: 15m
+        labels: { tahap: makluman }
+        annotations:
+          ringkasan: "Lebih 20% kedudukan GPS adalah pendua (penyedia menghantar semula)"
+
+      - alert: PmhsResponLambat
+        # Proposal BF-AS-01: response within 5 seconds. Streams (live map, chat) are excluded.
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_route!~".*(strim|sembang).*"}[5m]))) > 5
+        for: 10m
+        labels: { tahap: amaran }
+        annotations:
+          ringkasan: "95% permintaan API mengambil lebih 5 saat"
+
+      - alert: PmhsRalatPelayan
+        expr: sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 1e-9) > 0.01
+        for: 10m
+        labels: { tahap: amaran }
+        annotations:
+          ringkasan: "Lebih 1% permintaan API berakhir dengan ralat 5xx"
+
+      - alert: PmhsEmelGagal
+        expr: sum(increase(pmhs_notifikasi_emel_total{keputusan="gagal"}[30m])) > 5
+        labels: { tahap: amaran }
+        annotations:
+          ringkasan: "E-mel notifikasi gagal dihantar (semak pelayan SMTP)"
+
+      - alert: PmhsApiTiada
+        expr: absent_over_time(target_info{job="pmhs-api"}[5m])
+        for: 5m
+        labels: { tahap: kritikal }
+        annotations:
+          ringkasan: "Tiada metrik daripada pmhs-api selama 5 minit"

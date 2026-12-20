@@ -1,0 +1,320 @@
+{
+  "realm": "pmhs",
+  "displayName": "PMHS 2.0",
+  "enabled": true,
+  "sslRequired": "all",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "waitIncrementSeconds": 60,
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername and passwordHistory(5)",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpSupportedApplications": [
+    "totpAppFreeOTPName",
+    "totpAppGoogleName",
+    "totpAppMicrosoftAuthenticatorName"
+  ],
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "accessTokenLifespan": 300,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "ms",
+    "en"
+  ],
+  "defaultLocale": "ms",
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "browserFlow": "pmhs-browser",
+  "roles": {
+    "realm": [
+      {
+        "name": "pentadbir-sistem",
+        "description": "Pentadbir sistem PMHS (Modul Pentadbiran)"
+      },
+      {
+        "name": "pegawai-bppp",
+        "description": "Pegawai BPPP, pemilik bisnes"
+      },
+      {
+        "name": "pegawai-bat",
+        "description": "Pegawai BAT, pemilik teknikal"
+      },
+      {
+        "name": "pegawai-uppl",
+        "description": "Pegawai UPPL, penguatkuasaan"
+      },
+      {
+        "name": "pengendali-syarikat",
+        "description": "Pengguna syarikat pengendali; data terhad kepada syarikat_id sendiri"
+      },
+      {
+        "name": "sistem-telematik",
+        "description": "Akaun mesin syarikat telematik yang menghantar data kedudukan"
+      },
+      {
+        "name": "sistem-agensi",
+        "description": "Mesin: sistem agensi (JPJ/PDRM/AADK/UPPL) membaca API luaran PMHS v1. GUESS: nama peranan."
+      },
+      {
+        "name": "sistem-ehailing",
+        "description": "Mesin: platform pengendali e-hailing (EHO) menghantar profil pemandu, eVP, perjalanan dan kedudukan. GUESS: nama peranan."
+      },
+      {
+        "name": "pemandu",
+        "description": "Pemandu menggunakan aplikasi mudah alih pemandu (SF-MOB). Nama pengguna = No. KP pemandu. GUESS: nama peranan."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pmhs-web",
+      "name": "PMHS 2.0 Portal",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PMHS_RAHSIA_KLIEN_WEB}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "${PMHS_URL_PORTAL}/signin-oidc"
+      ],
+      "webOrigins": [
+        "${PMHS_URL_PORTAL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PMHS_URL_PORTAL}/signout-callback-oidc",
+        "frontchannel.logout": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "syarikat_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "syarikat_id",
+            "claim.name": "syarikat_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-pmhs-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "pmhs-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pmhs-aplikasi-pemandu",
+      "name": "PMHS 2.0 Aplikasi Mudah Alih Pemandu",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "my.gov.apad.pmhs.pemandu:/oauth2redirect"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "my.gov.apad.pmhs.pemandu:/logout"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-pmhs-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "pmhs-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pmhs-api-pentadbiran",
+      "name": "PMHS 2.0 API (Modul Pentadbiran)",
+      "description": "Akaun mesin Pmhs.Api untuk Keycloak Admin API: urus pengguna, peranan dan baca peristiwa log masuk. Rahsia ini untuk DEV/CI sahaja.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PMHS_RAHSIA_KLIEN_PENTADBIRAN}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": [],
+      "fullScopeAllowed": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-pmhs-api-pentadbiran",
+      "enabled": true,
+      "serviceAccountClientId": "pmhs-api-pentadbiran",
+      "realmRoles": [
+        "default-roles-pmhs"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "manage-users",
+          "view-events",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "pmhs-browser",
+      "description": "Log masuk pelayar: kata laluan + TOTP wajib untuk semua pengguna",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "userSetupAllowed": false,
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "flowAlias": "pmhs-browser-borang",
+          "authenticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "pmhs-browser-borang",
+      "description": "Nama pengguna, kata laluan dan OTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"syarikat_id\", \"displayName\": \"ID Syarikat\", \"validations\": {\"length\": {\"max\": 64}}, \"annotations\": {}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "eventsExpiration": 7776000,
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "pmhs-api-pentadbiran",
+        "roles": [
+          "view-users",
+          "query-users",
+          "manage-users",
+          "view-events",
+          "view-realm"
+        ]
+      }
+    ]
+  }
+}

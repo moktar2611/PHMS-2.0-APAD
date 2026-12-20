@@ -79,6 +79,21 @@ public sealed class KeycloakPengurusanPengguna(
         return users.Select((u, i) => KePengguna(u, peranan[i])).ToList();
     }
 
+    public async Task<IReadOnlyList<Pengguna>> PenggunaPerananAsync(string peranan, CancellationToken ct)
+    {
+        var hasil = new List<Pengguna>();
+        const int halaman = 200;
+        for (var mula = 0; ; mula += halaman)
+        {
+            var users = await GetAsync<List<JsonObject>>(
+                $"roles/{Uri.EscapeDataString(peranan)}/users?first={mula}&max={halaman}&briefRepresentation=false", ct);
+            hasil.AddRange(users
+                .Where(u => ((string?)u["username"])?.StartsWith("service-account-", StringComparison.Ordinal) != true)
+                .Select(u => KePengguna(u, [peranan])));
+            if (users.Count < halaman || hasil.Count >= 10_000) return hasil;
+        }
+    }
+
     public async Task<Pengguna?> DapatkanAsync(string id, CancellationToken ct)
     {
         try

@@ -3,6 +3,7 @@ library;
 
 export 'src/api.dart';
 export 'src/baris_gilir.dart';
+export 'src/bukti_kerja.dart';
 export 'src/format.dart';
 export 'src/model_apl.dart';
 export 'src/model_jp.dart';

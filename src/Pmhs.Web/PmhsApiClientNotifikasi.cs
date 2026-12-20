@@ -11,9 +11,9 @@ public sealed record SenaraiNotifikasi(int BelumDibaca, long TerkiniId, int Sela
 
 public sealed record JenisNotifikasi(string Kod, string Modul, string Nama, string Keterangan, bool Aktif, string[] Peranan,
     string[] PerananDibenarkan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat, string PembolehUbah,
-    string? PautanPegawai, string? PautanPengendali, DateTimeOffset DikemasKiniPada, string DikemasKiniOleh);
+    string? PautanPegawai, string? PautanPengendali, DateTimeOffset DikemasKiniPada, string DikemasKiniOleh, bool Emel = false);
 
-public sealed record JenisNotifikasiMasuk(bool Aktif, string[] Peranan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat);
+public sealed record JenisNotifikasiMasuk(bool Aktif, string[] Peranan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat, bool? Emel = null);
 
 public sealed record PengumumanDalamanMasuk(string Tajuk, string Isi, string[] Peranan, string? SyarikatId, string Tahap);
 

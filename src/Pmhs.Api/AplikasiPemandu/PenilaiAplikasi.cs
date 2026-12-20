@@ -104,7 +104,7 @@ public sealed class PenilaiAplikasi(NpgsqlDataSource db, IServiceScopeFactory sk
     private static DateTimeOffset DataMasa(DateTime d) => new(DateTime.SpecifyKind(d, DateTimeKind.Utc));
 }
 
-public sealed class PerkhidmatanAplikasi(PenilaiAplikasi penilai, IConfiguration config, TimeProvider masa, ILogger<PerkhidmatanAplikasi> log)
+public sealed class PerkhidmatanAplikasi(PenilaiAplikasi penilai, IConfiguration config, TimeProvider masa, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanAplikasi> log)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -113,17 +113,13 @@ public sealed class PerkhidmatanAplikasi(PenilaiAplikasi penilai, IConfiguration
         using var pemasa = new PeriodicTimer(TimeSpan.FromMinutes(Math.Max(1, config.GetValue("AplikasiPemandu:SelangMinit", 10))));
         do
         {
-            try
+            await kerja.JalankanAsync("APLIKASI_PEMANDU", async ct =>
             {
                 var kini = masa.GetUtcNow();
-                var amaran = await penilai.SemakTanpaSemakanAsync(kini, stoppingToken);
-                var mata = await penilai.KiraMataHarianAsync(PenilaiOperasi.TarikhTempatan(kini).AddDays(-1), stoppingToken);
+                var amaran = await penilai.SemakTanpaSemakanAsync(kini, ct);
+                var mata = await penilai.KiraMataHarianAsync(PenilaiOperasi.TarikhTempatan(kini).AddDays(-1), ct);
                 if (amaran + mata > 0) log.LogInformation("Aplikasi pemandu: {Amaran} amaran tanpa semakan, {Mata} rekod mata ganjaran", amaran, mata);
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Pusingan aplikasi pemandu gagal");
-            }
+            }, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

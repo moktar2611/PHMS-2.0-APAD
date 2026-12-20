@@ -94,7 +94,7 @@ else
         {
             <div class="jadual-skrol">
                 <table>
-                    <thead><tr><th>Kod</th><th>Bertolak</th><th>Hari</th><th>Sah dari</th><th>Sah hingga</th><th>Kenderaan lalai</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th>Kod</th><th>Bertolak</th><th>Hari</th><th>Sah dari</th><th>Sah hingga</th><th>Kenderaan lalai</th><th>Cuti umum</th><th>Status</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var j in laluan.Jadual)
                         {
@@ -105,6 +105,7 @@ else
                                 <td>@Label.Tarikh(j.SahDari)</td>
                                 <td>@Label.Tarikh(j.SahHingga)</td>
                                 <td>@(j.NoPendaftaranLalai ?? "-")</td>
+                                <td>@(j.Cuti switch { "IKUT_AHAD" => "Ikut Ahad", "TIDAK" => "Tidak beroperasi", _ => "Biasa" })</td>
                                 <td>@(j.Aktif ? "Aktif" : "Tidak aktif")</td>
                                 <td><AuthorizeView Roles="@Label.UrusOperasi" Context="u3"><a href="/bas/laluan/@Id?jadual=@j.Id#bop">Kemas kini</a></AuthorizeView></td>
                             </tr>
@@ -132,6 +133,14 @@ else
                 <label>Sah dari <InputDate @bind-Value="Jad.SahDari" required /></label>
                 <label>Sah hingga <InputDate @bind-Value="Jad.SahHingga" /></label>
                 <label>Kenderaan lalai <InputText @bind-Value="Jad.NoPendaftaranLalai" placeholder="cth. WXY1234" /></label>
+                <label>
+                    Hari cuti umum
+                    <InputSelect @bind-Value="Jad.Cuti">
+                        <option value="BIASA">Seperti hari biasa</option>
+                        <option value="IKUT_AHAD">Ikut jadual Ahad</option>
+                        <option value="TIDAK">Tidak beroperasi</option>
+                    </InputSelect>
+                </label>
                 <label class="pilihan"><InputCheckbox @bind-Value="Jad.Aktif" /> Aktif</label>
                 <div class="tindakan">
                     <button type="submit">@(Jad.Id is null ? "Tambah" : "Simpan")</button>
@@ -192,7 +201,7 @@ else
             Jad = new BorangJadual
             {
                 Id = e.Id, Kod = e.Kod, MasaBertolak = e.MasaBertolak, SahDari = e.SahDari, SahHingga = e.SahHingga,
-                NoPendaftaranLalai = e.NoPendaftaranLalai, Aktif = e.Aktif,
+                NoPendaftaranLalai = e.NoPendaftaranLalai, Aktif = e.Aktif, Cuti = e.Cuti ?? "BIASA",
                 H1 = hari.Contains((short)1), H2 = hari.Contains((short)2), H3 = hari.Contains((short)3), H4 = hari.Contains((short)4),
                 H5 = hari.Contains((short)5), H6 = hari.Contains((short)6), H7 = hari.Contains((short)7),
             };
@@ -254,7 +263,7 @@ else
         var hari = new[] { Jad.H1, Jad.H2, Jad.H3, Jad.H4, Jad.H5, Jad.H6, Jad.H7 }
             .Select((b, i) => (b, Hari: (short)(i + 1))).Where(x => x.b).Select(x => x.Hari).ToArray();
         var h = await Api.SimpanJadualAsync(Id, Jad.Id, new JadualMasuk(Jad.Kod ?? "", Jad.MasaBertolak ?? "", hari,
-            Jad.SahDari ?? Label.HariIni(), Jad.SahHingga, string.IsNullOrWhiteSpace(Jad.NoPendaftaranLalai) ? null : Jad.NoPendaftaranLalai, Jad.Aktif));
+            Jad.SahDari ?? Label.HariIni(), Jad.SahHingga, string.IsNullOrWhiteSpace(Jad.NoPendaftaranLalai) ? null : Jad.NoPendaftaranLalai, Jad.Aktif, Jad.Cuti ?? "BIASA"));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString($"Jadual {Jad.Kod} disimpan.")}");
@@ -293,5 +302,6 @@ else
         public DateOnly? SahHingga { get; set; }
         public string? NoPendaftaranLalai { get; set; }
         public bool Aktif { get; set; }
+        public string? Cuti { get; set; } = "BIASA";
     }
 }

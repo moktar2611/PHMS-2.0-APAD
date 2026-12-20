@@ -142,3 +142,9 @@
     muat();
     jadual();
 })();
+
+// Shared "Cetak / PDF" button on list pages (ButangEksport.razor): the browser's print dialog saves as PDF.
+// A delegated listener, because page scripts do not run again on enhanced navigation.
+document.addEventListener('click', e => {
+    if (e.target instanceof Element && e.target.closest('[data-cetak]')) window.print();
+});

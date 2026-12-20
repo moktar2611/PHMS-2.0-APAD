@@ -35,7 +35,7 @@ public static class PemanduEndpoints
 
     // ---------- List and profile ----------
 
-    private static async Task<IResult> Senarai(string? carian, string? syarikat, string? status, int? halaman, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> Senarai(string? carian, string? syarikat, string? status, int? halaman, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
         const int saiz = 50;
         var h = Math.Max(1, halaman ?? 1);
@@ -57,6 +57,12 @@ public static class PemanduEndpoints
             LIMIT @had OFFSET @mula
             """, new { kp, carian = Kosong(carian), syarikat = Kosong(syarikat)?.ToUpperInvariant(), status = Kosong(status), had = saiz + 1, mula = (h - 1) * saiz },
             cancellationToken: ct))).ToList();
+        // A search by name or IC is a look-up of personal data; plain browsing of the list is not logged.
+        if (Kosong(carian) is not null)
+        {
+            await audit.RekodCapaianAsync(TindakanAudit.CarianPemandu, null,
+                new { carian = kp ?? carian!.Trim(), syarikat, status, hasil = Math.Min(rows.Count, saiz) }, ct);
+        }
         return TypedResults.Ok(new HalamanPemandu(h, rows.Count > saiz, rows.Take(saiz).ToList()));
     }
 
@@ -95,11 +101,13 @@ public static class PemanduEndpoints
             ORDER BY t.mula DESC LIMIT 200
             """, param, cancellationToken: ct))).ToList();
 
-    private static async Task<IResult> Profil(Guid id, NpgsqlDataSource db, RepositoriPemandu repo, CancellationToken ct)
+    private static async Task<IResult> Profil(Guid id, NpgsqlDataSource db, RepositoriPemandu repo, JejakAudit audit, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var profil = await BinaProfilAsync(conn, repo, id, [], ct);
-        return profil is null ? TypedResults.NotFound() : TypedResults.Ok(profil);
+        if (profil is null) return TypedResults.NotFound();
+        await audit.RekodCapaianAsync(TindakanAudit.PemanduDilihat, id.ToString(), new { nama = profil.Nama }, ct);
+        return TypedResults.Ok(profil);
     }
 
     // ---------- Create / update ----------

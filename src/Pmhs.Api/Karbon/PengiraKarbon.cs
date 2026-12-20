@@ -73,7 +73,7 @@ public sealed class PengiraKarbon(NpgsqlDataSource db, TimeProvider masa)
 }
 
 /// <summary>Runs <see cref="PengiraKarbon.KiraTerkiniAsync"/> every karbon.selang_kira_minit. Off with Karbon:Aktif=false.</summary>
-public sealed class PerkhidmatanKarbon(PengiraKarbon pengira, NpgsqlDataSource db, IConfiguration config, ILogger<PerkhidmatanKarbon> log) : BackgroundService
+public sealed class PerkhidmatanKarbon(PengiraKarbon pengira, NpgsqlDataSource db, IConfiguration config, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanKarbon> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -81,17 +81,13 @@ public sealed class PerkhidmatanKarbon(PengiraKarbon pengira, NpgsqlDataSource d
         while (!stoppingToken.IsCancellationRequested)
         {
             var minit = 60;
-            try
+            await kerja.JalankanAsync("KIRA_KARBON", async ct =>
             {
-                var n = await pengira.KiraTerkiniAsync(stoppingToken);
+                var n = await pengira.KiraTerkiniAsync(ct);
                 log.LogInformation("Pelepasan karbon dikira: {N} kenderaan-hari", n);
-                await using var conn = await db.OpenConnectionAsync(stoppingToken);
-                minit = (await ParameterSistem.BacaAsync(conn, stoppingToken)).GetValueOrDefault(KunciParameterKarbon.SelangKiraMinit, 60);
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Pengiraan pelepasan karbon berkala gagal");
-            }
+                await using var conn = await db.OpenConnectionAsync(ct);
+                minit = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterKarbon.SelangKiraMinit, 60);
+            }, stoppingToken);
             await Task.Delay(TimeSpan.FromMinutes(Math.Max(minit, 1)), stoppingToken);
         }
     }

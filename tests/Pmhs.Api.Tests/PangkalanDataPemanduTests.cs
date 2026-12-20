@@ -300,7 +300,7 @@ public sealed class PangkalanDataPemanduTests(ApiFactory factory) : IClassFixtur
         var salah = await awam.PostAsJsonAsync("/api/awam/aduan", new AduanAwamMasuk(null, null, "KELAKUAN", "Terlalu pendek", null, null, null, null, null));
         Assert.Equal(HttpStatusCode.BadRequest, salah.StatusCode);
         var res = await awam.PostAsJsonAsync("/api/awam/aduan", new AduanAwamMasuk(kod, null, "PEMANDUAN_BAHAYA",
-            "Pemandu memotong di garisan berkembar dan memandu laju.", DateTimeOffset.UtcNow.AddHours(-1), "Lebuhraya PLUS KM 120", "Aminah", "0198765432", "aminah@contoh.my"));
+            "Pemandu memotong di garisan berkembar dan memandu laju.", DateTimeOffset.UtcNow.AddHours(-1), "Lebuhraya PLUS KM 120", "Aminah", "0198765432", "aminah@contoh.my", await BuktiUjian.DapatkanAsync(awam)));
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         var rujukan = (await res.Content.ReadFromJsonAsync<AduanDiterima>(Json))!.NoRujukan;
 
@@ -326,7 +326,7 @@ public sealed class PangkalanDataPemanduTests(ApiFactory factory) : IClassFixtur
         Assert.Equal(95, selepas.Skor);
         Assert.Equal("Pemandu diberi amaran bertulis.", (await awam.GetFromJsonAsync<StatusAduanAwam>($"/api/awam/aduan/{rujukan}", Json))!.CatatanPegawai);
 
-        Assert.Equal(HttpStatusCode.Created, (await awam.PostAsJsonAsync("/api/awam/penilaian", new PenilaianMasuk(kod, null, 4, "Bas bersih"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await awam.PostAsJsonAsync("/api/awam/penilaian", new PenilaianMasuk(kod, null, 4, "Bas bersih", await BuktiUjian.DapatkanAsync(awam)))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await awam.PostAsJsonAsync("/api/awam/penilaian", new PenilaianMasuk(kod, null, 6, null))).StatusCode);
         Assert.Equal(4, (await awam.GetFromJsonAsync<PemanduAwam>($"/api/awam/pemandu/{kod}", Json))!.PenilaianSyarikat!.Purata);
 

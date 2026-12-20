@@ -70,7 +70,7 @@ public static class TelematikEndpoints
             kedudukan.Select(PemprosesTelematik.Normalkan).ToList(), ct);
         await tx.CommitAsync(ct);
 
-        return TypedResults.Accepted((string?)null, new { diterima = hasil.Diterima, amaran = hasil.Amaran });
+        return TypedResults.Accepted((string?)null, new { diterima = hasil.Diterima, amaran = hasil.Amaran, pendua = hasil.Pendua });
     }
 
     private static async Task<IResult> HantarPeristiwa(

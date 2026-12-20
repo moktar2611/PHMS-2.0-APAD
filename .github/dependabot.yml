@@ -1,0 +1,26 @@
+# Weekly dependency updates (audit 2026-12-20, item C12). Minor and patch updates are grouped to keep the PR count low.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      nuget-kecil:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories: ["/src/Pmhs.Api", "/src/Pmhs.Web"]
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: pub
+    directories: ["/mobile/pmhs_teras", "/mobile/pmhs_awam", "/mobile/pmhs_pemandu"]
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    groups:
+      pub-kecil:
+        update-types: [minor, patch]

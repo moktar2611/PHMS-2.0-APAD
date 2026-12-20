@@ -76,13 +76,13 @@ public sealed record PemanduAwam(string Nama, string Status, string? NamaSyarika
 public sealed record PenilaianRingkas(double Purata, int Bilangan);
 
 public sealed record AduanAwamMasuk(string? KodQr, string? NoPendaftaran, string Kategori, string Keterangan, DateTimeOffset? MasaKejadian,
-    string? LokasiKejadian, string? NamaPengadu, string? TelefonPengadu, string? EmelPengadu);
+    string? LokasiKejadian, string? NamaPengadu, string? TelefonPengadu, string? EmelPengadu, string? Bukti = null);
 
 public sealed record AduanDiterima(string NoRujukan);
 
 public sealed record StatusAduanAwam(string NoRujukan, string Kategori, string Status, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada, string? CatatanPegawai);
 
-public sealed record PenilaianMasuk(string? KodQr, string? SyarikatId, int Bintang, string? Ulasan);
+public sealed record PenilaianMasuk(string? KodQr, string? SyarikatId, int Bintang, string? Ulasan, string? Bukti = null);
 
 public sealed record Pengumuman(int Id, string Tajuk, string Isi, DateTimeOffset Mula, DateTimeOffset? Tamat, bool Aktif, DateTimeOffset DikemasKiniPada);
 

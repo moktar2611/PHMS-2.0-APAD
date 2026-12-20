@@ -73,7 +73,7 @@ public sealed class PenyemakLuput(NpgsqlDataSource db)
 }
 
 /// <summary>Runs <see cref="PenyemakLuput"/> every Notifikasi:SelangMinit (default 60). Off with Notifikasi:Aktif = false.</summary>
-public sealed class PerkhidmatanNotifikasi(PenyemakLuput penyemak, IConfiguration config, TimeProvider masa, ILogger<PerkhidmatanNotifikasi> log)
+public sealed class PerkhidmatanNotifikasi(PenyemakLuput penyemak, IConfiguration config, TimeProvider masa, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanNotifikasi> log)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -82,16 +82,12 @@ public sealed class PerkhidmatanNotifikasi(PenyemakLuput penyemak, IConfiguratio
         using var pemasa = new PeriodicTimer(TimeSpan.FromMinutes(Math.Max(1, config.GetValue("Notifikasi:SelangMinit", 60))));
         do
         {
-            try
+            await kerja.JalankanAsync("NOTIFIKASI_LUPUT", async ct =>
             {
-                var luput = await penyemak.SemakAsync(Bas.PenilaiOperasi.TarikhTempatan(masa.GetUtcNow()), stoppingToken);
-                var dipadam = await penyemak.BersihAsync(stoppingToken);
+                var luput = await penyemak.SemakAsync(Bas.PenilaiOperasi.TarikhTempatan(masa.GetUtcNow()), ct);
+                var dipadam = await penyemak.BersihAsync(ct);
                 if (luput + dipadam > 0) log.LogInformation("Notifikasi: {Luput} peringatan tamat tempoh, {Dipadam} dipadam", luput, dipadam);
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Pusingan notifikasi gagal");
-            }
+            }, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

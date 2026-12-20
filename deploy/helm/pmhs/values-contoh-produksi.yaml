@@ -1,0 +1,31 @@
+# Example for MyGovCloud@PDSA. GUESS: host names, registry and sizing; confirm with APAD/PDSA.
+image:
+  api: { repository: registry.mygovcloud.gov.my/apad/pmhs-api, tag: "2.0.0" }
+  web: { repository: registry.mygovcloud.gov.my/apad/pmhs-web, tag: "2.0.0" }
+konfigurasi:
+  ASPNETCORE_ENVIRONMENT: Production
+  Keycloak__Authority: https://sso.pmhs.apad.gov.my/realms/pmhs
+  PortalAwam__UrlAsas: https://pmhs.apad.gov.my
+  Mqtt__Hos: mqtt.pmhs.apad.gov.my
+  Mqtt__Port: "8883"
+  Mqtt__Tls: "true"
+  Mqtt__Topik: "$share/pmhs-api/pmhs/telematik/+/+"
+  Mqtt__IdKlien: "pmhs-api-{hos}"   # one MQTT client id per pod
+  Emel__Hos: smtp.apad.gov.my
+  Emel__Port: "587"
+  Emel__Tls: StartTls
+  Emel__Daripada: "PMHS APAD <noreply@apad.gov.my>"
+  Llm__UrlAsas: http://vllm.pmhs-ai:8000
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.pemantauan:4317
+  ProksiTerbalik__Aktif: "true"
+  ProksiTerbalik__RangkaianDipercayai__0: "10.0.0.0/8"   # GUESS: cluster pod network (ingress controller)
+ingress:
+  hos: pmhs.apad.gov.my
+  tlsSecret: pmhs-apad-tls
+api:
+  peranan:
+    web: { replika: 3, autoskala: { aktif: true, min: 3, maks: 12, sasaranCpuPeratus: 65 }, sumber: { requests: { cpu: 500m, memory: 512Mi }, limits: { cpu: "2", memory: 1536Mi } } }
+    pengambilan: { replika: 3, autoskala: { aktif: true, min: 3, maks: 10, sasaranCpuPeratus: 65 }, sumber: { requests: { cpu: 500m, memory: 512Mi }, limits: { cpu: "2", memory: 1Gi } } }
+    kerja: { replika: 1, autoskala: { aktif: false }, sumber: { requests: { cpu: 250m, memory: 512Mi }, limits: { cpu: "1", memory: 1Gi } } }
+web:
+  petaAsas: { pvc: pmhs-peta-asas }

@@ -35,7 +35,8 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
 
     // ------------------------------------------------------------------ trip generation from the BOP
 
-    /// <summary>Creates the trips of one service day. Existing trips are left alone, so it is safe to call repeatedly.</summary>
+    /// <summary>Creates the trips of one service day. Existing trips are left alone, so it is safe to call repeatedly.
+    /// On a public holiday (Pentadbiran > Cuti umum) each BOP trip follows its own holiday rule (bas.jadual.cuti).</summary>
     public async Task<int> JanaPerjalananAsync(DateOnly tarikh, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -49,7 +50,11 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
                 JOIN bas.laluan l ON l.id = j.laluan_id
                 WHERE j.aktif AND l.aktif
                   AND @Tarikh::date >= j.sah_dari AND (j.sah_hingga IS NULL OR @Tarikh::date <= j.sah_hingga)
-                  AND extract(isodow FROM @Tarikh::date)::smallint = ANY (j.hari)
+                  AND CASE WHEN NOT EXISTS (SELECT 1 FROM tadbir.cuti_umum c WHERE c.tarikh = @Tarikh::date AND c.aktif)
+                                THEN extract(isodow FROM @Tarikh::date)::smallint = ANY (j.hari)
+                           WHEN j.cuti = 'TIDAK' THEN false
+                           WHEN j.cuti = 'IKUT_AHAD' THEN 7::smallint = ANY (j.hari)
+                           ELSE extract(isodow FROM @Tarikh::date)::smallint = ANY (j.hari) END
             ), baru AS (
                 INSERT INTO bas.perjalanan (jadual_id, laluan_id, syarikat_id, tarikh, rancang_bertolak, rancang_tiba,
                                             no_pendaftaran, hentian_jumlah, jarak_rancang_km)
@@ -494,7 +499,7 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
 }
 
 /// <summary>Runs <see cref="PenilaiOperasi"/> every ModBas:SelangSaat seconds (off with ModBas:Aktif=false, as in tests).</summary>
-public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration config, TimeProvider masa, ILogger<PerkhidmatanOperasi> log) : BackgroundService
+public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration config, TimeProvider masa, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanOperasi> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -502,19 +507,15 @@ public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration c
         using var pemasa = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(5, config.GetValue("ModBas:SelangSaat", 60))));
         do
         {
-            try
+            await kerja.JalankanAsync("OPERASI_BAS_BARANGAN", async ct =>
             {
-                var h = await penilai.JalankanAsync(masa.GetUtcNow(), stoppingToken);
+                var h = await penilai.JalankanAsync(masa.GetUtcNow(), ct);
                 if (h.PerjalananDijana + h.Amaran > 0)
                 {
                     log.LogInformation("Pusingan operasi: {Dijana} perjalanan dijana, {Dinilai} dinilai, {Brg} penghantaran, {Amaran} amaran",
                         h.PerjalananDijana, h.PerjalananDinilai, h.PenghantaranDinilai, h.Amaran);
                 }
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Pusingan operasi bas/barangan gagal");
-            }
+            }, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

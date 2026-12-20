@@ -1,0 +1,36 @@
+name: CodeQL
+
+# Static analysis (SAST) for the C# backend and portal (audit 2026-12-20, item C12). Results appear under
+# Security > Code scanning. On a private repository this needs GitHub Code Security switched on; until then the upload step
+# fails, which does not block merges (continue-on-error).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (C#)
+    runs-on: ubuntu-24.04
+    # Does not block merges while code scanning is not enabled on the repository.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: manual
+          queries: security-extended
+      - run: dotnet build -c Release
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:csharp"

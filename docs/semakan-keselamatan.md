@@ -46,6 +46,6 @@ Date: 2026-12-19. Scope: `main` after PRs 1 to 7 were merged (API, portal, Keycl
    APAD to decide whether imported stops should wait for BPPP approval.
 3. **Full Content Security Policy** (`script-src`, `connect-src`, tile host, MapLibre `blob:` workers) needs a page by
    page check before it can be switched on.
-4. CAPTCHA on public complaint/rating forms, IC encryption at rest, PostgreSQL row-level security as a second line
+4. ~~CAPTCHA on public complaint/rating forms~~ (done 2026-12-20: proof-of-work check, `captcha.*`), IC encryption at rest, PostgreSQL row-level security as a second line
    behind the API filter, API gateway (Kong) rate limits and mTLS for agency/provider clients.
 5. API audit IP behind Kong (forwarded headers for the API, like the portal now has).

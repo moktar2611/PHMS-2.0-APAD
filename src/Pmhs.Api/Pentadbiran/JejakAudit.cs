@@ -41,6 +41,24 @@ public sealed class JejakAudit(NpgsqlDataSource db, IHttpContextAccessor http)
         await c.ExecuteAsync(new CommandDefinition(Sql, param, cancellationToken: ct));
     }
 
+    /// <summary>
+    /// Records that someone <i>read</i> personal data (a driver profile, a complaint, a driver search), as KRISA's
+    /// "capaian data" log and Akta 709 expect. Skipped when audit.log_capaian is off. Never fails the request.
+    /// </summary>
+    public async Task RekodCapaianAsync(string tindakan, string? sasaran, object? butiran, CancellationToken ct)
+    {
+        try
+        {
+            await using var c = await db.OpenConnectionAsync(ct);
+            if ((await ParameterSistem.BacaAsync(c, ct)).GetValueOrDefault(KunciParameterAudit.LogCapaian, 1) != 1) return;
+            await RekodAsync(tindakan, sasaran, butiran, ct, c);
+        }
+        catch (NpgsqlException)
+        {
+            // The page still opens; the database error itself shows up in the logs and metrics.
+        }
+    }
+
     public static string Pelaku(ClaimsPrincipal? user) =>
         user?.Identity?.Name ?? user?.FindFirstValue("sub") ?? "tidak-diketahui";
 }
@@ -49,8 +67,17 @@ public sealed record RekodAudit(
     long Id, DateTimeOffset Masa, string Pelaku, string Tindakan, string? Sasaran, string? Butiran, string? AlamatIp);
 
 /// <summary>Action codes stored in log_audit.tindakan. Stable identifiers; the portal shows Malay labels.</summary>
+public static class KunciParameterAudit
+{
+    public const string LogCapaian = "audit.log_capaian";
+}
+
 public static class TindakanAudit
 {
+    public const string PemanduDilihat = "PEMANDU_DILIHAT";
+    public const string AduanDilihat = "ADUAN_DILIHAT";
+    public const string CarianPemandu = "CARIAN_PEMANDU";
+    public const string LogEksport = "EKSPORT_LAPORAN";
     public const string PenggunaDicipta = "PENGGUNA_DICIPTA";
     public const string PenggunaDikemasKini = "PENGGUNA_DIKEMAS_KINI";
     public const string KataLaluanDisetSemula = "KATA_LALUAN_DISET_SEMULA";

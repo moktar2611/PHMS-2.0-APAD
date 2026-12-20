@@ -1,0 +1,47 @@
+name: Load test (k6)
+
+# Run by hand from the Actions tab. A GitHub runner is small (4 cores), so the numbers show trends between
+# versions, not production capacity: run tests/beban/pmhs.js against a staging stack sized like production for that.
+on:
+  workflow_dispatch:
+    inputs:
+      kenderaan:
+        description: Simulated vehicles (each reports every 10 s)
+        default: "1000"
+      minit:
+        description: Duration in minutes
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Start PostgreSQL, Keycloak and Mosquitto
+        run: docker compose up -d --wait
+      - run: dotnet build -c Release
+      - name: Start API
+        run: |
+          nohup dotnet run --no-build -c Release --project src/Pmhs.Api --launch-profile http > api.log 2>&1 &
+          for i in $(seq 60); do curl -s -o /dev/null http://localhost:5100/health/ready && break; sleep 2; done
+      - name: k6
+        env:
+          KENDERAAN: ${{ inputs.kenderaan }}
+          MINIT: ${{ inputs.minit }}
+        run: |
+          docker run --rm --network host -v "$PWD/tests/beban:/beban" grafana/k6:latest run \
+            -e KENDERAAN="$KENDERAAN" -e MINIT="$MINIT" \
+            --summary-export /beban/ringkasan.json /beban/pmhs.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-ringkasan
+          path: |
+            tests/beban/ringkasan.json
+            api.log

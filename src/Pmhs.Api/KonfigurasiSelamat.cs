@@ -18,6 +18,24 @@ public static class KonfigurasiSelamat
         }
     }
 
+    /// <summary>
+    /// Trusted reverse proxies for X-Forwarded-For/Proto: ProksiTerbalik:AlamatDipercayai (IP addresses) and
+    /// ProksiTerbalik:RangkaianDipercayai (CIDR, e.g. the Kubernetes pod network "10.42.0.0/16").
+    /// </summary>
+    public static void ProksiDipercayai(Microsoft.AspNetCore.Builder.ForwardedHeadersOptions o, IConfiguration config)
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = config.GetValue("ProksiTerbalik:HadLompatan", 1);
+        foreach (var ip in config.GetSection("ProksiTerbalik:AlamatDipercayai").Get<string[]>() ?? [])
+        {
+            o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+        }
+        foreach (var cidr in config.GetSection("ProksiTerbalik:RangkaianDipercayai").Get<string[]>() ?? [])
+        {
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
+        }
+    }
+
     public static IEnumerable<string> Masalah(IConfiguration config)
     {
         foreach (var (kunci, nilai) in config.AsEnumerable())
@@ -36,5 +54,9 @@ public static class KonfigurasiSelamat
             if (!config.GetValue("Mqtt:Tls", false)) yield return "Mqtt:Tls mesti true.";
             if (string.IsNullOrEmpty(config["Mqtt:NamaPengguna"])) yield return "Mqtt:NamaPengguna/KataLaluan mesti ditetapkan (broker tanpa nama dilarang).";
         }
+        if (string.IsNullOrEmpty(config["Captcha:Kunci"]))
+            yield return "Captcha:Kunci mesti ditetapkan (sama untuk semua pod API), atau cabaran anti-robot gagal antara pod.";
+        if (!string.IsNullOrEmpty(config["Emel:Hos"]) && string.Equals(config["Emel:Tls"], "Tiada", StringComparison.OrdinalIgnoreCase))
+            yield return "Emel:Tls tidak boleh Tiada (gunakan StartTls atau Ssl).";
     }
 }

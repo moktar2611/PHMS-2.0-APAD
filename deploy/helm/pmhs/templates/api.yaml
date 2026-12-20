@@ -1,0 +1,96 @@
+{{- range $peranan, $p := .Values.api.peranan }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pmhs.nama" $ }}-api-{{ $peranan }}
+  labels:
+    {{- include "pmhs.label" $ | nindent 4 }}
+    app.kubernetes.io/component: api-{{ $peranan }}
+spec:
+  {{- if not (and $p.autoskala $p.autoskala.aktif) }}
+  replicas: {{ $p.replika }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: api-{{ $peranan }}
+  template:
+    metadata:
+      labels:
+        {{- include "pmhs.label" $ | nindent 8 }}
+        app.kubernetes.io/component: api-{{ $peranan }}
+      annotations:
+        checksum/konfigurasi: {{ toJson $.Values.konfigurasi | sha256sum }}
+    spec:
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml $.Values.keselamatan.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api
+          image: {{ include "pmhs.imejApi" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- include "pmhs.envApi" $ | nindent 10 }}
+          env:
+            - name: Proses__Peranan
+              value: {{ $peranan | quote }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources: {{- toYaml $p.sumber | nindent 12 }}
+          securityContext: {{- toYaml $.Values.keselamatan.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+{{- if and $p.autoskala $p.autoskala.aktif }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "pmhs.nama" $ }}-api-{{ $peranan }}
+  labels: {{- include "pmhs.label" $ | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ include "pmhs.nama" $ }}-api-{{ $peranan }} }
+  minReplicas: {{ $p.autoskala.min }}
+  maxReplicas: {{ $p.autoskala.maks }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ $p.autoskala.sasaranCpuPeratus }} } }
+{{- end }}
+{{- if and $.Values.podDisruptionBudget.aktif (ne $peranan "kerja") }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "pmhs.nama" $ }}-api-{{ $peranan }}
+  labels: {{- include "pmhs.label" $ | nindent 4 }}
+spec:
+  minAvailable: {{ $.Values.podDisruptionBudget.minTersedia }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: api-{{ $peranan }}
+{{- end }}
+{{- end }}
+---
+# Only the web role takes HTTP traffic (from the portal and, through the ingress, from apps and partner systems).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pmhs.nama" . }}-api
+  labels: {{- include "pmhs.label" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: api-web
+  ports:
+    - { name: http, port: 80, targetPort: http }

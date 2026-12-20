@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pmhs_teras/pmhs_teras.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+String sha256Hex(String s) => sha256.convert(utf8.encode(s)).toString();
 
 void main() {
   test('uuidV4 has the version-4 shape', () {
@@ -115,5 +118,34 @@ void main() {
       api.strimPeristiwa('api/awam/sembang', {'mesej': 'hai'}).toList(),
       throwsA(isA<RalatApi>().having((e) => e.mesej, 'mesej', 'Terlalu ramai pengguna.').having((e) => e.medan['kod'], 'kod', ['SIBUK'])),
     );
+  });
+
+  test('anti-robot proof: finds the number and builds the ALTCHA-style payload', () async {
+    const salt = 'abc123?expires=9999999999';
+    final challenge = sha256Hex('${salt}1234');
+    final api = KlienApi(
+      Uri.parse('http://api.ujian/'),
+      klien: MockClient((r) async {
+        expect(r.url.path, '/api/awam/cabaran');
+        return http.Response(
+          jsonEncode({'aktif': true, 'algorithm': 'SHA-256', 'challenge': challenge, 'maxnumber': 5000, 'salt': salt, 'signature': 'tt'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final bukti = await buktiAntiRobot(api);
+    final d = jsonDecode(utf8.decode(base64.decode(bukti!))) as Map;
+    expect(d['number'], 1234);
+    expect(d['signature'], 'tt');
+    expect(d['challenge'], challenge);
+  });
+
+  test('anti-robot proof: none needed when the server has it switched off', () async {
+    final api = KlienApi(
+      Uri.parse('http://api.ujian/'),
+      klien: MockClient((r) async => http.Response('{"aktif":false}', 200, headers: {'content-type': 'application/json'})),
+    );
+    expect(await buktiAntiRobot(api), isNull);
   });
 }

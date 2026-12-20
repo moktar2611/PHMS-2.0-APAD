@@ -6,6 +6,7 @@ using Pmhs.Web;
 using Pmhs.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddTelemetriPmhs();
 
 // Outside Development, refuse the repository's dev-only values (see Pmhs.Api KonfigurasiSelamat for the same rule).
 if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetValue("Keselamatan:BenarkanNilaiDev", false))
@@ -26,6 +27,11 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     foreach (var ip in builder.Configuration.GetSection("ProksiTerbalik:AlamatDipercayai").Get<string[]>() ?? [])
     {
         o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+    }
+    // CIDR ranges, e.g. the Kubernetes pod network where the ingress controller runs.
+    foreach (var cidr in builder.Configuration.GetSection("ProksiTerbalik:RangkaianDipercayai").Get<string[]>() ?? [])
+    {
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
     }
 });
 
@@ -193,6 +199,21 @@ app.MapGet("/karbon/data/kenderaan.csv", async (string? bulan, string? syarikat,
         : Results.StatusCode((int)status);
 }).RequireAuthorization();
 
+// Shared report export (CSV / Excel) for any list page: <EksportJadual Sumber="api/..."/>. Runs the same API query with the user's
+// own token, so nobody can export more than they can see, and records the export in the export log.
+app.MapGet("/eksport", async (string sumber, string? format, string? tajuk, HttpContext ctx, PmhsApiClient api, CancellationToken ct) =>
+{
+    if (!EksportJadual.SumberSah(sumber)) return Results.BadRequest();
+    var f = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) ? "XLSX" : "CSV";
+    var t = string.IsNullOrWhiteSpace(tajuk) ? "Laporan PMHS" : tajuk.Trim()[..Math.Min(tajuk.Trim().Length, 200)];
+    var (status, jadual) = await EksportJadual.BacaAsync(api, sumber, await api.BarisMaksEksportAsync(ct), ct);
+    if (jadual is null) return Results.StatusCode((int)status);
+    await api.LogEksportAsync(t, sumber, f, jadual.Baris.Count, ct);
+    return f == "XLSX"
+        ? Results.File(EksportJadual.Xlsx(jadual, t, ctx.User.Identity?.Name ?? ""), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", EksportJadual.NamaFail(t, "xlsx"))
+        : Results.File(EksportJadual.Csv(jadual), "text/csv; charset=utf-8", EksportJadual.NamaFail(t, "csv"));
+}).RequireAuthorization();
+
 // Fund claim lines as CSV (SF-DANA), passed through with the signed-in user's token.
 app.MapGet("/dana/data/tuntutan/{id:long}.csv", async (long id, PmhsApiClient api, CancellationToken ct) =>
 {
@@ -353,6 +374,14 @@ app.MapPost("/pembantu-ai/data/sembang", async (HttpContext ctx, PmhsAiClient ai
     }
     return Results.Empty;
 }).RequireAuthorization();
+
+// Anti-robot challenge for the public complaint and rating forms (solved in the browser by js/cabaran.js).
+app.MapGet("/awam/cabaran", async (HttpContext ctx, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, jenis) = await api.BaitAsync("api/awam/cabaran", ct);
+    ctx.Response.Headers.CacheControl = "no-store";
+    return status == System.Net.HttpStatusCode.OK ? Results.Bytes(body, jenis ?? "application/json") : Results.StatusCode((int)status);
+}).AllowAnonymous();
 
 // Public chatbot (Tanya APAD): anonymous relays to the API, which applies the per-visitor limits using the visitor's IP
 // (sent by AccessTokenHandler). The custom header needs a CORS preflight, which the portal refuses, so other sites cannot

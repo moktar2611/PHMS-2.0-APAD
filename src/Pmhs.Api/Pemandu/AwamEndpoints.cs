@@ -9,7 +9,8 @@ namespace Pmhs.Api.Pemandu;
 /// <summary>
 /// Modul Awam (proposal s.8.3): anonymous QR driver check, complaints, complaint status, operator ratings and
 /// announcements. No IC numbers, phone numbers or summons details leave through here. POSTs are rate limited
-/// (policy "awam"); there is no CAPTCHA yet (see README).
+/// (policy "awam") and, while captcha.aktif = 1, need a solved proof-of-work challenge from GET /api/awam/cabaran
+/// (<see cref="Sistem.PengesahBukti"/>).
 /// </summary>
 public static partial class AwamEndpoints
 {
@@ -23,7 +24,29 @@ public static partial class AwamEndpoints
         g.MapGet("/aduan/{noRujukan}", StatusAduan).RequireRateLimiting(PolisiHadKadar);
         g.MapPost("/penilaian", HantarPenilaian).RequireRateLimiting(PolisiHadKadar);
         g.MapGet("/pengumuman", Pengumuman);
+        g.MapGet("/cabaran", CabaranAsync);
         return app;
+    }
+
+    /// <summary>A proof-of-work challenge for the next complaint or rating (aktif = false: forms need none).</summary>
+    private static async Task<IResult> CabaranAsync(NpgsqlDataSource db, Sistem.PengesahBukti pengesah, HttpContext http, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var (aktif, maks, minit) = await Sistem.PengesahBukti.TetapanAsync(conn, ct);
+        http.Response.Headers.CacheControl = "no-store";
+        if (!aktif) return TypedResults.Ok(new { aktif = false });
+        var c = pengesah.Cipta(maks, minit, DateTimeOffset.UtcNow);
+        return TypedResults.Ok(new { aktif = true, c.Algorithm, c.Challenge, c.Maxnumber, c.Salt, c.Signature });
+    }
+
+    /// <summary>Null when the request may go on; otherwise the 400 to return.</summary>
+    private static async Task<IResult?> SemakBuktiAsync(NpgsqlConnection conn, Sistem.PengesahBukti pengesah, string? bukti, ILogger log, CancellationToken ct)
+    {
+        if (!(await Sistem.PengesahBukti.TetapanAsync(conn, ct)).Aktif) return null;
+        var sebab = await pengesah.GunakanAsync(conn, bukti, ct);
+        if (sebab is null) return null;
+        log.LogInformation("Borang awam ditolak: bukti anti-robot {Sebab}", sebab);
+        return Sistem.PengesahBukti.Ditolak();
     }
 
     [GeneratedRegex("^[A-Za-z0-9_-]{16,64}$")]
@@ -76,7 +99,8 @@ public static partial class AwamEndpoints
 
     private static string? Kosong(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    private static async Task<IResult> HantarAduan(AduanAwamMasuk a, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> HantarAduan(AduanAwamMasuk a, NpgsqlDataSource db, Sistem.PengesahBukti pengesah,
+        ILogger<PengesahBuktiLog> log, CancellationToken ct)
     {
         var ralat = new Dictionary<string, string[]>();
         if (!AduanEndpoints.Kategori.Contains(a.Kategori)) ralat["kategori"] = ["Pilih kategori aduan."];
@@ -92,6 +116,7 @@ public static partial class AwamEndpoints
         if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
 
         await using var conn = await db.OpenConnectionAsync(ct);
+        if (await SemakBuktiAsync(conn, pengesah, a.Bukti, log, ct) is { } tolak) return tolak;
         Guid? pemanduId = null;
         string? syarikat = null;
         if (kod is not null)
@@ -157,7 +182,8 @@ public static partial class AwamEndpoints
         return s is null ? TypedResults.NotFound() : TypedResults.Ok(s);
     }
 
-    private static async Task<IResult> HantarPenilaian(PenilaianMasuk p, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> HantarPenilaian(PenilaianMasuk p, NpgsqlDataSource db, Sistem.PengesahBukti pengesah,
+        ILogger<PengesahBuktiLog> log, CancellationToken ct)
     {
         var ralat = new Dictionary<string, string[]>();
         if (p.Bintang is < 1 or > 5) ralat["bintang"] = ["Penilaian mesti 1 hingga 5 bintang."];
@@ -165,6 +191,7 @@ public static partial class AwamEndpoints
         if (ralat.Count > 0) return TypedResults.ValidationProblem(ralat);
 
         await using var conn = await db.OpenConnectionAsync(ct);
+        if (await SemakBuktiAsync(conn, pengesah, p.Bukti, log, ct) is { } tolak) return tolak;
         Guid? pemanduId = null;
         var syarikat = Kosong(p.SyarikatId)?.ToUpperInvariant();
         if (Kosong(p.KodQr) is { } kod)
@@ -189,3 +216,6 @@ public static partial class AwamEndpoints
         return TypedResults.Ok(await BilEndpoints.PengumumanAktifAsync(conn, ct));
     }
 }
+
+/// <summary>Log category for rejected public-form proofs.</summary>
+public sealed class PengesahBuktiLog;

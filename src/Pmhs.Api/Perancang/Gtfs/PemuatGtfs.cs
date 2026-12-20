@@ -53,7 +53,7 @@ public sealed class PemuatGtfs(HttpClient http, NpgsqlDataSource db, ILogger<Pem
 }
 
 /// <summary>Re-downloads feeds marked "Muat turun automatik" every jp.jam_muat_semula_gtfs hours. Off with Gtfs:Aktif=false.</summary>
-public sealed class PerkhidmatanGtfs(IServiceScopeFactory skop, NpgsqlDataSource db, IConfiguration konfig, ILogger<PerkhidmatanGtfs> log)
+public sealed class PerkhidmatanGtfs(IServiceScopeFactory skop, NpgsqlDataSource db, IConfiguration konfig, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanGtfs> log)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -62,7 +62,7 @@ public sealed class PerkhidmatanGtfs(IServiceScopeFactory skop, NpgsqlDataSource
         await Task.Delay(TimeSpan.FromSeconds(30), ct);
         while (!ct.IsCancellationRequested)
         {
-            try
+            await kerja.JalankanAsync("MUAT_SEMULA_GTFS", async ct =>
             {
                 await using var conn = await db.OpenConnectionAsync(ct);
                 var p = await ParameterSistem.BacaTetapanAsync(conn, ct);
@@ -79,11 +79,7 @@ public sealed class PerkhidmatanGtfs(IServiceScopeFactory skop, NpgsqlDataSource
                     var hasil = await s.ServiceProvider.GetRequiredService<PemuatGtfs>().MuatTurunDanImportAsync(id, "sistem", paksa: false, ct);
                     log.LogInformation("GTFS {Suapan}: {Mesej}", id, hasil.Mesej);
                 }
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                log.LogError(e, "Semakan suapan GTFS gagal");
-            }
+            }, ct);
             await Task.Delay(TimeSpan.FromMinutes(30), ct);
         }
     }

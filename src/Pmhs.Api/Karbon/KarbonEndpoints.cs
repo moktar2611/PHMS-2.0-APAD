@@ -369,10 +369,15 @@ public static partial class KarbonEndpoints
     }
 
     private static async Task<IResult> CsvKenderaan(string? bulan, string? syarikat, string? mod, string? tenaga, string? carian,
-        ClaimsPrincipal user, NpgsqlDataSource db, PengiraKarbon pengira, CancellationToken ct)
+        ClaimsPrincipal user, HttpContext http, NpgsqlDataSource db, PengiraKarbon pengira, CancellationToken ct)
     {
         var (salah, baris) = await BacaKenderaanAsync(bulan, syarikat, mod, tenaga, carian, user, db, pengira, ct);
         if (salah is not null) return salah;
+        await using (var conn = await db.OpenConnectionAsync(ct))
+        {
+            await Sistem.EksportEndpoints.RekodAsync(conn, null, user, http, $"Pelepasan karbon kenderaan {bulan ?? "semasa"}",
+                "api/karbon/kenderaan.csv" + http.Request.QueryString, "CSV", baris.Count, ct);
+        }
         var sb = new StringBuilder("no_pendaftaran,syarikat_id,mod,jenis_tenaga,tahun_dibuat,hari,km,kg_co2e,kg_co2e_garis_dasar,kg_penjimatan,g_per_km,ada_faktor\n");
         foreach (var r in baris)
         {

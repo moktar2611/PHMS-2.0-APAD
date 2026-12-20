@@ -180,7 +180,8 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
     public async Task Status_aduan_dimasukkan_apabila_nombor_rujukan_ditaip()
     {
         var res = await Awam().PostAsJsonAsync("/api/awam/aduan", new AduanAwamMasuk(null, "WXY1234", "TAMBANG",
-            "Pemandu teksi mengenakan tambang lebih tinggi daripada meter.", DateTimeOffset.UtcNow.AddHours(-2), "KL Sentral", null, null, null));
+            "Pemandu teksi mengenakan tambang lebih tinggi daripada meter.", DateTimeOffset.UtcNow.AddHours(-2), "KL Sentral", null, null, null,
+            await BuktiUjian.DapatkanAsync(Awam())));
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         var rujukan = (await res.Content.ReadFromJsonAsync<AduanDiterima>(Json))!.NoRujukan;
         await SqlAsync("UPDATE pemandu.aduan SET status = 'DALAM_SIASATAN', catatan_pegawai = 'Sedang disemak. Hubungi 03-1234 5678.' WHERE no_rujukan = @rujukan",

@@ -17,6 +17,7 @@ import json, os, sys, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from ujian_log_masuk import WEB, Browser, form, totp  # noqa: E402
 import token_pemandu_dev  # noqa: E402
+from bukti_awam import bukti  # noqa: E402
 
 API = "http://localhost:5100"
 KC = "http://localhost:8080"
@@ -102,7 +103,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
-    "/pentadbiran/chatbot-awam",
+    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/cuti-umum",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
 
@@ -149,6 +150,18 @@ def main():
         s = buka(awam, h)
         semak(s == 200, f"anonymous {h} -> {s}")
 
+    print("--- anti-robot check on public forms")
+    s, c = minta("GET", f"{WEB}/awam/cabaran")
+    semak(s == 200 and c.get("aktif") is True and c.get("algorithm") == "SHA-256", f"portal relays the challenge ({s})")
+    aduan = {"noPendaftaran": "BKK9", "kategori": "KELAKUAN", "keterangan": "Pemandu tidak menunggu penumpang warga emas duduk."}
+    s, _ = minta("POST", f"{API}/api/awam/aduan", badan=aduan)
+    semak(s == 400, f"complaint without the anti-robot proof is refused ({s})")
+    b = bukti(API)
+    s, r = minta("POST", f"{API}/api/awam/aduan", badan={**aduan, "bukti": b})
+    semak(s == 201, f"complaint with a solved challenge is accepted ({s})")
+    s, _ = minta("POST", f"{API}/api/awam/aduan", badan={**aduan, "bukti": b})
+    semak(s == 400, f"the same proof cannot be used twice ({s})")
+
     print("--- portal pages per role")
     pelayar = {}
     for user in ["pentadbir", "bppp1", "operator1"]:
@@ -172,6 +185,36 @@ def main():
         semak(s == 200, f"map font glyphs are served ({s})")
     else:
         semak("osm" in sumber, "without data/peta/malaysia.pmtiles the style falls back to raster tiles")
+
+    print("--- export (CSV/Excel) and export log")
+    b = pelayar["bppp1"]
+    with b.opener.open(WEB + "/eksport?sumber=api/pemandu&format=csv&tajuk=Ujian%20e2e") as r:
+        csv = r.read().decode("utf-8-sig")
+        semak(r.status == 200 and "text/csv" in r.headers.get("Content-Type", ""), "officer downloads the driver list as CSV")
+        semak(len(csv.splitlines()) >= 2, f"CSV has a header and rows ({len(csv.splitlines())} lines)")
+    with b.opener.open(WEB + "/eksport?sumber=api/aduan&format=xlsx&tajuk=Ujian%20e2e") as r:
+        semak(r.status == 200 and r.read(2) == b"PK", "officer downloads complaints as Excel (XLSX)")
+    s = buka(b, "/eksport?sumber=https://contoh.com/x")
+    semak(s == 400, f"export refuses a source outside the API ({s})")
+    pentadbir = token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret")
+    _, log = minta("GET", f"{API}/api/pentadbiran/log-eksport", pentadbir)
+    rekod = log.get("rekod", []) if isinstance(log, dict) else []
+    semak(any(r.get("tajuk") == "Ujian e2e" and r.get("format") == "CSV" for r in rekod), "export log records the CSV download")
+    semak(any(r.get("tajuk") == "Ujian e2e" and r.get("format") == "XLSX" for r in rekod), "export log records the Excel download")
+
+    print("--- read-access audit and job status")
+    _, audit = minta("GET", f"{API}/api/pentadbiran/audit?tindakan=PEMANDU_DILIHAT", pentadbir)
+    audit = audit.get("rekod", audit) if isinstance(audit, dict) else audit
+    semak(isinstance(audit, list) and len(audit) > 0, "officer viewing a driver profile is in the audit trail")
+    _, status = minta("GET", f"{API}/api/pentadbiran/status", pentadbir)
+    kerja = status.get("kerja", []) if isinstance(status, dict) else []
+    semak(len(kerja) >= 5, f"background jobs report their status ({len(kerja)} jobs)")
+    terkini = {}
+    for k in kerja:  # one row per job and process; judge each job by its most recent run
+        if k["kod"] not in terkini or (k.get("mulaTerakhir") or "") > (terkini[k["kod"]].get("mulaTerakhir") or ""):
+            terkini[k["kod"]] = k
+    gagal = [k for k, v in terkini.items() if (v.get("gagalTerakhir") or "") > (v.get("berjayaTerakhir") or "")]
+    semak(not gagal, f"no background job failing on its latest run: {gagal}")
 
     print("--- Pembantu AI (on-premise LLM)")
     b = pelayar["bppp1"]

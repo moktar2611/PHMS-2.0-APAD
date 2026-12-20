@@ -15,7 +15,11 @@ public sealed class TetapanMqtt
     public bool Tls { get; set; }
     public string? NamaPengguna { get; set; }
     public string? KataLaluan { get; set; }
+    /// <summary>MQTT client id. "{hos}" is replaced by the machine (pod) name: with several ingestion pods each needs its
+    /// own id, or the broker disconnects one when the next connects.</summary>
     public string IdKlien { get; set; } = "pmhs-api";
+
+    public string IdKlienSebenar => IdKlien.Replace("{hos}", Environment.MachineName, StringComparison.Ordinal);
     /// <summary>
     /// pmhs/telematik/{provider code}/{registration no}. With several API instances use an MQTT 5 shared subscription,
     /// e.g. "$share/pmhs-api/pmhs/telematik/+/+", so each message is processed once.
@@ -51,8 +55,9 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
             {
                 await TerimaAsync(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload.ToArray(), stoppingToken);
             }
-            catch (Exception ex) when (ex is JsonException or NpgsqlException or InvalidOperationException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
+                // Any failure rejects this one message only; the subscription keeps running.
                 Ditolak++;
                 log.LogWarning(ex, "Mesej MQTT ditolak pada {Topik}", e.ApplicationMessage.Topic);
             }
@@ -60,7 +65,7 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
 
         var pilihan = new MqttClientOptionsBuilder()
             .WithTcpServer(tetapan.Hos, tetapan.Port)
-            .WithClientId(tetapan.IdKlien)
+            .WithClientId(tetapan.IdKlienSebenar)
             .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V500)
             .WithCleanStart(false)
             .WithSessionExpiryInterval(3600);
@@ -82,7 +87,7 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
                     log.LogInformation("MQTT melanggan {Topik} di {Hos}:{Port}", tetapan.Topik, tetapan.Hos, tetapan.Port);
                 }
             }
-            catch (Exception e) when (e is MQTTnet.Exceptions.MqttCommunicationException or OperationCanceledException or InvalidOperationException && !stoppingToken.IsCancellationRequested)
+            catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
                 log.LogWarning("Sambungan MQTT gagal ({Mesej}); cuba semula dalam 5 saat", e.Message);
             }

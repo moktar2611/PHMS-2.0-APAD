@@ -23,9 +23,10 @@ public sealed record HentianLaluan(int Urutan, int HentianId, string Kod, string
 public sealed record HentianLaluanMasuk(string KodHentian, int MinitDariMula);
 
 public sealed record Jadual(int Id, int LaluanId, string Kod, string MasaBertolak, short[] Hari, DateOnly SahDari, DateOnly? SahHingga,
-    string? NoPendaftaranLalai, bool Aktif);
+    string? NoPendaftaranLalai, bool Aktif, string? Cuti = "BIASA");
 
-public sealed record JadualMasuk(string Kod, string MasaBertolak, short[] Hari, DateOnly SahDari, DateOnly? SahHingga, string? NoPendaftaranLalai, bool Aktif);
+public sealed record JadualMasuk(string Kod, string MasaBertolak, short[] Hari, DateOnly SahDari, DateOnly? SahHingga, string? NoPendaftaranLalai, bool Aktif,
+    string? Cuti = null);
 
 public sealed record LaluanButiran(LaluanRingkas Laluan, string? BentukGeoJson, IReadOnlyList<HentianLaluan> Hentian, IReadOnlyList<Jadual> Jadual);
 
