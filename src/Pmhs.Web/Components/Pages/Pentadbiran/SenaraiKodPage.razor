@@ -14,7 +14,7 @@
 <form method="get" class="penapis" data-enhance="false">
     <label>
         Kategori
-        <select name="kategori" onchange="this.form.submit()">
+        <select name="kategori" data-hantar-auto>
             @foreach (var k in kategori)
             {
                 <option value="@k.Kod" selected="@(k.Kod == pilihan?.Kod)">@k.Nama</option>

@@ -162,7 +162,7 @@
                         <a href="/pentadbiran/chatbot-awam?cadangan=@c.Id#borang-cadangan">Kemas kini</a>
                         <form method="post" @formname="@($"padam-cadangan-{c.Id}")" @onsubmit="() => PadamCadanganAsync(c.Id)" data-enhance="false" class="sebaris">
                             <AntiforgeryToken />
-                            <button type="submit" class="kecil bahaya" onclick="return confirm('Padam cadangan ini?')">Padam</button>
+                            <button type="submit" class="kecil bahaya" data-sahkan="Padam cadangan ini?">Padam</button>
                         </form>
                     </td>
                 </tr>

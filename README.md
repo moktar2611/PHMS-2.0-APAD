@@ -451,7 +451,9 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   credentials. `Keselamatan:BenarkanNilaiDev=true` overrides this for a throwaway demo server only.
 - **Portal**: the auth cookie is `Secure` outside Development; `ProksiTerbalik:Aktif` + `ProksiTerbalik:AlamatDipercayai`
   enable X-Forwarded-For/Proto from the load balancer; baseline headers (nosniff, `X-Frame-Options: DENY`,
-  `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy). A full script CSP is still to do.
+  `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy). The portal also sends a full Content-Security-Policy
+  (`script-src 'self'`, no inline scripts or handlers, MapLibre workers from `blob:`, tile host from `Peta:*`; see
+  `src/Pmhs.Web/DasarKandungan.cs`, `Keselamatan:CspLaporSahaja` for report-only rollout).
 - **Uploads**: GTFS import caps the upload at 50 MB and everything it unzips at 300 MB (zip bomb guard).
 - **MQTT in production**: `mosquitto/mosquitto-produksi.conf` and `mosquitto/acl` (TLS, no anonymous access, one account per
   provider named after its provider code, publish only under `pmhs/telematik/<own code>/#`).
