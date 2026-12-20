@@ -8,6 +8,8 @@
 
 <div class="tajuk" data-langsung-selang="@selang">
     <h1>Amaran</h1>
+
+<ButangEksport Sumber="@("api/amaran" + PmhsApiClient.Pertanyaan(("semua", Semua ? "true" : null), ("had", "5000")))" Tajuk="Senarai amaran" />
     <span>
         @if (Semua)
         {

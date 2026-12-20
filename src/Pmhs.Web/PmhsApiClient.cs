@@ -79,8 +79,19 @@ public sealed record HalamanLogMasuk(int Halaman, bool AdaSeterusnya, IReadOnlyL
 
 public sealed record StatusSumber(string Sumber, DateTimeOffset TerakhirDiterima, long RekodSejamLepas, long KenderaanSejamLepas);
 
+public sealed record StatusKerja(string Kod, string Contoh, DateTimeOffset? MulaTerakhir, DateTimeOffset? BerjayaTerakhir,
+    DateTimeOffset? GagalTerakhir, string? RalatTerakhir, long BilBerjaya, long BilGagal, int? TempohMs, DateTimeOffset DikemasKiniPada);
+
+public sealed record RekodSandaran(string Jenis, DateTimeOffset Mula, DateTimeOffset Tamat, bool Berjaya, long? SaizBait, string? Label, string? Mesej);
+
+public sealed record StatusSandaran(string? ModArkib, DateTimeOffset? WalTerakhirDiarkib, long WalGagal, DateTimeOffset? WalGagalTerakhir,
+    int Replika, double? LewatReplikaSaat, RekodSandaran? PenuhTerakhir, RekodSandaran? SandaranTerakhir, RekodSandaran? UjiPulihTerakhir);
+
+public sealed record StatusEmel(bool Dikonfigurasi, long Menunggu, long Gagal24Jam, long Dihantar24Jam);
+
 public sealed record StatusSistem(DateTimeOffset Masa, bool PangkalanData, bool Keycloak, string? MigrasiTerakhir,
-    string? VersiPostgres, string? VersiTimescale, string? VersiPostgis, IReadOnlyList<StatusSumber> SumberTelematik);
+    string? VersiPostgres, string? VersiTimescale, string? VersiPostgis, IReadOnlyList<StatusSumber> SumberTelematik,
+    string PerananProses = "", IReadOnlyList<StatusKerja>? Kerja = null, StatusSandaran? Sandaran = null, StatusEmel? Emel = null);
 
 // ---- Telematik Berpusat ----
 public sealed record Zon(int Id, string Nama, string Jenis, string[]? ModKod, int? HadLajuKmj, bool Aktif, string GeoJson, double LuasKm2,

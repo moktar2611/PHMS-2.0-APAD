@@ -270,7 +270,7 @@ public sealed class PenarikTelematik(
 /// Runs <see cref="PenarikTelematik"/> for every active provider whose interval has passed. A session advisory lock per
 /// provider means several API instances never pull the same provider at once.
 /// </summary>
-public sealed class PerkhidmatanTarik(IServiceScopeFactory scopes, NpgsqlDataSource db, IConfiguration config, ILogger<PerkhidmatanTarik> log) : BackgroundService
+public sealed class PerkhidmatanTarik(IServiceScopeFactory scopes, NpgsqlDataSource db, IConfiguration config, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanTarik> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -279,14 +279,7 @@ public sealed class PerkhidmatanTarik(IServiceScopeFactory scopes, NpgsqlDataSou
         using var pemasa = new PeriodicTimer(selang);
         do
         {
-            try
-            {
-                await KitaranAsync(stoppingToken);
-            }
-            catch (Exception e) when (e is NpgsqlException or HttpRequestException or InvalidOperationException or JsonException)
-            {
-                log.LogWarning(e, "Kitaran tarikan telematik gagal");
-            }
+            await kerja.JalankanAsync("TARIK_TELEMATIK", KitaranAsync, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

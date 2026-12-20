@@ -1,0 +1,27 @@
+{{- if .Values.ingress.aktif }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "pmhs.nama" . }}
+  labels: {{- include "pmhs.label" . | nindent 4 }}
+  annotations:
+    {{- with .Values.ingress.anotasi }}{{ toYaml . | nindent 4 }}{{- end }}
+    # Portal sessions stay on one pod (Blazor antiforgery and data-protection keys are per pod).
+    nginx.ingress.kubernetes.io/affinity: cookie
+spec:
+  ingressClassName: {{ .Values.ingress.kelas }}
+  tls:
+    - hosts: [{{ .Values.ingress.hos | quote }}]
+      secretName: {{ .Values.ingress.tlsSecret }}
+  rules:
+    - host: {{ .Values.ingress.hos | quote }}
+      http:
+        paths:
+          # Partner and app APIs (telematics push, agencies, e-hailing, journey planner, driver app, public endpoints).
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: {{ include "pmhs.nama" . }}-api, port: { name: http } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ include "pmhs.nama" . }}-web, port: { name: http } } }
+{{- end }}

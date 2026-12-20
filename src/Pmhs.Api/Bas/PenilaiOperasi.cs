@@ -494,7 +494,7 @@ public sealed class PenilaiOperasi(NpgsqlDataSource db, ILogger<PenilaiOperasi> 
 }
 
 /// <summary>Runs <see cref="PenilaiOperasi"/> every ModBas:SelangSaat seconds (off with ModBas:Aktif=false, as in tests).</summary>
-public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration config, TimeProvider masa, ILogger<PerkhidmatanOperasi> log) : BackgroundService
+public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration config, TimeProvider masa, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanOperasi> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -502,19 +502,15 @@ public sealed class PerkhidmatanOperasi(PenilaiOperasi penilai, IConfiguration c
         using var pemasa = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(5, config.GetValue("ModBas:SelangSaat", 60))));
         do
         {
-            try
+            await kerja.JalankanAsync("OPERASI_BAS_BARANGAN", async ct =>
             {
-                var h = await penilai.JalankanAsync(masa.GetUtcNow(), stoppingToken);
+                var h = await penilai.JalankanAsync(masa.GetUtcNow(), ct);
                 if (h.PerjalananDijana + h.Amaran > 0)
                 {
                     log.LogInformation("Pusingan operasi: {Dijana} perjalanan dijana, {Dinilai} dinilai, {Brg} penghantaran, {Amaran} amaran",
                         h.PerjalananDijana, h.PerjalananDinilai, h.PenghantaranDinilai, h.Amaran);
                 }
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Pusingan operasi bas/barangan gagal");
-            }
+            }, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

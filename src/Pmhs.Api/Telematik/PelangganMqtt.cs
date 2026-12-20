@@ -51,8 +51,9 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
             {
                 await TerimaAsync(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload.ToArray(), stoppingToken);
             }
-            catch (Exception ex) when (ex is JsonException or NpgsqlException or InvalidOperationException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
+                // Any failure rejects this one message only; the subscription keeps running.
                 Ditolak++;
                 log.LogWarning(ex, "Mesej MQTT ditolak pada {Topik}", e.ApplicationMessage.Topic);
             }
@@ -82,7 +83,7 @@ public sealed class PelangganMqtt(TetapanMqtt tetapan, NpgsqlDataSource db, ILog
                     log.LogInformation("MQTT melanggan {Topik} di {Hos}:{Port}", tetapan.Topik, tetapan.Hos, tetapan.Port);
                 }
             }
-            catch (Exception e) when (e is MQTTnet.Exceptions.MqttCommunicationException or OperationCanceledException or InvalidOperationException && !stoppingToken.IsCancellationRequested)
+            catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
                 log.LogWarning("Sambungan MQTT gagal ({Mesej}); cuba semula dalam 5 saat", e.Message);
             }

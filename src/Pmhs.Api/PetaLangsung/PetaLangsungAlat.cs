@@ -84,7 +84,7 @@ public static class PetaLangsungAlat
     /// company rule as playback; every export is written to the audit log because it hands location data out of PMHS.
     /// </summary>
     private static async Task<IResult> Eksport(string no, DateTimeOffset? dari, DateTimeOffset? hingga, string? format,
-        ClaimsPrincipal user, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
+        ClaimsPrincipal user, HttpContext http, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
         if (!PapanPemukaEndpoints.SkopSyarikat(user, null, out var skop)) return TypedResults.Forbid();
         var f = (format ?? "gpx").Trim().ToLowerInvariant();
@@ -107,6 +107,8 @@ public static class PetaLangsungAlat
         if (syarikat is null) return TypedResults.NotFound();
 
         await audit.RekodAsync("EKSPORT_JEJAK", no, new { format = f, dari = d, hingga = h, titik = sampel.Count, syarikat }, ct, conn);
+        await Sistem.EksportEndpoints.RekodAsync(conn, null, user, http, $"Jejak GPS {no}", "api/peta-langsung/eksport" + http.Request.QueryString,
+            f.ToUpperInvariant(), sampel.Count, ct);
         var nama = $"jejak-{no}-{d.ToOffset(TimeSpan.FromHours(8)):yyyyMMdd-HHmm}.{f}";
         var badan = f == "gpx" ? Gpx(no, syarikat, sampel) : Kml(no, syarikat, d, h, sampel);
         return TypedResults.File(Encoding.UTF8.GetBytes(badan),

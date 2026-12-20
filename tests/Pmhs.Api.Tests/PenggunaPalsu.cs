@@ -16,6 +16,9 @@ public sealed class PenggunaPalsu : IPengurusanPengguna
 
     public Task<Pengguna?> DapatkanAsync(string id, CancellationToken ct) => Task.FromResult(Pengguna.GetValueOrDefault(id));
 
+    public Task<IReadOnlyList<Pengguna>> PenggunaPerananAsync(string peranan, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Pengguna>>(Pengguna.Values.Where(p => p.Peranan.Contains(peranan)).ToList());
+
     public Task<string> CiptaAsync(PenggunaMasuk p, string kataLaluanSementara, CancellationToken ct)
     {
         if (Pengguna.Values.Any(x => x.NamaPengguna == p.NamaPengguna || x.Emel == p.Emel)) throw new PenggunaSudahWujudException();

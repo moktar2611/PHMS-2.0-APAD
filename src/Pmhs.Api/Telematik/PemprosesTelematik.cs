@@ -2,10 +2,12 @@ using System.Text.Json;
 using Dapper;
 using Npgsql;
 using Pmhs.Api.Pentadbiran;
+using Pmhs.Api.Sistem;
 
 namespace Pmhs.Api.Telematik;
 
-public sealed record HasilKedudukan(int Diterima, int Amaran);
+/// <summary>Diterima = valid fixes in the batch; Pendua = those already stored (same vehicle and time), skipped.</summary>
+public sealed record HasilKedudukan(int Diterima, int Amaran, int Pendua = 0);
 
 public sealed record HasilPeristiwa(int Diterima, int Amaran, int Diabaikan);
 
@@ -74,7 +76,9 @@ public static class PemprosesTelematik
     {
         if (kedudukan.Count == 0) return new HasilKedudukan(0, 0);
 
-        await conn.ExecuteAsync(new CommandDefinition("""
+        // At-least-once channels (MQTT QoS 1, REST retries, overlapping pulls) can repeat a fix: the unique (vehicle, time)
+        // index keeps the first copy, and only new fixes reach the trigger engine so an alert is never raised twice.
+        var baharu = (await conn.QueryAsync<(string No, DateTime Masa)>(new CommandDefinition("""
             INSERT INTO telematik.kedudukan
                 (masa, no_pendaftaran, syarikat_id, lokasi, kelajuan_kmj, arah_darjah, sumber, status_enjin, odometer_km, pemandu_rujukan)
             SELECT u.masa, u.no, u.syarikat, ST_SetSRID(ST_MakePoint(u.lon, u.lat), 4326)::geography,
@@ -82,6 +86,8 @@ public static class PemprosesTelematik
             FROM unnest(@Masa::timestamptz[], @No::text[], @Syarikat::text[], @Lat::float8[], @Lon::float8[],
                         @Laju::real[], @Arah::real[], @Enjin::text[], @Odo::real[], @Pemandu::text[])
                  AS u(masa, no, syarikat, lat, lon, laju, arah, enjin, odo, pemandu)
+            ON CONFLICT DO NOTHING
+            RETURNING no_pendaftaran, masa
             """, new
         {
             Sumber = sumber,
@@ -95,11 +101,23 @@ public static class PemprosesTelematik
             Enjin = kedudukan.Select(k => k.StatusEnjin).ToArray(),
             Odo = kedudukan.Select(k => k.OdometerKm).ToArray(),
             Pemandu = kedudukan.Select(k => k.PemanduRujukan).ToArray(),
-        }, tx, cancellationToken: ct));
+        }, tx, cancellationToken: ct))).Select(r => (r.No, Mikro(r.Masa))).ToHashSet();
 
-        var amaran = await JalankanEnjinAsync(conn, tx, kedudukan, ct);
-        return new HasilKedudukan(kedudukan.Count, amaran);
+        var simpan = baharu.Count == kedudukan.Count
+            ? kedudukan
+            : kedudukan.Where(k => baharu.Remove((k.NoPendaftaran, Mikro(k.Masa.UtcDateTime)))).ToList();
+        var pendua = kedudukan.Count - simpan.Count;
+        MetrikPmhs.KedudukanDiterima(sumber, simpan.Count, pendua);
+        var kini = DateTimeOffset.UtcNow;
+        foreach (var k in simpan) MetrikPmhs.KelewatanKedudukan(sumber, (kini - k.Masa).TotalSeconds);
+
+        var amaran = simpan.Count == 0 ? 0 : await JalankanEnjinAsync(conn, tx, simpan, ct);
+        MetrikPmhs.AmaranDicipta(amaran);
+        return new HasilKedudukan(kedudukan.Count, amaran, pendua);
     }
+
+    // PostgreSQL keeps microseconds; .NET ticks are 100 ns. Compare on what the database stored.
+    private static long Mikro(DateTime t) => t.Ticks / 10;
 
     private sealed record InfoKenderaan(string No, string? ModKod, float Had, int? BdmKg, bool Berbahaya);
 

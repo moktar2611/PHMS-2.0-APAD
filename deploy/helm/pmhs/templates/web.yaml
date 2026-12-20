@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pmhs.nama" . }}-web
+  labels:
+    {{- include "pmhs.label" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  {{- if not .Values.web.autoskala.aktif }}
+  replicas: {{ .Values.web.replika }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "pmhs.label" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      annotations:
+        checksum/konfigurasi: {{ toJson .Values.konfigurasi | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml .Values.keselamatan.podSecurityContext | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "pmhs.imejWeb" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "pmhs.envApi" . | nindent 10 }}
+          env:
+            - name: PmhsApi__BaseUrl
+              value: http://{{ include "pmhs.nama" . }}-api/
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /not-found, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.web.sumber | nindent 12 }}
+          securityContext: {{- toYaml .Values.keselamatan.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            # ASP.NET Core data-protection keys live in memory per pod; the ingress keeps a user on one pod (cookie affinity).
+            {{- if .Values.web.petaAsas.pvc }}
+            - { name: peta, mountPath: /data/peta, readOnly: true }
+            {{- end }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        {{- if .Values.web.petaAsas.pvc }}
+        - name: peta
+          persistentVolumeClaim: { claimName: {{ .Values.web.petaAsas.pvc }}, readOnly: true }
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pmhs.nama" . }}-web
+  labels: {{- include "pmhs.label" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: web
+  ports:
+    - { name: http, port: 80, targetPort: http }
+{{- if .Values.web.autoskala.aktif }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "pmhs.nama" . }}-web
+  labels: {{- include "pmhs.label" . | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ include "pmhs.nama" . }}-web }
+  minReplicas: {{ .Values.web.autoskala.min }}
+  maxReplicas: {{ .Values.web.autoskala.maks }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ .Values.web.autoskala.sasaranCpuPeratus }} } }
+{{- end }}
+{{- if .Values.podDisruptionBudget.aktif }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "pmhs.nama" . }}-web
+  labels: {{- include "pmhs.label" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minTersedia }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: web
+{{- end }}

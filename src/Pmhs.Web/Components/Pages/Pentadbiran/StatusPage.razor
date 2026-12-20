@@ -16,6 +16,8 @@ else
         <div class="kad @(status.PangkalanData ? "bergerak" : "amaran")"><span class="nilai">@(status.PangkalanData ? "OK" : "GAGAL")</span><span>Pangkalan data</span></div>
         <div class="kad @(status.Keycloak ? "bergerak" : "amaran")"><span class="nilai">@(status.Keycloak ? "OK" : "GAGAL")</span><span>Keycloak (identiti &amp; 2FA)</span></div>
         <div class="kad"><span class="nilai">@status.SumberTelematik.Count</span><span>Sumber telematik (7 hari)</span></div>
+        <div class="kad @(KerjaGagal > 0 ? "amaran" : "bergerak")"><span class="nilai">@KerjaGagal</span><span>Kerja latar bermasalah</span></div>
+        <div class="kad @(SandaranOk ? "bergerak" : "amaran")"><span class="nilai">@(SandaranOk ? "OK" : "SEMAK")</span><span>Sandaran &amp; arkib WAL</span></div>
     </section>
 
     <section class="panel">
@@ -26,8 +28,68 @@ else
             <dt>TimescaleDB</dt><dd>@status.VersiTimescale</dd>
             <dt>PostGIS</dt><dd>@status.VersiPostgis</dd>
             <dt>Migrasi terakhir</dt><dd><code>@status.MigrasiTerakhir</code></dd>
+            <dt>Peranan proses API</dt><dd><code>@status.PerananProses</code></dd>
         </dl>
     </section>
+
+    <section class="panel">
+        <h2>Kerja latar</h2>
+        @if (status.Kerja is not { Count: > 0 })
+        {
+            <p>Belum ada kerja latar dilaporkan (proses dengan peranan <code>kerja</code> atau <code>pengambilan</code> belum berjalan).</p>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Kerja</th><th>Contoh</th><th>Berjaya terakhir</th><th>Gagal terakhir</th><th>Berjaya / gagal</th><th>Tempoh</th><th>Ralat terakhir</th></tr></thead>
+                <tbody>
+                    @foreach (var k in status.Kerja)
+                    {
+                        <tr class="@(Bermasalah(k) ? "baris-ralat" : "")">
+                            <td><code>@k.Kod</code></td>
+                            <td>@k.Contoh</td>
+                            <td>@(k.BerjayaTerakhir is { } b ? $"{Label.Masa(b)} ({Label.Lalu(b, status.Masa)})" : "-")</td>
+                            <td>@(k.GagalTerakhir is { } g ? Label.Masa(g) : "-")</td>
+                            <td>@k.BilBerjaya / @k.BilGagal</td>
+                            <td>@(k.TempohMs is { } ms ? $"{ms:N0} ms" : "-")</td>
+                            <td>@k.RalatTerakhir</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="bantuan">Baris merah: pusingan terakhir gagal. Butiran penuh ralat ada dalam log aplikasi (Grafana / Loki).</p>
+        }
+    </section>
+
+    @if (status.Sandaran is { } sd)
+    {
+        <section class="panel">
+            <h2>Sandaran dan pemulihan bencana</h2>
+            <dl>
+                <dt>Arkib WAL (archive_mode)</dt><dd>@sd.ModArkib</dd>
+                <dt>WAL terakhir diarkib</dt><dd>@(sd.WalTerakhirDiarkib is { } w ? $"{Label.Masa(w)} ({Label.Lalu(w, status.Masa)})" : "Belum pernah")</dd>
+                <dt>Arkib WAL gagal</dt><dd>@sd.WalGagal@(sd.WalGagalTerakhir is { } wg ? $" (terakhir {Label.Masa(wg)})" : "")</dd>
+                <dt>Replika siap sedia</dt><dd>@sd.Replika@(sd.LewatReplikaSaat is { } l ? $" (lewat {l:N0} s)" : "")</dd>
+                <dt>Sandaran penuh terakhir</dt><dd>@Sandaran(sd.PenuhTerakhir)</dd>
+                <dt>Sandaran terakhir</dt><dd>@Sandaran(sd.SandaranTerakhir)</dd>
+                <dt>Ujian pemulihan terakhir</dt><dd>@Sandaran(sd.UjiPulihTerakhir)</dd>
+            </dl>
+            <p class="bantuan">Sasaran cadangan: RPO kurang 15 minit (WAL diarkib sekurang-kurangnya setiap minit), RTO kurang 4 jam. Prosedur: <code>docs/sandaran-dan-pemulihan.md</code>.</p>
+        </section>
+    }
+
+    @if (status.Emel is { } e)
+    {
+        <section class="panel">
+            <h2>Notifikasi e-mel</h2>
+            <dl>
+                <dt>Pelayan SMTP</dt><dd>@(e.Dikonfigurasi ? "Dikonfigurasi" : "Tidak dikonfigurasi (Emel:Hos)")</dd>
+                <dt>Menunggu dihantar</dt><dd>@e.Menunggu</dd>
+                <dt>Dihantar (24 jam)</dt><dd>@e.Dihantar24Jam</dd>
+                <dt>Gagal (24 jam)</dt><dd>@e.Gagal24Jam</dd>
+            </dl>
+        </section>
+    }
 
     <section class="panel">
         <h2>Aliran data telematik</h2>
@@ -58,5 +120,17 @@ else
 
 @code {
     private StatusSistem? status;
+
+    private static bool Bermasalah(StatusKerja k) => k.GagalTerakhir is { } g && (k.BerjayaTerakhir is null || g > k.BerjayaTerakhir);
+    private int KerjaGagal => status?.Kerja?.Count(Bermasalah) ?? 0;
+
+    // OK when WAL archiving is on, archived within 15 minutes, and the last backup run succeeded within 8 days.
+    private bool SandaranOk => status?.Sandaran is { } s
+        && s.ModArkib is "on" or "always"
+        && s.WalTerakhirDiarkib is { } w && status.Masa - w < TimeSpan.FromMinutes(15)
+        && s.SandaranTerakhir is { Berjaya: true } t && status.Masa - t.Tamat < TimeSpan.FromDays(8);
+
+    private string Sandaran(RekodSandaran? r) => r is null ? "Tiada rekod"
+        : $"{Label.Masa(r.Tamat)}, {(r.Berjaya ? "berjaya" : "GAGAL")}{(r.SaizBait is { } b ? $", {b / 1048576.0:N0} MB" : "")}{(r.Label is null ? "" : $" ({r.Label})")}";
     protected override async Task OnInitializedAsync() => status = await Api.StatusAsync();
 }

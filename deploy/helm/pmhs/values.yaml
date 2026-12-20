@@ -1,0 +1,78 @@
+# PMHS 2.0 Helm chart. Defaults are safe placeholders; see values-contoh-produksi.yaml for a MyGovCloud example.
+# PostgreSQL (PostGIS + TimescaleDB), Keycloak, the MQTT broker and the LLM server are external services: managed by
+# PDSA or deployed from their own charts. This chart only runs PMHS.
+
+image:
+  api: { repository: pmhs-api, tag: "" }       # tag defaults to .Chart.AppVersion
+  web: { repository: pmhs-web, tag: "" }
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Plain settings, passed as environment variables (ASP.NET Core "Section__Key" form).
+konfigurasi:
+  ASPNETCORE_ENVIRONMENT: Production
+  Keycloak__Authority: https://sso.example.gov.my/realms/pmhs
+  PortalAwam__UrlAsas: https://pmhs.example.gov.my
+  Mqtt__Hos: ""                    # empty = no MQTT ingestion
+  Mqtt__Port: "8883"
+  Mqtt__Tls: "true"
+  Mqtt__Topik: "$share/pmhs-api/pmhs/telematik/+/+"   # shared subscription: each message to one ingestion pod
+  Emel__Hos: ""                    # empty = no notification e-mails
+  Emel__Port: "587"
+  Emel__Tls: StartTls
+  Emel__Daripada: "PMHS APAD <noreply@apad.gov.my>"
+  Llm__UrlAsas: ""
+  OTEL_EXPORTER_OTLP_ENDPOINT: ""  # e.g. http://otel-collector.pemantauan:4317
+  ProksiTerbalik__Aktif: "true"
+
+# Name of an existing Secret (created by OpenBao / External Secrets / kubectl) holding:
+#   ConnectionStrings__Pmhs, Keycloak__AdminClientSecret, Keycloak__ClientSecret (portal),
+#   Mqtt__NamaPengguna, Mqtt__KataLaluan, Emel__NamaPengguna, Emel__KataLaluan, ChatbotAwam__GaramPelawat
+rahsia:
+  namaSediaAda: pmhs-rahsia
+
+# The API image runs as three roles (Proses:Peranan). The ingress sends traffic to "web" only.
+api:
+  peranan:
+    web:
+      replika: 2
+      autoskala: { aktif: true, min: 2, maks: 8, sasaranCpuPeratus: 70 }
+      sumber: { requests: { cpu: 250m, memory: 384Mi }, limits: { cpu: "2", memory: 1Gi } }
+    pengambilan:
+      replika: 2
+      autoskala: { aktif: false, min: 2, maks: 6, sasaranCpuPeratus: 70 }
+      sumber: { requests: { cpu: 250m, memory: 256Mi }, limits: { cpu: "2", memory: 768Mi } }
+    kerja:
+      replika: 1
+      autoskala: { aktif: false }
+      sumber: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
+
+web:
+  replika: 2
+  autoskala: { aktif: true, min: 2, maks: 6, sasaranCpuPeratus: 70 }
+  sumber: { requests: { cpu: 250m, memory: 384Mi }, limits: { cpu: "2", memory: 1Gi } }
+  # Self-hosted base map (scripts/bina_peta_asas.py output), mounted read-only at /data/peta.
+  petaAsas: { pvc: "" }
+
+migrasi:
+  aktif: true                      # Helm hook Job: applies SQL migrations before pods are upgraded
+
+ingress:
+  aktif: true
+  kelas: nginx
+  hos: pmhs.example.gov.my
+  tlsSecret: pmhs-tls
+  anotasi:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"      # live map (SSE) and chat streaming
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 60m        # GTFS uploads
+
+# Pod security for every PMHS container.
+keselamatan:
+  podSecurityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+
+podDisruptionBudget: { aktif: true, minTersedia: 1 }

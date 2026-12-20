@@ -6,6 +6,8 @@
 <PageTitle>Perjalanan bas · PMHS 2.0</PageTitle>
 
 <h1>Perjalanan bas harian</h1>
+
+<ButangEksport Sumber="@("api/bas/perjalanan" + PmhsApiClient.Pertanyaan(("tarikh", TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), ("syarikat", Syarikat), ("laluan", Laluan?.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("status", Status)))" Tajuk="Perjalanan bas" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 

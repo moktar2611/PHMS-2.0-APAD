@@ -99,7 +99,7 @@ public sealed class PenyemakTobtab(NpgsqlDataSource db, IMotac motac, PencatatIn
 }
 
 /// <summary>Hourly pass that re-checks licences older than pel.semak_tobtab_jam (off with Pelancongan:SemakTobtabAktif=false).</summary>
-public sealed class PerkhidmatanTobtab(PenyemakTobtab penyemak, NpgsqlDataSource db, IConfiguration config, ILogger<PerkhidmatanTobtab> log) : BackgroundService
+public sealed class PerkhidmatanTobtab(PenyemakTobtab penyemak, NpgsqlDataSource db, IConfiguration config, Sistem.PencatatKerja kerja, ILogger<PerkhidmatanTobtab> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -107,17 +107,13 @@ public sealed class PerkhidmatanTobtab(PenyemakTobtab penyemak, NpgsqlDataSource
         using var pemasa = new PeriodicTimer(TimeSpan.FromHours(1));
         do
         {
-            try
+            await kerja.JalankanAsync("SEMAKAN_TOBTAB", async ct =>
             {
-                await using var conn = await db.OpenConnectionAsync(stoppingToken);
-                var jam = (await ParameterSistem.BacaAsync(conn, stoppingToken)).GetValueOrDefault(KunciParameterPel.SemakTobtabJam, 24);
-                var (n, gagal) = await penyemak.SemakAsync(null, jam, stoppingToken);
+                await using var conn = await db.OpenConnectionAsync(ct);
+                var jam = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(KunciParameterPel.SemakTobtabJam, 24);
+                var (n, gagal) = await penyemak.SemakAsync(null, jam, ct);
                 if (n + gagal.Count > 0) log.LogInformation("Semakan TOBTAB: {N} disemak, {Gagal} gagal", n, gagal.Count);
-            }
-            catch (NpgsqlException e)
-            {
-                log.LogWarning(e, "Semakan TOBTAB berkala gagal");
-            }
+            }, stoppingToken);
         }
         while (await pemasa.WaitForNextTickAsync(stoppingToken));
     }

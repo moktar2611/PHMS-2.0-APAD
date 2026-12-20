@@ -20,6 +20,7 @@
         <EditForm Model="Borang" FormName="jenis" OnSubmit="SimpanAsync" Enhance="false" class="borang">
             <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif (hantar notifikasi bagi peristiwa ini)</label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Emel" /> E-mel juga (penerima pegawai dan pengendali yang mempunyai alamat e-mel; pemandu menerima dalam aplikasi sahaja)</label>
             <fieldset>
                 <legend>Penerima</legend>
                 <div class="grid-peranan">
@@ -76,7 +77,7 @@
                         <td><span class="modul">@j.Modul</span><br /><strong>@j.Nama</strong><br /><span class="kecil">@j.Keterangan</span></td>
                         <td>@(j.Kod == "PENGUMUMAN_DALAMAN" ? "Dipilih setiap kali dihantar" : j.Peranan.Length == 0 ? "Tiada" : string.Join(", ", j.Peranan.Select(Label.PerananRingkas)))</td>
                         <td>@Label.Tahap(j.Tahap)@(j.TahapMinimum is null ? "" : $" (min. {Label.Tahap(j.TahapMinimum)})")</td>
-                        <td>@(j.Aktif ? "Aktif" : "Dimatikan")</td>
+                        <td>@(j.Aktif ? "Aktif" : "Dimatikan")@(j.Aktif && j.Emel ? " + e-mel" : "")</td>
                         <td class="kecil">@Label.Masa(j.DikemasKiniPada)<br />@j.DikemasKiniOleh</td>
                         <td><a href="/pentadbiran/notifikasi?edit=@j.Kod#borang">Kemas kini</a></td>
                     </tr>
@@ -176,7 +177,7 @@
         {
             Borang = new BorangJenis
             {
-                Kod = d.Kod, Aktif = d.Aktif, Tahap = d.Tahap, TahapMinimum = d.TahapMinimum, TajukTemplat = d.TajukTemplat, IsiTemplat = d.IsiTemplat,
+                Kod = d.Kod, Aktif = d.Aktif, Emel = d.Emel, Tahap = d.Tahap, TahapMinimum = d.TahapMinimum, TajukTemplat = d.TajukTemplat, IsiTemplat = d.IsiTemplat,
                 Pentadbir = d.Peranan.Contains("pentadbir-sistem"), Bppp = d.Peranan.Contains("pegawai-bppp"), Bat = d.Peranan.Contains("pegawai-bat"),
                 Uppl = d.Peranan.Contains("pegawai-uppl"), Pengendali = d.Peranan.Contains("pengendali-syarikat"), Pemandu = d.Peranan.Contains("pemandu"),
             };
@@ -189,7 +190,7 @@
     {
         if (dipilih is null) return;
         var h = await Api.SimpanJenisNotifikasiAsync(dipilih.Kod, new JenisNotifikasiMasuk(Borang.Aktif, Borang.Peranan().Where(Boleh).ToArray(),
-            Borang.Tahap ?? dipilih.Tahap, dipilih.TahapMinimum is null ? null : Borang.TahapMinimum, Borang.TajukTemplat ?? "", Borang.IsiTemplat ?? ""));
+            Borang.Tahap ?? dipilih.Tahap, dipilih.TahapMinimum is null ? null : Borang.TahapMinimum, Borang.TajukTemplat ?? "", Borang.IsiTemplat ?? "", Borang.Emel));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString($"Peraturan \"{dipilih.Nama}\" disimpan.")}");
@@ -235,6 +236,7 @@
     {
         public string? Kod { get; set; }
         public bool Aktif { get; set; }
+        public bool Emel { get; set; }
         public string? Tahap { get; set; }
         public string? TahapMinimum { get; set; }
         public string? TajukTemplat { get; set; }

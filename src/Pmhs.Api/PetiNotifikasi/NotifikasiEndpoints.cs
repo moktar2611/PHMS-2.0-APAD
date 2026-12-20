@@ -21,6 +21,7 @@ public sealed record JenisNotifikasi
     public string Nama { get; init; } = "";
     public string Keterangan { get; init; } = "";
     public bool Aktif { get; init; }
+    public bool Emel { get; init; }
     public string[] Peranan { get; init; } = [];
     public string[] PerananDibenarkan { get; init; } = [];
     public string Tahap { get; init; } = "";
@@ -34,7 +35,8 @@ public sealed record JenisNotifikasi
     public string DikemasKiniOleh { get; init; } = "";
 }
 
-public sealed record JenisNotifikasiMasuk(bool Aktif, string[] Peranan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat);
+/// <summary>Emel: also send by e-mail (null keeps the current setting, for older clients).</summary>
+public sealed record JenisNotifikasiMasuk(bool Aktif, string[] Peranan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat, bool? Emel = null);
 
 public sealed record PengumumanDalamanMasuk(string Tajuk, string Isi, string[] Peranan, string? SyarikatId, string Tahap = "MAKLUMAN");
 
@@ -195,7 +197,7 @@ public static class NotifikasiEndpoints
     // Administration: routing rules per event and internal announcements.
     // ------------------------------------------------------------------------------------------------
     private const string PilihJenis = """
-        SELECT kod AS Kod, modul AS Modul, nama AS Nama, keterangan AS Keterangan, aktif AS Aktif, peranan AS Peranan,
+        SELECT kod AS Kod, modul AS Modul, nama AS Nama, keterangan AS Keterangan, aktif AS Aktif, emel AS Emel, peranan AS Peranan,
                peranan_dibenarkan AS PerananDibenarkan, tahap AS Tahap, tahap_minimum AS TahapMinimum, tajuk_templat AS TajukTemplat,
                isi_templat AS IsiTemplat, pemboleh_ubah AS PembolehUbah, pautan_pegawai AS PautanPegawai, pautan_pengendali AS PautanPengendali,
                dikemas_kini_pada AS DikemasKiniPada, dikemas_kini_oleh AS DikemasKiniOleh
@@ -232,13 +234,14 @@ public static class NotifikasiEndpoints
 
         var oleh = JejakAudit.Pelaku(user);
         await conn.ExecuteAsync(new CommandDefinition("""
-            UPDATE notifikasi.jenis SET aktif = @Aktif, peranan = @peranan, tahap = @Tahap, tahap_minimum = @TahapMinimum,
+            UPDATE notifikasi.jenis SET aktif = @Aktif, emel = COALESCE(@Emel, emel), peranan = @peranan, tahap = @Tahap, tahap_minimum = @TahapMinimum,
                    tajuk_templat = @tajuk, isi_templat = @isi, dikemas_kini_pada = now(), dikemas_kini_oleh = @oleh
             WHERE kod = @kod
             """, new
         {
             kod,
             masuk.Aktif,
+            masuk.Emel,
             peranan,
             masuk.Tahap,
             masuk.TahapMinimum,
@@ -248,8 +251,8 @@ public static class NotifikasiEndpoints
         }, tx, cancellationToken: ct));
         await audit.RekodAsync(TindakanAudit.JenisNotifikasiDikemasKini, kod, new
         {
-            sebelum = new { asal.Aktif, asal.Peranan, asal.Tahap, asal.TahapMinimum, asal.TajukTemplat, asal.IsiTemplat },
-            selepas = new { masuk.Aktif, Peranan = peranan, masuk.Tahap, masuk.TahapMinimum, masuk.TajukTemplat, masuk.IsiTemplat },
+            sebelum = new { asal.Aktif, asal.Emel, asal.Peranan, asal.Tahap, asal.TahapMinimum, asal.TajukTemplat, asal.IsiTemplat },
+            selepas = new { masuk.Aktif, Emel = masuk.Emel ?? asal.Emel, Peranan = peranan, masuk.Tahap, masuk.TahapMinimum, masuk.TajukTemplat, masuk.IsiTemplat },
         }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return TypedResults.NoContent();

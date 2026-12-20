@@ -7,6 +7,8 @@
 <PageTitle>Tuntutan dana ISBSF/SBST · PMHS 2.0</PageTitle>
 
 <h1>Tuntutan dana ISBSF/SBST</h1>
+
+<ButangEksport Sumber="@("api/dana/tuntutan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("tahun", Tahun is null && Status is null ? null : tahun.ToString(System.Globalization.CultureInfo.InvariantCulture))))" Tajuk="Tuntutan dana" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 

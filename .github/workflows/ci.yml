@@ -33,12 +33,38 @@ jobs:
       - run: dotnet format --verify-no-changes --no-restore --severity warn
       - run: dotnet build --no-restore -c Release
       # Integration tests start a PostgreSQL + PostGIS + TimescaleDB container through Testcontainers.
-      - run: dotnet test --no-build -c Release --logger "trx;LogFileName=results.trx"
+      - run: dotnet test --no-build -c Release --logger "trx;LogFileName=results.trx" --collect "XPlat Code Coverage"
+      - name: Coverage summary
+        if: always()
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"**/TestResults/*/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"MarkdownSummaryGithub;Cobertura"
+          cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
-          path: "**/TestResults/*.trx"
+          path: |
+            **/TestResults/*.trx
+            coverage/
+
+  realm-produksi:
+    name: Production Keycloak realm is up to date and has no test clients
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/jana_realm_produksi.py --semak
+
+  helm:
+    name: Helm chart (lint and render)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: |
+          helm lint deploy/helm/pmhs
+          helm template pmhs deploy/helm/pmhs > /dev/null
+          helm template pmhs deploy/helm/pmhs -f deploy/helm/pmhs/values-contoh-produksi.yaml > /dev/null
 
   mobile:
     name: Mobile apps (Flutter analyze + test)
@@ -112,3 +138,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Pmhs.${{ matrix.app }} image
         run: docker build -f src/Pmhs.${{ matrix.app }}/Dockerfile -t ${{ matrix.image }}:${{ github.sha }} .
+      # Image scan and SBOM with Trivy (Apache-2.0). Fails on CRITICAL vulnerabilities that have a fix available.
+      - name: Scan image (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/kerja" aquasec/trivy:latest image \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format table ${{ matrix.image }}:${{ github.sha }} | tee trivy.txt
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
+            --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet ${{ matrix.image }}:${{ github.sha }}
+      - name: SBOM (CycloneDX)
+        if: always()
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/kerja" aquasec/trivy:latest image \
+            --format cyclonedx --output /kerja/sbom-${{ matrix.image }}.cdx.json ${{ matrix.image }}:${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sbom-${{ matrix.image }}
+          path: |
+            sbom-${{ matrix.image }}.cdx.json
+            trivy.txt

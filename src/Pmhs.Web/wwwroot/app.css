@@ -680,3 +680,8 @@ html.kontras-tinggi .tanya-panel, html.kontras-tinggi .tanya-senarai, html.kontr
 .positif { color: var(--hijau); font-weight: 600; }
 .negatif { color: var(--merah); font-weight: 600; }
 .nota-karbon { border-left: 4px solid var(--emas); background: #fffbea; padding: .6rem .9rem; font-size: .85rem; border-radius: 4px; }
+
+/* Shared export buttons (ButangEksport.razor) */
+.eksport { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: .5rem 0; }
+.eksport-label { font-size: .85rem; color: #555; }
+.butang.kecil { padding: .2rem .6rem; font-size: .85rem; }

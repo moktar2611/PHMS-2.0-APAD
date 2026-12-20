@@ -7,6 +7,8 @@
 <PageTitle>Penghantaran barangan · PMHS 2.0</PageTitle>
 
 <h1>Penghantaran barangan</h1>
+
+<ButangEksport Sumber="@("api/barangan/penghantaran" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("semua", Status is "TIBA" or "DIBATALKAN" ? "true" : null)))" Tajuk="Penghantaran barangan" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 

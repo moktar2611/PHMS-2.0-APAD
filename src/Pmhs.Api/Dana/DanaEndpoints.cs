@@ -499,7 +499,7 @@ public static partial class DanaEndpoints
     }
 
     /// <summary>Trip lines as CSV (UTF-8 with BOM so Excel opens Malay text correctly).</summary>
-    private static async Task<IResult> CsvTuntutan(long id, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> CsvTuntutan(long id, ClaimsPrincipal user, HttpContext http, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var t = await TuntutanAsync(conn, id, user, ct);
@@ -516,6 +516,7 @@ public static partial class DanaEndpoints
                 Inv($"{b.KutipanTambangSen / 100m:0.00}"), Ya(b.DiterimaPertikaian), Ya(b.Layak), b.Sebab, Inv($"{b.KmLayak:0.00}")));
         }
         var bait = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        await Sistem.EksportEndpoints.RekodAsync(conn, null, user, http, $"Tuntutan dana {t.NoTuntutan}", $"api/dana/tuntutan/{id}/csv", "CSV", baris.Count(), ct);
         return TypedResults.File(bait, "text/csv; charset=utf-8", $"{t.NoTuntutan}.csv");
 
         static string Ya(bool? b) => b switch { true => "Y", false => "T", null => "" };

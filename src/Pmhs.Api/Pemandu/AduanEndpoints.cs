@@ -62,11 +62,13 @@ public static class AduanEndpoints
         WHERE a.id = @id
         """;
 
-    private static async Task<IResult> Butiran(long id, NpgsqlDataSource db, CancellationToken ct)
+    private static async Task<IResult> Butiran(long id, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var a = await conn.QuerySingleOrDefaultAsync<AduanPenuh>(new CommandDefinition(PilihPenuh, new { id }, cancellationToken: ct));
-        return a is null ? TypedResults.NotFound() : TypedResults.Ok(a);
+        if (a is null) return TypedResults.NotFound();
+        await audit.RekodCapaianAsync(TindakanAudit.AduanDilihat, id.ToString(), null, ct);
+        return TypedResults.Ok(a);
     }
 
     /// <summary>Allowed moves. A closed complaint can be reopened to DALAM_SIASATAN (e.g. new evidence).</summary>

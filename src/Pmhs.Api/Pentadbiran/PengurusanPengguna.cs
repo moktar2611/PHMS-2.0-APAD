@@ -29,6 +29,9 @@ public interface IPengurusanPengguna
     /// <summary>Removes the user's OTP devices so they enrol again at next login (lost phone), and ends their sessions.</summary>
     Task SetSemula2FaAsync(string id, CancellationToken ct);
 
+    /// <summary>Enabled and disabled users holding one realm role (for notification e-mails). Roles are not filled in.</summary>
+    Task<IReadOnlyList<Pengguna>> PenggunaPerananAsync(string peranan, CancellationToken ct);
+
     Task<IReadOnlyList<PeristiwaLogMasuk>> PeristiwaLogMasukAsync(int mula, int had, CancellationToken ct);
 
     /// <summary>True when the identity provider answers an authenticated request.</summary>
