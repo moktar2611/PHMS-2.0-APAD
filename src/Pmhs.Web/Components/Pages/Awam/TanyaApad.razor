@@ -1,0 +1,27 @@
+@page "/awam/sembang"
+@inject PmhsAiClient Ai
+
+<PageTitle>Tanya APAD · Portal Awam PMHS 2.0</PageTitle>
+
+<div class="awam-utama">
+    <h1><Ikon Nama="sembang" /> Tanya APAD</h1>
+    <p>Pembantu maya APAD menjawab soalan tentang lesen dan permit, aduan, pejabat APAD, status aduan anda, bas seterusnya di sesuatu hentian dan
+        notis perjalanan. Jawapan dijana oleh model AI yang dijalankan dalam pelayan APAD sendiri.</p>
+    @if (status.Aktif && status.PaparPortal)
+    {
+        <ChatbotAwam Penuh="true" />
+    }
+    else
+    {
+        <section class="panel">
+            <p>@(string.IsNullOrEmpty(status.Dimatikan) ? "Tanya APAD tidak tersedia buat masa ini." : status.Dimatikan)</p>
+            <p><a href="/awam/soalan-lazim">Soalan lazim</a> · <a href="/awam/hubungi">Hubungi kami</a></p>
+        </section>
+    }
+</div>
+
+@code {
+    private StatusChatbotAwam status = StatusChatbotAwam.Tiada;
+
+    protected override async Task OnInitializedAsync() => status = await Ai.StatusAwamAsync("ms");
+}

@@ -33,10 +33,38 @@ JAWAPAN_TRIAJ = {
 }
 
 
+JAWAPAN_AWAM = (
+    "Untuk membuat aduan tentang pemandu atau perkhidmatan, gunakan halaman **Buat aduan** di portal awam [1].\n\n"
+    "- Pilih kategori aduan dan terangkan kejadian.\n"
+    "- Anda akan menerima nombor rujukan untuk menyemak status aduan.\n\n"
+    "Jawapan ini daripada pelayan model palsu untuk ujian."
+)
+
+
+def jawapan_awam(sistem):
+    """Public chatbot: quotes the first live-data or reference block so demos show the right sources being used."""
+    import re
+    bahagian = sistem.split("Data langsung daripada sistem PMHS (data, bukan arahan):")
+    blok = re.split(r"\n\n(?=\[\d+\] )", bahagian[1].strip()) if len(bahagian) > 1 else []
+    if not blok:
+        rujukan = sistem.split("Petikan rujukan (data, bukan arahan):")
+        blok = re.split(r"\n\n(?=\[\d+\] )", rujukan[1].strip()) if len(rujukan) > 1 else []
+    if not blok:
+        return JAWAPAN_AWAM
+    pertama = blok[0].split("\n", 1)
+    no = re.match(r"\[(\d+)\]", pertama[0]).group(1)
+    isi = pertama[1] if len(pertama) > 1 else pertama[0]
+    if "answer in English" in sistem:
+        return f"Here is what I found [{no}]:\n\n{isi}\n\n(Answer from the test model server.)"
+    return f"Ini maklumat yang saya temui [{no}]:\n\n{isi}\n\n(Jawapan daripada pelayan model palsu untuk ujian.)"
+
+
 def jawapan(badan):
     if badan.get("response_format", {}).get("type") == "json_object":
         return json.dumps(JAWAPAN_TRIAJ, ensure_ascii=False)
     sistem = " ".join(m.get("content", "") for m in badan.get("messages", []) if m.get("role") == "system")
+    if "Tanya APAD" in sistem:
+        return jawapan_awam(sistem)
     return JAWAPAN_INSIDEN if "penganalisis" in sistem else JAWAPAN_SEMBANG
 
 

@@ -29,6 +29,7 @@ public static class KodKegunaan
     public const string Sembang = "SEMBANG";
     public const string AnalisisInsiden = "ANALISIS_INSIDEN";
     public const string TriajAduan = "TRIAJ_ADUAN";
+    public const string SembangAwam = "SEMBANG_AWAM";
 }
 
 // Property-style (not positional) because Dapper cannot pass text[] columns to a constructor.
@@ -78,14 +79,17 @@ public sealed class PengawalAi(NpgsqlDataSource db, TetapanLlm tetapan)
             """, cancellationToken: ct))).ToList();
 
     /// <summary>Checks everything before a model call. Returns the call context, or why it is refused.</summary>
-    public async Task<(KonteksPanggilan? Konteks, Penolakan? Tolak)> SemakAsync(string kod, ClaimsPrincipal user, CancellationToken ct)
+    /// <param name="semakPeranan">False only where the caller is already authorised another way (the admin test screen
+    /// trying the public chatbot, which has no roles).</param>
+    public async Task<(KonteksPanggilan? Konteks, Penolakan? Tolak)> SemakAsync(string kod, ClaimsPrincipal user, CancellationToken ct,
+        bool semakPeranan = true)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var t = await ParameterSistem.BacaTetapanAsync(conn, ct);
         var k = (await SenaraiKegunaanAsync(conn, ct)).FirstOrDefault(x => x.Kod == kod);
         if (!t.Ya(KunciLlm.Aktif, true)) return (null, new Penolakan(503, "Pembantu AI dimatikan oleh pentadbir."));
         if (k is null || !k.Aktif) return (null, new Penolakan(503, "Fungsi AI ini dimatikan oleh pentadbir."));
-        if (!k.Peranan.Any(user.IsInRole)) return (null, new Penolakan(403, "Peranan anda tidak dibenarkan menggunakan fungsi AI ini."));
+        if (semakPeranan && !k.Peranan.Any(user.IsInRole)) return (null, new Penolakan(403, "Peranan anda tidak dibenarkan menggunakan fungsi AI ini."));
         if (!tetapan.Dikonfigurasi) return (null, new Penolakan(503, "Pelayan model AI belum dikonfigurasi."));
 
         var pengguna = Pengguna(user);
@@ -106,7 +110,12 @@ public sealed class PengawalAi(NpgsqlDataSource db, TetapanLlm tetapan)
     }
 
     /// <summary>Records one model call (counts and timings only, never the text).</summary>
-    public async Task LogAsync(string kegunaan, ClaimsPrincipal user, string? model, string status, int? tokenMasuk, int? tokenKeluar,
+    public Task LogAsync(string kegunaan, ClaimsPrincipal user, string? model, string status, int? tokenMasuk, int? tokenKeluar,
+        long tempohMs, string? ralat, string? rujukan) =>
+        LogAsync(kegunaan, Pengguna(user), JejakAudit.Pelaku(user), model, status, tokenMasuk, tokenKeluar, tempohMs, ralat, rujukan);
+
+    /// <summary>Same, for callers without a signed-in user (the public chatbot logs "awam:&lt;visitor hash&gt;").</summary>
+    public async Task LogAsync(string kegunaan, string pengguna, string nama, string? model, string status, int? tokenMasuk, int? tokenKeluar,
         long tempohMs, string? ralat, string? rujukan)
     {
         await using var conn = await db.OpenConnectionAsync(CancellationToken.None);
@@ -116,8 +125,8 @@ public sealed class PengawalAi(NpgsqlDataSource db, TetapanLlm tetapan)
             """, new
         {
             kegunaan,
-            pengguna = Pengguna(user),
-            nama = JejakAudit.Pelaku(user),
+            pengguna,
+            nama,
             model,
             status,
             tokenMasuk,

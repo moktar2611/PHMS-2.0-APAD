@@ -11,12 +11,13 @@ public sealed record KegunaanAiMasuk(bool Aktif, string[] Peranan, string? Model
 
 public sealed record MaklumatModel(string? UrlAsas, string ModelLalai, bool Dikonfigurasi, bool Sedia, IReadOnlyList<string> Model, string? Ralat);
 
-public sealed record DokumenAi(long Id, string Tajuk, string? Sumber, bool Aktif, long BilanganPetikan, int Panjang, string DiciptaOleh,
+public sealed record DokumenAi(long Id, string Tajuk, string? Sumber, bool Aktif, bool Awam, long BilanganPetikan, int Panjang, string DiciptaOleh,
     DateTimeOffset DiciptaPada, string DikemasKiniOleh, DateTimeOffset DikemasKiniPada);
 
-public sealed record ButiranDokumenAi(long Id, string Tajuk, string? Sumber, string Kandungan, bool Aktif);
+public sealed record ButiranDokumenAi(long Id, string Tajuk, string? Sumber, string Kandungan, bool Aktif, bool Awam);
 
-public sealed record DokumenAiMasuk(string Tajuk, string? Sumber, string Kandungan, bool Aktif);
+/// <param name="Awam">True when the public chatbot may quote it too (only for material that is already public).</param>
+public sealed record DokumenAiMasuk(string Tajuk, string? Sumber, string Kandungan, bool Aktif, bool Awam = false);
 
 public sealed record PenggunaanHarian(DateOnly Tarikh, long Panggilan, long Ralat, long TokenMasuk, long TokenKeluar, int PurataMs);
 
@@ -29,7 +30,7 @@ public sealed record RalatTerkini(DateTimeOffset Masa, string Kegunaan, string P
 public sealed record LaporanPenggunaanAi(int Hari, IReadOnlyList<PenggunaanHarian> Harian, IReadOnlyList<PenggunaanKegunaan> Kegunaan,
     IReadOnlyList<PenggunaanPengguna> Pengguna, IReadOnlyList<RalatTerkini> Ralat);
 
-public sealed record UjianAiMasuk(string Kod, string Mesej);
+public sealed record UjianAiMasuk(string Kod, string Mesej, string? Bahasa = null);
 
 public sealed record HasilUjianAi(string Jawapan, string Model, int? TokenMasuk, int? TokenKeluar, long TempohMs, string ArahanDihantar);
 
@@ -141,7 +142,9 @@ public static partial class PentadbiranAiEndpoints
     {
         if (string.IsNullOrWhiteSpace(m.Mesej) || m.Mesej.Length > 4000)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["mesej"] = ["Mesej ujian mesti antara 1 dan 4000 aksara."] });
-        var (k, tolak) = await pengawal.SemakAsync(m.Kod, user, ct);
+        // The public chatbot has no roles; the admin policy on this endpoint is the authorisation.
+        var awam = m.Kod == KodKegunaan.SembangAwam;
+        var (k, tolak) = await pengawal.SemakAsync(m.Kod, user, ct, semakPeranan: !awam);
         if (tolak is not null) return tolak.KeHasil();
         var arahan = k!.Kegunaan.ArahanSistem;
         if (m.Kod == KodKegunaan.Sembang)
@@ -149,9 +152,16 @@ public static partial class PentadbiranAiEndpoints
             await using var conn = await db.OpenConnectionAsync(ct);
             arahan += PangkalanPengetahuan.BlokRujukan(await PangkalanPengetahuan.CariAsync(conn, m.Mesej, k.Tetapan.Integer(KunciLlm.RagPetikan, 4), ct));
         }
+        else if (awam)
+        {
+            // Exactly what a visitor's question would send: public passages and live data, masked question.
+            await using var conn = await db.OpenConnectionAsync(ct);
+            (arahan, _, _) = await ChatbotAwamEndpoints.BinaArahanAsync(conn, k.Kegunaan, k.Tetapan, PenyamarData.Samar(m.Mesej),
+                ChatbotAwamEndpoints.Bahasa(m.Bahasa), DateTimeOffset.UtcNow, ct);
+        }
         try
         {
-            var (j, ms) = await pengawal.LengkapAsync(klien, k, [new("system", arahan), new("user", k.SamarJika(m.Mesej))], user, "ujian",
+            var (j, ms) = await pengawal.LengkapAsync(klien, k, [new("system", arahan), new("user", awam ? PenyamarData.Samar(m.Mesej) : k.SamarJika(m.Mesej))], user, "ujian",
                 json: m.Kod == KodKegunaan.TriajAduan, ct);
             return Results.Ok(new HasilUjianAi(j.Teks, j.Model, j.TokenMasuk, j.TokenKeluar, ms, arahan));
         }
@@ -167,7 +177,7 @@ public static partial class PentadbiranAiEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         return (await conn.QueryAsync<DokumenAi>(new CommandDefinition("""
-            SELECT d.id, d.tajuk, d.sumber, d.aktif, (SELECT count(*) FROM ai.petikan p WHERE p.dokumen_id = d.id) AS BilanganPetikan,
+            SELECT d.id, d.tajuk, d.sumber, d.aktif, d.awam, (SELECT count(*) FROM ai.petikan p WHERE p.dokumen_id = d.id) AS BilanganPetikan,
                    length(d.kandungan) AS Panjang, d.dicipta_oleh AS DiciptaOleh, d.dicipta_pada AS DiciptaPada,
                    d.dikemas_kini_oleh AS DikemasKiniOleh, d.dikemas_kini_pada AS DikemasKiniPada
             FROM ai.dokumen d ORDER BY d.dikemas_kini_pada DESC
@@ -178,7 +188,7 @@ public static partial class PentadbiranAiEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         var d = await conn.QuerySingleOrDefaultAsync<ButiranDokumenAi>(new CommandDefinition(
-            "SELECT id, tajuk, sumber, kandungan, aktif FROM ai.dokumen WHERE id = @id", new { id }, cancellationToken: ct));
+            "SELECT id, tajuk, sumber, kandungan, aktif, awam FROM ai.dokumen WHERE id = @id", new { id }, cancellationToken: ct));
         return d is null ? Results.NotFound() : Results.Ok(d);
     }
 
@@ -199,12 +209,12 @@ public static partial class PentadbiranAiEndpoints
         var oleh = JejakAudit.Pelaku(user);
         var kandungan = m.Kandungan.Trim();
         var id = await conn.ExecuteScalarAsync<long>(new CommandDefinition("""
-            INSERT INTO ai.dokumen (tajuk, sumber, kandungan, aktif, dicipta_oleh, dikemas_kini_oleh)
-            VALUES (@tajuk, @sumber, @kandungan, @Aktif, @oleh, @oleh) RETURNING id
-            """, new { tajuk = m.Tajuk.Trim(), sumber = Kosong(m.Sumber), kandungan, m.Aktif, oleh }, tx, cancellationToken: ct));
+            INSERT INTO ai.dokumen (tajuk, sumber, kandungan, aktif, awam, dicipta_oleh, dikemas_kini_oleh)
+            VALUES (@tajuk, @sumber, @kandungan, @Aktif, @Awam, @oleh, @oleh) RETURNING id
+            """, new { tajuk = m.Tajuk.Trim(), sumber = Kosong(m.Sumber), kandungan, m.Aktif, m.Awam, oleh }, tx, cancellationToken: ct));
         await PangkalanPengetahuan.IndeksAsync(conn, tx, id, kandungan, ct);
         await audit.RekodAsync(TindakanAudit.DokumenAiDicipta, id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            new { tajuk = m.Tajuk.Trim(), panjang = kandungan.Length }, ct, conn, tx);
+            new { tajuk = m.Tajuk.Trim(), m.Awam, panjang = kandungan.Length }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return Results.Created($"/api/pentadbiran/ai/dokumen/{id}", new { id });
     }
@@ -217,13 +227,14 @@ public static partial class PentadbiranAiEndpoints
         await using var tx = await conn.BeginTransactionAsync(ct);
         var kandungan = m.Kandungan.Trim();
         var n = await conn.ExecuteAsync(new CommandDefinition("""
-            UPDATE ai.dokumen SET tajuk = @tajuk, sumber = @sumber, kandungan = @kandungan, aktif = @Aktif, dikemas_kini_oleh = @oleh, dikemas_kini_pada = now()
+            UPDATE ai.dokumen SET tajuk = @tajuk, sumber = @sumber, kandungan = @kandungan, aktif = @Aktif, awam = @Awam, dikemas_kini_oleh = @oleh,
+                   dikemas_kini_pada = now()
             WHERE id = @id
-            """, new { id, tajuk = m.Tajuk.Trim(), sumber = Kosong(m.Sumber), kandungan, m.Aktif, oleh = JejakAudit.Pelaku(user) }, tx, cancellationToken: ct));
+            """, new { id, tajuk = m.Tajuk.Trim(), sumber = Kosong(m.Sumber), kandungan, m.Aktif, m.Awam, oleh = JejakAudit.Pelaku(user) }, tx, cancellationToken: ct));
         if (n == 0) return Results.NotFound();
         await PangkalanPengetahuan.IndeksAsync(conn, tx, id, kandungan, ct);
         await audit.RekodAsync(TindakanAudit.DokumenAiDikemasKini, id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            new { tajuk = m.Tajuk.Trim(), m.Aktif, panjang = kandungan.Length }, ct, conn, tx);
+            new { tajuk = m.Tajuk.Trim(), m.Aktif, m.Awam, panjang = kandungan.Length }, ct, conn, tx);
         await tx.CommitAsync(ct);
         return Results.NoContent();
     }
@@ -257,6 +268,15 @@ public sealed class PerkhidmatanPembantuAi(NpgsqlDataSource db, IConfiguration c
         return (perbualan, logs);
     }
 
+    /// <summary>Public chatbot conversations older than llm_awam.simpan_sesi_hari (messages go with them).</summary>
+    public static async Task<int> BersihkanAwamAsync(NpgsqlConnection conn, CancellationToken ct)
+    {
+        var t = await ParameterSistem.BacaTetapanAsync(conn, ct);
+        return await conn.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM ai.sesi_awam WHERE dikemas_kini_pada < now() - make_interval(days => @h)",
+            new { h = t.Integer(KunciLlmAwam.SimpanSesiHari, 30) }, cancellationToken: ct));
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!config.GetValue("Llm:PembersihanAktif", true)) return;
@@ -267,7 +287,12 @@ public sealed class PerkhidmatanPembantuAi(NpgsqlDataSource db, IConfiguration c
                 await using var conn = await db.OpenConnectionAsync(stoppingToken);
                 var jam = Stopwatch.StartNew();
                 var (p, l) = await BersihkanAsync(conn, stoppingToken);
-                if (p + l > 0) log.LogInformation("Pembantu AI: {Perbualan} perbualan dan {Log} log lama dipadam ({Ms} ms)", p, l, jam.ElapsedMilliseconds);
+                var a = await BersihkanAwamAsync(conn, stoppingToken);
+                if (p + l + a > 0)
+                {
+                    log.LogInformation("Pembantu AI: {Perbualan} perbualan, {Awam} perbualan awam dan {Log} log lama dipadam ({Ms} ms)",
+                        p, a, l, jam.ElapsedMilliseconds);
+                }
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

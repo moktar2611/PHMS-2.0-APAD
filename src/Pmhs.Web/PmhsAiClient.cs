@@ -34,12 +34,12 @@ public sealed record KegunaanAiMasuk(bool Aktif, string[] Peranan, string? Model
 
 public sealed record MaklumatModel(string? UrlAsas, string ModelLalai, bool Dikonfigurasi, bool Sedia, IReadOnlyList<string> Model, string? Ralat);
 
-public sealed record DokumenAi(long Id, string Tajuk, string? Sumber, bool Aktif, long BilanganPetikan, int Panjang, string DiciptaOleh,
+public sealed record DokumenAi(long Id, string Tajuk, string? Sumber, bool Aktif, bool Awam, long BilanganPetikan, int Panjang, string DiciptaOleh,
     DateTimeOffset DiciptaPada, string DikemasKiniOleh, DateTimeOffset DikemasKiniPada);
 
-public sealed record ButiranDokumenAi(long Id, string Tajuk, string? Sumber, string Kandungan, bool Aktif);
+public sealed record ButiranDokumenAi(long Id, string Tajuk, string? Sumber, string Kandungan, bool Aktif, bool Awam);
 
-public sealed record DokumenAiMasuk(string Tajuk, string? Sumber, string Kandungan, bool Aktif);
+public sealed record DokumenAiMasuk(string Tajuk, string? Sumber, string Kandungan, bool Aktif, bool Awam);
 
 public sealed record PenggunaanHarian(DateOnly Tarikh, long Panggilan, long Ralat, long TokenMasuk, long TokenKeluar, int PurataMs);
 
@@ -52,9 +52,34 @@ public sealed record RalatTerkini(DateTimeOffset Masa, string Kegunaan, string P
 public sealed record LaporanPenggunaanAi(int Hari, IReadOnlyList<PenggunaanHarian> Harian, IReadOnlyList<PenggunaanKegunaan> Kegunaan,
     IReadOnlyList<PenggunaanPengguna> Pengguna, IReadOnlyList<RalatTerkini> Ralat);
 
-public sealed record UjianAiMasuk(string Kod, string Mesej);
+public sealed record UjianAiMasuk(string Kod, string Mesej, string? Bahasa = null);
 
 public sealed record HasilUjianAi(string Jawapan, string Model, int? TokenMasuk, int? TokenKeluar, long TempohMs, string ArahanDihantar);
+
+// ---- Chatbot awam (Tanya APAD), mirrors Pmhs.Api/PembantuAi/ChatbotAwamEndpoints ----
+public sealed record StatusChatbotAwam(bool Aktif, bool PaparPortal, bool PaparAplikasi, string Bahasa, string Salam, string Penafian, string Dimatikan,
+    string Sibuk, IReadOnlyList<string> Cadangan, int PanjangMesejMaks, int MesejSesiMaks)
+{
+    public static readonly StatusChatbotAwam Tiada = new(false, false, false, "ms", "", "", "", "", [], 500, 30);
+}
+
+public sealed record TeksAwam(string Kunci, string Keterangan, string TeksMs, string TeksEn, DateTimeOffset DikemasKiniPada, string DikemasKiniOleh);
+
+public sealed record TeksAwamMasuk(string TeksMs, string TeksEn);
+
+public sealed record CadanganAwam(int Id, string TeksMs, string TeksEn, int Susunan, bool Aktif);
+
+public sealed record CadanganAwamMasuk(string TeksMs, string TeksEn, int Susunan, bool Aktif);
+
+public sealed record RingkasanChatbotAwam(int Hari, long Sesi, long Soalan, long Positif, long Negatif, long Ralat, int PurataMs, int Berjalan);
+
+public sealed record SesiAwamRingkas(Guid Id, string Saluran, string Bahasa, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada, long Soalan,
+    long Positif, long Negatif, string? SoalanPertama);
+
+public sealed record MesejAwam(long Id, string Peranan, string Kandungan, string? Rujukan, string? Model, int? TempohMs, int? MaklumBalas, string? Ulasan,
+    DateTimeOffset DiciptaPada);
+
+public sealed record ButiranSesiAwam(Guid Id, string Saluran, string Bahasa, DateTimeOffset DiciptaPada, IReadOnlyList<MesejAwam> Mesej);
 
 /// <summary>
 /// Client for the Pembantu AI endpoints. Separate from <see cref="PmhsApiClient"/> because model calls can take longer than the
@@ -65,6 +90,71 @@ public sealed class PmhsAiClient(HttpClient http)
     public const string KodSembang = "SEMBANG";
     public const string KodInsiden = "ANALISIS_INSIDEN";
     public const string KodTriaj = "TRIAJ_ADUAN";
+    public const string KodAwam = "SEMBANG_AWAM";
+
+    // The public widget is on every public page; its settings are cached briefly so page views do not each call the API.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset Masa, StatusChatbotAwam Status)> CacheAwam = new();
+
+    /// <summary>Public chatbot settings in the visitor's language; <see cref="StatusChatbotAwam.Tiada"/> when the API is unreachable.</summary>
+    public async Task<StatusChatbotAwam> StatusAwamAsync(string bahasa, CancellationToken ct = default)
+    {
+        var b = bahasa == "en" ? "en" : "ms";
+        if (CacheAwam.TryGetValue(b, out var c) && DateTimeOffset.UtcNow - c.Masa < TimeSpan.FromSeconds(30)) return c.Status;
+        StatusChatbotAwam status;
+        try
+        {
+            using var had = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            had.CancelAfter(TimeSpan.FromSeconds(5));
+            status = await http.GetFromJsonAsync<StatusChatbotAwam>($"api/awam/sembang/status?bahasa={b}", had.Token) ?? StatusChatbotAwam.Tiada;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            status = StatusChatbotAwam.Tiada;
+        }
+        CacheAwam[b] = (DateTimeOffset.UtcNow, status);
+        return status;
+    }
+
+    /// <summary>Forgets the cached public settings (after an administrator changes them).</summary>
+    public static void LupakanStatusAwam() => CacheAwam.Clear();
+
+    /// <summary>Starts a streamed public chatbot answer; the caller copies the event stream to the browser.</summary>
+    public Task<HttpResponseMessage> SembangAwamStrimAsync(Stream badanJson, CancellationToken ct) => HantarMentahAsync("api/awam/sembang", badanJson, true, ct);
+
+    public Task<HttpResponseMessage> MaklumBalasAwamAsync(Stream badanJson, CancellationToken ct) => HantarMentahAsync("api/awam/sembang/maklum-balas", badanJson, false, ct);
+
+    private Task<HttpResponseMessage> HantarMentahAsync(string laluan, Stream badanJson, bool strim, CancellationToken ct)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, laluan) { Content = new StreamContent(badanJson) };
+        req.Content.Headers.ContentType = new("application/json");
+        return http.SendAsync(req, strim ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead, ct);
+    }
+
+    // ---- Chatbot awam administration ----
+    public async Task<IReadOnlyList<TeksAwam>> TeksAwamAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<TeksAwam>>("api/pentadbiran/ai/awam/teks", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanTeksAwamAsync(string kunci, TeksAwamMasuk m, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/ai/awam/teks/{Uri.EscapeDataString(kunci)}", m, ct);
+
+    public async Task<IReadOnlyList<CadanganAwam>> CadanganAwamAsync(CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<CadanganAwam>>("api/pentadbiran/ai/awam/cadangan", ct) ?? [];
+
+    public Task<Hasil<bool>> SimpanCadanganAwamAsync(int? id, CadanganAwamMasuk m, CancellationToken ct = default) => id is { } i
+        ? HantarAsync<bool>(HttpMethod.Put, $"api/pentadbiran/ai/awam/cadangan/{i}", m, ct)
+        : HantarAsync<bool>(HttpMethod.Post, "api/pentadbiran/ai/awam/cadangan", m, ct);
+
+    public Task<Hasil<bool>> PadamCadanganAwamAsync(int id, CancellationToken ct = default) =>
+        HantarAsync<bool>(HttpMethod.Delete, $"api/pentadbiran/ai/awam/cadangan/{id}", null, ct);
+
+    public Task<RingkasanChatbotAwam?> RingkasanAwamAsync(int hari, CancellationToken ct = default) =>
+        http.GetFromJsonAsync<RingkasanChatbotAwam>($"api/pentadbiran/ai/awam/ringkasan?hari={hari.ToString(CultureInfo.InvariantCulture)}", ct);
+
+    public async Task<IReadOnlyList<SesiAwamRingkas>> SesiAwamAsync(int hari, string? maklumBalas, CancellationToken ct = default) =>
+        await http.GetFromJsonAsync<List<SesiAwamRingkas>>(
+            $"api/pentadbiran/ai/awam/sesi?hari={hari.ToString(CultureInfo.InvariantCulture)}&maklumBalas={Uri.EscapeDataString(maklumBalas ?? "")}", ct) ?? [];
+
+    public Task<ButiranSesiAwam?> SesiAwamAsync(Guid id, CancellationToken ct = default) => DapatkanAtauKosongAsync<ButiranSesiAwam>($"api/pentadbiran/ai/awam/sesi/{id}", ct);
 
     /// <summary>The user's features; empty (never throws) when the API is unreachable, so pages still load.</summary>
     public async Task<StatusPembantuAi> StatusAsync(CancellationToken ct = default)

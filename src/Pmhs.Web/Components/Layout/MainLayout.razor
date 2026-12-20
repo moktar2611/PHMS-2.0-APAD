@@ -182,6 +182,7 @@
                         <NavLink href="/pentadbiran/pengumuman">Pengumuman</NavLink>
                         <NavLink href="/pentadbiran/notifikasi">Notifikasi</NavLink>
                         <NavLink href="/pentadbiran/pembantu-ai">Pembantu AI (LLM)</NavLink>
+                        <NavLink href="/pentadbiran/chatbot-awam">Chatbot awam</NavLink>
                         <NavLink href="/pentadbiran/maklumat-awam">Maklumat awam APAD</NavLink>
                         <NavLink href="/pentadbiran/integrasi">Integrasi agensi</NavLink>
                         <NavLink href="/pentadbiran/mod-kenderaan">Mod kenderaan</NavLink>
@@ -201,6 +202,16 @@
     </main>
 </div>
 
+@* Public chatbot button for visitors (staff have Pembantu AI). Not on its own full page. *@
+<AuthorizeView>
+    <NotAuthorized>
+        @if (!HalamanTanya())
+        {
+            <ChatbotAwam />
+        }
+    </NotAuthorized>
+</AuthorizeView>
+
 <footer class="kaki tiada-cetak">
     <div class="lebar">
         <div>
@@ -217,6 +228,8 @@
 @code {
     /// <summary>Human roles with an inbox (same list as the API's /api/notifikasi policy).</summary>
     private static bool AdaPeti(System.Security.Claims.ClaimsPrincipal u) => Label.PerananPeti.Any(u.IsInRole);
+
+    private bool HalamanTanya() => ("/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0]).Equals("/awam/sembang", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Opens a sidebar group when the current page is inside it, so the menu stays short.</summary>
     private bool Buka(params string[] awalan)

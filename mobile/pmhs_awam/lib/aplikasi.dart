@@ -6,8 +6,9 @@ import 'skrin/skrin_berdekatan.dart';
 import 'skrin/skrin_ketibaan.dart';
 import 'skrin/skrin_notis.dart';
 import 'skrin/skrin_rancang.dart';
+import 'skrin/skrin_tanya.dart';
 
-/// Public app: Journey Planner, departure boards, nearby stops, notices and complaints. No sign-in.
+/// Public app: Journey Planner, departure boards, nearby stops, notices, complaints and the Tanya APAD chatbot. No sign-in.
 class AplikasiAwam extends StatelessWidget {
   const AplikasiAwam({super.key, required this.paparan, required this.api, this.tabAwal = 0});
 
@@ -65,6 +66,7 @@ class _LamanUtamaState extends State<LamanUtama> {
       t('Hentian berdekatan'),
       t('Notis perjalanan'),
       t('Hantar aduan'),
+      'Tanya APAD',
     ];
     final skrin = [
       SkrinRancang(api: widget.api),
@@ -72,6 +74,7 @@ class _LamanUtamaState extends State<LamanUtama> {
       SkrinBerdekatan(api: widget.api, bukaPapan: _bukaPapan),
       SkrinNotis(api: widget.api),
       SkrinAduan(api: widget.api),
+      SkrinTanya(api: widget.api),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tajuk[_tab]), actions: const [ButangPaparan()]),
@@ -98,6 +101,11 @@ class _LamanUtamaState extends State<LamanUtama> {
           NavigationDestination(icon: const Icon(Icons.near_me_outlined), label: t('Berdekatan')),
           NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: t('Notis')),
           NavigationDestination(icon: const Icon(Icons.report_outlined), label: t('Aduan')),
+          NavigationDestination(
+            icon: const Icon(Icons.chat_bubble_outline),
+            selectedIcon: const Icon(Icons.chat_bubble),
+            label: t('Tanya'),
+          ),
         ],
       ),
     );
