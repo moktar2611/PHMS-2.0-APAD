@@ -168,6 +168,15 @@ app.MapGet("/bas/data/gtfs-rt/{suapan:regex(^(kedudukan-kenderaan|kemas-kini-per
         : Results.Content(System.Text.Encoding.UTF8.GetString(body), "text/plain", statusCode: (int)status);
 }).RequireAuthorization();
 
+// Carbon emission per vehicle as CSV, passed through with the signed-in user's token (operators get their own company only).
+app.MapGet("/karbon/data/kenderaan.csv", async (string? bulan, string? syarikat, string? mod, string? tenaga, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, _) = await api.BaitAsync("api/karbon/kenderaan.csv" + PmhsApiClient.Pertanyaan(("bulan", bulan), ("syarikat", syarikat), ("mod", mod), ("tenaga", tenaga)), ct);
+    return status == System.Net.HttpStatusCode.OK
+        ? Results.File(body, "text/csv; charset=utf-8", $"pelepasan-karbon-{bulan ?? "semasa"}.csv")
+        : Results.StatusCode((int)status);
+}).RequireAuthorization();
+
 // Fund claim lines as CSV (SF-DANA), passed through with the signed-in user's token.
 app.MapGet("/dana/data/tuntutan/{id:long}.csv", async (long id, PmhsApiClient api, CancellationToken ct) =>
 {

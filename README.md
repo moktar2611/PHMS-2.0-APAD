@@ -511,3 +511,39 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   `pg_notify('pmhs_notifikasi')` for a future SSE/WebSocket push. Push to phones (FCM/HMS) is not done.
 - **Session**: the portal now renews the 5-minute API token with the refresh token (`PembaharuiSesi`), and background polls
   (`X-Pmhs-Tinjau`, `X-Langsung`) do not count as activity, so an idle tab is still signed out after `Sesi:MinitTerbiar` (30).
+
+## Pelepasan & Kredit Karbon (carbon emissions and credits)
+
+Emission per registered vehicle and operator, computed from the telematics GPS fixes the hub already stores, and an
+internal credit scheme that rewards operators whose fleet emits less than the baseline (electric, hybrid, gas).
+
+| Screen | Path | Who |
+|---|---|---|
+| Papan pelepasan: tCO2e, km, g/km, saving vs baseline, credit balance; 12-month and daily charts; by mode, energy type and operator | `/karbon` | all monitoring roles; operators see their own company |
+| Pelepasan kenderaan: per vehicle per month, CSV download | `/karbon/kenderaan` | same |
+| Kredit karbon: monthly statements (generate, verify, issue, cancel), balances, transfers, retirement, ledger | `/karbon/kredit`, `/karbon/kredit/{id}` | statements: `pentadbir-sistem`, `pegawai-bppp`; transfers/retirement also operators for their own account |
+| Faktor karbon: energy types (kg CO2e per L / kg / kWh), consumption per 100 km per mode, baseline per mode, recompute | `/pentadbiran/karbon` | `pentadbir-sistem` |
+| Vehicle energy type and year of manufacture | `/pentadbiran/kenderaan` | `pentadbir-sistem` |
+
+How it is computed (migration `V0016__karbon.sql`):
+
+* `karbon.kira_harian(date)` sums the distance between consecutive GPS fixes per vehicle per Malaysian day, skipping
+  signal gaps (`karbon.jurang_maks_saat`) and GPS jumps (`karbon.laju_maks_kmj`). A background job recomputes today and
+  the last `karbon.hari_kira_semula` days every `karbon.selang_kira_minit` (off with `Karbon:Aktif=false`).
+* Emission = km x consumption per 100 km (mode, energy) x emission factor of the energy. Baseline = the same km on the
+  mode's baseline energy (diesel for buses and lorries, petrol for taxis and e-hailing). A vehicle with no energy type
+  counts as baseline.
+* A monthly statement per operator freezes the vehicle lines and factors. Net saving after the buffer
+  (`karbon.penampan_peratus`, kept by APAD) becomes whole credits of 1 tCO2e with serial numbers
+  `PMHS-KRB-yyyyMM-<company>-000001`. One officer verifies, a different one issues (`karbon.pengesah_berbeza`).
+  Issued credits can be cancelled only while the operator still holds them all.
+* Notifications: statement verified (BPPP), credits issued and credits received (operator).
+
+GUESS, all admin-editable: every factor and consumption figure (fuels from IPCC 2006 defaults, electricity from the
+Energy Commission's 2024 provisional grid factors: Peninsular 0.740, Sabah 0.539, Sarawak 0.199 kg CO2/kWh), the buffer,
+the reference price (RM48/t, display only), roles and the four-eyes rule. Scope is tank-to-wheel CO2 for fuels and grid
+average for electricity. **These are PMHS internal credits, not verified carbon credits**: selling them (for example on
+Bursa Carbon Exchange) would need an accredited methodology and third-party verification.
+
+Demo data: `python3 scripts/data_demo_karbon.py` (five operators, 25 vehicles, 12 months of backfilled GPS, statements
+for the last three months). DEMO ONLY: it writes GPS history straight into the database.

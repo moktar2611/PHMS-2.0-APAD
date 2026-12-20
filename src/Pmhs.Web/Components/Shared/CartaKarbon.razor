@@ -1,0 +1,98 @@
+@* Column chart for the carbon pages: actual emission as bars (APAD blue) and, optionally, the baseline as a dashed line on the
+   same axis (same unit, kg CO2e shown in tonnes). Each column has a native tooltip; the page shows the same numbers in a table. *@
+@using System.Globalization
+
+@if (Titik.Count == 0)
+{
+    <p class="kosong">Tiada data.</p>
+}
+else
+{
+    var maks = Math.Max(Titik.Max(t => Math.Max(t.Nilai, Dasar ? t.Dasar : 0)), 1m);
+    var skala = SkalaBulat(maks);
+    var lebarSlot = (Lebar - KiriPaksi - 8.0) / Titik.Count;
+    var lebarBar = Math.Min(24.0, Math.Max(4.0, lebarSlot * 0.6));
+    var tinggiPlot = Tinggi - 28.0 - 10.0;
+    double Y(decimal v) => 10.0 + tinggiPlot * (1 - (double)(v / skala));
+    double X(int i) => KiriPaksi + lebarSlot * i + lebarSlot / 2;
+    var langkahLabel = Math.Max(1, (int)Math.Ceiling(Titik.Count / (lebarSlot < 18 ? Lebar / 60.0 : 1000.0)));
+
+    <figure class="carta-karbon">
+        @if (Dasar)
+        {
+            <figcaption class="legenda">
+                <span><i class="sampel bar"></i>@LabelNilai</span>
+                <span><i class="sampel garis"></i>@LabelDasar</span>
+            </figcaption>
+        }
+        <svg viewBox="0 0 @F(Lebar) @F(Tinggi)" role="img" aria-label="@Tajuk" preserveAspectRatio="none" style="width:100%;height:@(F(Tinggi))px">
+            @for (var g = 0; g <= 4; g++)
+            {
+                var v = skala * g / 4;
+                <line class="grid" x1="@F(KiriPaksi)" x2="@F(Lebar)" y1="@F(Y(v))" y2="@F(Y(v))" />
+                <g><text class="paksi" x="@F(KiriPaksi - 6)" y="@F(Y(v) + 4)" text-anchor="end">@Tan(v)</text></g>
+            }
+            @for (var i = 0; i < Titik.Count; i++)
+            {
+                var t = Titik[i];
+                var x = X(i) - lebarBar / 2;
+                var y = Y(t.Nilai);
+                var h = Tinggi - 28.0 - y;
+                var r = Math.Min(4.0, Math.Min(h, lebarBar / 2));
+                <g class="lajur">
+                    <rect class="sasaran" x="@F(KiriPaksi + lebarSlot * i)" y="10" width="@F(lebarSlot)" height="@F(tinggiPlot)" />
+                    @if (h > 0.5)
+                    {
+                        <path class="bar" d="@Bar(x, y, lebarBar, h, r)" />
+                    }
+                    <title>@t.Label: @Tan(t.Nilai) CO2e@(Dasar ? $" · {LabelDasar.ToLowerInvariant()} {Tan(t.Dasar)}" : "")@(t.Tambahan is null ? "" : " · " + t.Tambahan)</title>
+                    @if (i % langkahLabel == 0)
+                    {
+                        <g><text class="paksi" x="@F(X(i))" y="@F(Tinggi - 10)" text-anchor="middle">@t.Label</text></g>
+                    }
+                </g>
+            }
+            @if (Dasar)
+            {
+                <polyline class="dasar" points="@string.Join(" ", Titik.Select((t, i) => (t, i)).Where(p => p.t.Dasar > 0 || p.t.Nilai > 0).Select(p => $"{F(X(p.i))},{F(Y(p.t.Dasar))}"))" />
+            }
+            <line class="paksi-x" x1="@F(KiriPaksi)" x2="@F(Lebar)" y1="@F(Tinggi - 28)" y2="@F(Tinggi - 28)" />
+        </svg>
+    </figure>
+}
+
+@code {
+    public sealed record TitikCarta(string Label, decimal Nilai, decimal Dasar = 0, string? Tambahan = null);
+
+    [Parameter, EditorRequired] public IReadOnlyList<TitikCarta> Titik { get; set; } = [];
+    [Parameter] public bool Dasar { get; set; }
+    [Parameter] public string Tajuk { get; set; } = "Pelepasan karbon";
+    [Parameter] public string LabelNilai { get; set; } = "Pelepasan sebenar";
+    [Parameter] public string LabelDasar { get; set; } = "Garis dasar";
+    [Parameter] public double Lebar { get; set; } = 720;
+    [Parameter] public double Tinggi { get; set; } = 220;
+
+    private const double KiriPaksi = 56;
+
+    /// <summary>Column with 4px rounded top corners, square at the baseline.</summary>
+    private static string Bar(double x, double y, double w, double h, double r) =>
+        $"M{F(x)} {F(y + h)} V{F(y + r)} Q{F(x)} {F(y)} {F(x + r)} {F(y)} H{F(x + w - r)} Q{F(x + w)} {F(y)} {F(x + w)} {F(y + r)} V{F(y + h)} Z";
+
+    private static string F(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>kg values; the axis reads in tonnes.</summary>
+    private static string Tan(decimal kg) => kg >= 10_000m
+        ? (kg / 1000m).ToString("N0", CultureInfo.InvariantCulture) + " t"
+        : (kg / 1000m).ToString("0.##", CultureInfo.InvariantCulture) + " t";
+
+    /// <summary>Rounds the axis top up to 1, 2, 4, 5 or 8 x 10^n so grid labels stay round.</summary>
+    private static decimal SkalaBulat(decimal maks)
+    {
+        var p = (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)maks)));
+        foreach (var m in new[] { 1m, 2m, 4m, 5m, 8m, 10m })
+        {
+            if (maks <= m * p) return m * p;
+        }
+        return 10m * p;
+    }
+}

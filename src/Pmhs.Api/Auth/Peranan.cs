@@ -97,4 +97,10 @@ public static class Polisi
 
     /// <summary>External API v1 for agency systems.</summary>
     public const string SistemAgensi = nameof(SistemAgensi);
+
+    /// <summary>Carbon credit statements (verify, issue, cancel) and recomputing emissions. GUESS: BPPP officers and admins.</summary>
+    public const string UrusKarbon = nameof(UrusKarbon);
+
+    /// <summary>Moving credits: APAD officers for any operator, an operator for its own account only.</summary>
+    public const string UrusKreditKarbon = nameof(UrusKreditKarbon);
 }

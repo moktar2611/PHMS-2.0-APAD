@@ -75,6 +75,17 @@ else
                     <option value="GAGAL">Gagal</option>
                 </InputSelect>
             </label>
+            <label>
+                Jenis tenaga
+                <InputSelect @bind-Value="Borang.JenisTenaga">
+                    <option value="">— Ikut garis dasar mod —</option>
+                    @foreach (var t in tenaga.Where(t => t.Aktif || t.Kod == Borang.JenisTenaga))
+                    {
+                        <option value="@t.Kod">@t.Nama</option>
+                    }
+                </InputSelect>
+            </label>
+            <label>Tahun dibuat <InputNumber @bind-Value="Borang.TahunDibuat" min="1970" max="2100" class="pendek" /></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
             <div class="tindakan">
                 <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
@@ -85,7 +96,8 @@ else
             </div>
         </EditForm>
         <p class="bantuan">Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD.
-            Permit, kapasiti, BTM/BDM dan PUSPAKOM diperlukan untuk Mod Bas dan Mod Barangan (lebih muatan, zon larangan mengikut berat, amaran dokumen tamat).</p>
+            Permit, kapasiti, BTM/BDM dan PUSPAKOM diperlukan untuk Mod Bas dan Mod Barangan (lebih muatan, zon larangan mengikut berat, amaran dokumen tamat).
+            Jenis tenaga menentukan pelepasan karbon kenderaan; jika dikosongkan, kenderaan dikira dengan tenaga garis dasar modnya (<a href="/pentadbiran/karbon">Faktor karbon</a>).</p>
     </section>
 }
 
@@ -113,7 +125,7 @@ else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Permit</th><th>BDM (kg)</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Permit</th><th>BDM (kg)</th><th>Tenaga</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
@@ -124,6 +136,7 @@ else
                             <td>@k.HadLajuBerkesanKmj @(k.HadLajuKmj is null ? "(ikut mod)" : "")</td>
                             <td>@(k.KategoriPermit ?? "-")</td>
                             <td>@(k.BdmKg?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                            <td>@(k.JenisTenaga is { } jt ? tenaga.FirstOrDefault(t => t.Kod == jt)?.Nama ?? jt : "Garis dasar")</td>
                             <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
                             <td><a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran">Kemas kini</a></td>
                         </tr>
@@ -146,6 +159,7 @@ else
     private IReadOnlyList<ModKenderaan> mod = [];
     private IReadOnlyList<Kenderaan> senarai = [];
     private IReadOnlyList<KategoriPermit> kategori = [];
+    private IReadOnlyList<JenisTenaga> tenaga = [];
     private IReadOnlyList<string>? ralat;
 
     protected override async Task OnInitializedAsync()
@@ -154,12 +168,14 @@ else
         syarikat = await Api.SenaraiSyarikatAsync();
         mod = await Api.SenaraiModAsync();
         kategori = await Api.KategoriPermitAsync();
+        tenaga = (await Api.FaktorKarbonAsync()).JenisTenaga;
         senarai = await Api.SenaraiKenderaanAsync(Syarikat, Carian);
         if (BorangMasuk is null && !string.IsNullOrEmpty(Edit) && (await Api.SenaraiKenderaanAsync(null, Edit)).FirstOrDefault(k => k.NoPendaftaran == Edit) is { } k)
         {
             Borang = new BorangKenderaan { Mode = "kemaskini", NoPendaftaran = k.NoPendaftaran, SyarikatId = k.SyarikatId, ModKod = k.ModKod, HadLajuKmj = k.HadLajuKmj, Aktif = k.Aktif,
                 KategoriPermit = k.KategoriPermit, NoPermit = k.NoPermit, PermitLuput = k.PermitLuput, KapasitiPenumpang = k.KapasitiPenumpang,
-                BtmKg = k.BtmKg, BdmKg = k.BdmKg, PuspakomLuput = k.PuspakomLuput, PuspakomKeputusan = k.PuspakomKeputusan };
+                BtmKg = k.BtmKg, BdmKg = k.BdmKg, PuspakomLuput = k.PuspakomLuput, PuspakomKeputusan = k.PuspakomKeputusan,
+                JenisTenaga = k.JenisTenaga, TahunDibuat = k.TahunDibuat };
         }
         else if (BorangMasuk is null && !string.IsNullOrEmpty(Syarikat))
         {
@@ -172,7 +188,7 @@ else
         var h = await Api.SimpanKenderaanAsync(Borang.Baru,
             new KenderaanMasuk(Borang.NoPendaftaran ?? "", Borang.SyarikatId ?? "", Borang.ModKod ?? "", Borang.HadLajuKmj, Borang.Aktif,
                 Kosong(Borang.KategoriPermit), Kosong(Borang.NoPermit), Borang.PermitLuput, Borang.KapasitiPenumpang, Borang.BtmKg, Borang.BdmKg,
-                Borang.PuspakomLuput, Kosong(Borang.PuspakomKeputusan)));
+                Borang.PuspakomLuput, Kosong(Borang.PuspakomKeputusan), Kosong(Borang.JenisTenaga), Borang.TahunDibuat));
         if (h.Berjaya)
         {
             Nav.NavigateTo($"/pentadbiran/kenderaan?mesej={Uri.EscapeDataString("Kenderaan disimpan.")}");
@@ -201,5 +217,7 @@ else
         public int? BdmKg { get; set; }
         public DateOnly? PuspakomLuput { get; set; }
         public string? PuspakomKeputusan { get; set; }
+        public string? JenisTenaga { get; set; }
+        public int? TahunDibuat { get; set; }
     }
 }

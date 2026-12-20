@@ -12,6 +12,7 @@ using Pmhs.Api.Bas;
 using Pmhs.Api.Dana;
 using Pmhs.Api.Ehailing;
 using Pmhs.Api.Integrasi;
+using Pmhs.Api.Karbon;
 using Pmhs.Api.Migrations;
 using Pmhs.Api.PapanPemuka;
 using Pmhs.Api.Pelancongan;
@@ -86,7 +87,11 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Polisi.UrusPelancongan, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
     .AddPolicy(Polisi.UrusTeksi, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
     .AddPolicy(Polisi.HantarEhailing, p => p.RequireRole(Peranan.SistemEhailing))
-    .AddPolicy(Polisi.AplikasiPemandu, p => p.RequireRole(Peranan.Pemandu));
+    .AddPolicy(Polisi.AplikasiPemandu, p => p.RequireRole(Peranan.Pemandu))
+    .AddPolicy(Polisi.UrusKarbon, p => p.RequireRole(Peranan.PentadbirSistem, Peranan.PegawaiBppp))
+    .AddPolicy(Polisi.UrusKreditKarbon, p => p.RequireAssertion(c =>
+        c.User.IsInRole(Peranan.PentadbirSistem) || c.User.IsInRole(Peranan.PegawaiBppp)
+        || (c.User.IsInRole(Peranan.PengendaliSyarikat) && c.User.SyarikatId() is not null)));
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
@@ -145,6 +150,10 @@ builder.Services.AddHostedService<PerkhidmatanAplikasi>();
 // In-app notifications: events come from database triggers (V0011); this job adds expiry reminders and clears old rows.
 builder.Services.AddSingleton<PenyemakLuput>();
 builder.Services.AddHostedService<PerkhidmatanNotifikasi>();
+
+// Pelepasan & kredit karbon: daily distance and emission per registered vehicle from the GPS fixes (V0016).
+builder.Services.AddSingleton<PengiraKarbon>();
+builder.Services.AddHostedService<PerkhidmatanKarbon>();
 
 var hadAwam = builder.Configuration.GetValue("Awam:HadPermintaanSeminit", 30);
 var percayaIpPortal = builder.Configuration.GetValue("Awam:PercayaPengepalaIpPortal", false);
@@ -240,6 +249,7 @@ app.MapEhailing();
 app.MapJp();
 app.MapAplikasiPemandu();
 app.MapPengurusanAplikasi();
+app.MapKarbon(pentadbiran);
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

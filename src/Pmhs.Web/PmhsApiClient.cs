@@ -50,11 +50,13 @@ public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalai
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
     int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada,
     string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
-    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null,
+    string? JenisTenaga = null, int? TahunDibuat = null);
 
 public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif,
     string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
-    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null,
+    string? JenisTenaga = null, int? TahunDibuat = null);
 
 public sealed record Parameter(string Kunci, int Nilai, int Minimum, int Maksimum, string Unit, string Keterangan,
     DateTimeOffset DikemasKiniPada, string DikemasKiniOleh, int Skala = 0, IReadOnlyDictionary<string, string>? Pilihan = null,
