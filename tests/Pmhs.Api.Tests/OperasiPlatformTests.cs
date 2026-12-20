@@ -324,6 +324,75 @@ public sealed class OperasiPlatformTests(ApiFactory factory) : IClassFixture<Api
         Assert.Contains("Kripto:KunciKp", e.MessageText);
     }
 
+    // ---------- Push notifications ----------
+
+    private sealed class PushPalsu : IPosPush
+    {
+        public List<MesejPush> Dihantar { get; } = [];
+        public HashSet<string> TokenTamat { get; } = [];
+
+        public Task<KeputusanPush> HantarAsync(MesejPush m, CancellationToken ct)
+        {
+            if (m.Token is not null && TokenTamat.Contains(m.Token)) return Task.FromResult(KeputusanPush.Tamat);
+            Dihantar.Add(m);
+            return Task.FromResult(KeputusanPush.Berjaya);
+        }
+    }
+
+    private async Task<(Guid Id, string Kp)> PemanduAsync(string syarikat)
+    {
+        var kp = $"{Random.Shared.NextInt64(10_000_000_000, 99_999_999_999)}4";
+        var res = await Admin().PostAsJsonAsync("/api/pemandu", new PemanduMasuk(kp, "Pemandu Push", null, syarikat));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        return ((await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(), kp);
+    }
+
+    [Fact]
+    public async Task Push_ke_telefon_pemandu_ikut_peraturan_peti_masuk_dan_pengumuman_ke_topik_awam()
+    {
+        var x = await SyarikatAsync();
+        var y = await SyarikatAsync();
+        var (a, kpA) = await PemanduAsync(x);
+        var (_, kpB) = await PemanduAsync(y);
+        var tokenA = "tokenA-" + Guid.NewGuid().ToString("N");
+        var tokenB = "tokenB-" + Guid.NewGuid().ToString("N");
+        Assert.Equal(HttpStatusCode.NoContent, (await factory.ClientAs(kpA, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenA, "android"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await factory.ClientAs(kpB, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenB, "ios"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await factory.ClientAs(kpA, [Peranan.Pemandu]).PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk("pendek", "android"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Pegawai().PostAsJsonAsync("/api/aplikasi-pemandu/peranti", new PerantiMasuk(tokenA, "android"))).StatusCode);
+
+        var tajukA = Unik("Lesen PSV anda luput ");
+        var tajukY = Unik("Makluman syarikat ");
+        await SqlAsync<long>("""
+            INSERT INTO notifikasi.notifikasi (jenis, tahap, tajuk, isi, peranan, syarikat_id, pemandu_id)
+            VALUES ('PENGUMUMAN_DALAMAN', 'TINGGI', @tajukA, 'Isi peribadi', ARRAY['pemandu'], @x, @a),
+                   ('PENGUMUMAN_DALAMAN', 'SEDERHANA', @tajukY, 'Isi syarikat', ARRAY['pemandu'], @y, NULL)
+            """, new { tajukA, tajukY, x, a, y });
+        var tajukAwam = Unik("Laluan bas baharu ");
+        await SqlAsync<int>("INSERT INTO tadbir.pengumuman (tajuk, isi) VALUES (@tajukAwam, 'Mulai esok laluan baharu beroperasi.')", new { tajukAwam });
+
+        var pos = new PushPalsu();
+        var penghantar = new PenghantarPush(factory.Services.GetRequiredService<NpgsqlDataSource>(), pos, NullLogger<PenghantarPush>.Instance);
+        await penghantar.JalankanAsync(CancellationToken.None);
+
+        // Personal details stay off the lock screen by default (push.butiran = 0).
+        var keA = Assert.Single(pos.Dihantar, m => m.Token == tokenA);
+        Assert.DoesNotContain("Lesen", keA.Tajuk + keA.Isi);
+        Assert.Single(pos.Dihantar, m => m.Token == tokenB); // the company broadcast reaches only company Y's driver
+        Assert.Contains(pos.Dihantar, m => m.Topik == KunciPush.TopikAwam && m.Tajuk == tajukAwam);
+
+        // Sent once; an unregistered token is removed.
+        var sebelum = pos.Dihantar.Count;
+        await penghantar.JalankanAsync(CancellationToken.None);
+        Assert.Equal(sebelum, pos.Dihantar.Count);
+        pos.TokenTamat.Add(tokenA);
+        await SqlAsync<long>("""
+            INSERT INTO notifikasi.notifikasi (jenis, tahap, tajuk, isi, peranan, pemandu_id) VALUES ('PENGUMUMAN_DALAMAN', 'RENDAH', 'x', 'y', ARRAY['pemandu'], @a)
+            """, new { a });
+        await penghantar.JalankanAsync(CancellationToken.None);
+        Assert.Equal(0L, await SqlAsync<long>("SELECT count(*) FROM notifikasi.peranti WHERE token = @tokenA", new { tokenA }));
+    }
+
     // ---------- Process roles ----------
 
     [Theory]

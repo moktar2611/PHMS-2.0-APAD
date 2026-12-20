@@ -29,7 +29,9 @@ konfigurasi:
 
 # Name of an existing Secret (created by OpenBao / External Secrets / kubectl) holding:
 #   ConnectionStrings__Pmhs, Keycloak__AdminClientSecret, Keycloak__ClientSecret (portal),
-#   Mqtt__NamaPengguna, Mqtt__KataLaluan, Emel__NamaPengguna, Emel__KataLaluan, ChatbotAwam__GaramPelawat, Captcha__Kunci (required: same value on every API pod)
+#   Mqtt__NamaPengguna, Mqtt__KataLaluan, Emel__NamaPengguna, Emel__KataLaluan, ChatbotAwam__GaramPelawat, Captcha__Kunci (required: same value on every API pod),
+#   Kripto__KunciKp (required: IC encryption key, same on every API pod and the migration Job; losing it loses the IC numbers),
+#   Push__Fcm__AkaunPerkhidmatan (optional: Firebase service-account JSON; set Push__Fcm__ProjekId in config to turn push on)
 rahsia:
   namaSediaAda: pmhs-rahsia
 

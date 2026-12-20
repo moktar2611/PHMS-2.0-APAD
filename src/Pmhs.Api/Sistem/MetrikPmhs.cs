@@ -24,6 +24,8 @@ public static class MetrikPmhs
         "Alerts raised by the trigger engine.");
     private static readonly Counter<long> Emel = Meter.CreateCounter<long>("pmhs.notifikasi.emel", "{email}",
         "Notification emails, by outcome.");
+    private static readonly Counter<long> PushDihantar = Meter.CreateCounter<long>("pmhs.notifikasi.push", "{message}",
+        "Push notifications handed to FCM, by app (pemandu, awam) and outcome.");
     private static readonly Counter<long> Eksport = Meter.CreateCounter<long>("pmhs.eksport", "{export}",
         "Report exports, by format.");
 
@@ -45,6 +47,12 @@ public static class MetrikPmhs
     public static void AmaranDicipta(int bilangan)
     {
         if (bilangan > 0) Amaran.Add(bilangan);
+    }
+
+    public static void Push(string aplikasi, int berjaya, int gagal)
+    {
+        if (berjaya > 0) PushDihantar.Add(berjaya, new("aplikasi", aplikasi), new("keputusan", "berjaya"));
+        if (gagal > 0) PushDihantar.Add(gagal, new("aplikasi", aplikasi), new("keputusan", "gagal"));
     }
 
     public static void EmelDihantar(bool berjaya) => Emel.Add(1, new KeyValuePair<string, object?>("keputusan", berjaya ? "berjaya" : "gagal"));

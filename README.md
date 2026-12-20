@@ -714,6 +714,14 @@ backup and recovery runbook: [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-
   ALTCHA format (MIT scheme, no third-party service or cookies), each answer usable once. Parameters `captcha.aktif`,
   `captcha.nombor_maks` (difficulty, 50 000 = about a second on a phone, GUESS), `captcha.sah_minit`; deployment
   secret `Captcha:Kunci` (same on every API pod; startup refuses to run without it outside Development).
+- Content Security Policy on every portal page: scripts only from the portal itself (no inline scripts or `onclick`),
+  map tiles and Keycloak origins from config, extra origins in `Keselamatan:CspSumberTambahan`, and
+  `Keselamatan:CspLaporSahaja=true` to try it as report-only first.
+- Driver IC numbers encrypted at rest (V0020): pgcrypto AES-256 plus an HMAC index for search and uniqueness; deployment
+  secret `Kripto:KunciKp` (required outside Development). Key handling and rotation in `docs/operasi.md`.
+- Push notifications (V0021) through Firebase Cloud Messaging: the driver app registers its phone and gets the same
+  notifications as its inbox; the public app subscribes to topic `pmhs-awam` for public announcements. Off until
+  `Push:Fcm:*` and the apps' `--dart-define` values are set; lock-screen text is generic unless `push.butiran=1`.
 - Public holidays (Pentadbiran > Cuti umum, migration V0019): each BOP trip has a holiday rule (as usual, follow the
   Sunday timetable, or not running) used when trips are generated. Only fixed-date federal holidays for 2027 are seeded
   (GUESS, check the gazette); the administrator adds the rest every year.

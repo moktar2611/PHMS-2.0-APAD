@@ -137,3 +137,27 @@ without it, SQL can see that a driver exists but not the IC. The API refuses to 
   then deploy the new `Kripto:KunciKp`.
 - Driver accounts in Keycloak still use the IC as user name (needed for the driver app login); restrict Keycloak admin
   access accordingly.
+
+## Push notifications
+
+The `PUSH_NOTIFIKASI` job (process role `kerja`) sends, every `push.selang_saat` seconds:
+
+- **Driver app**: each new notification a driver can see in the app inbox goes to the phones that driver signed in on
+  (`notifikasi.peranti`, registered by the app after login and removed at logout). Phones not seen for
+  `push.peranti_tamat_hari` days, and tokens Firebase reports as gone, are deleted.
+- **Public app**: each new public announcement (Pentadbiran > Pengumuman) goes to FCM topic `pmhs-awam`. Nothing is
+  stored about public phones.
+
+By default (`push.butiran = 0`) the lock screen shows only "PMHS APAD: Anda ada notifikasi baharu"; the text is read in the app after
+login. Set `push.butiran = 1` to show the title and message. `push.aktif = 0` stops all sending.
+
+To turn it on:
+
+1. Create a Firebase project for APAD, add the Android and iOS apps (iOS also needs an APNs key in Firebase).
+2. API config `Push:Fcm:ProjekId` and secret `Push:Fcm:AkaunPerkhidmatan` (service-account JSON, or a path to it),
+   with only the "Firebase Cloud Messaging API Admin" role. The API then calls `fcm.googleapis.com` and
+   `oauth2.googleapis.com`; allow them through the egress proxy.
+3. Build both apps with `--dart-define=FCM_API_KEY=... --dart-define=FCM_APP_ID=... --dart-define=FCM_SENDER_ID=...
+   --dart-define=FCM_PROJECT_ID=...` (from the Firebase app settings). Without them the apps run with push off.
+
+Sent and failed counts are in the metric `pmhs.notifikasi.push` and on the job status page.

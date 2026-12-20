@@ -51,6 +51,15 @@ class _LamanUtamaState extends State<LamanUtama> {
   late final Set<int> _dilawati = {widget.tabAwal};
   String? _hentianDipilih;
 
+  @override
+  void initState() {
+    super.initState();
+    // Public announcements as push notifications (topic, no account), when the build has APAD's Firebase settings.
+    PushPmhs.mula().then((ok) {
+      if (ok) PushPmhs.langganTopik('pmhs-awam');
+    });
+  }
+
   void _bukaPapan(String kod) => setState(() {
     _hentianDipilih = kod;
     _tab = 1;
