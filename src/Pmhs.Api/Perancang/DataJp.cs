@@ -129,7 +129,7 @@ public static class DataJp
         }
         return new AksesKereta(jenis, p.Integer("jp.kereta_maks_km", 15) * 1000, p.Perpuluhan("jp.faktor_jalan_raya", 1.4m),
             p.Integer("jp.laju_purata_teksi_kmj", 30), menunggu, p.Integer("jp.kereta_bilangan_stesen", 6), hentianLayak, tambang,
-            p.Integer("jp.kereta_maks_peratus", 60));
+            p.Integer("jp.kereta_maks_peratus", 60), p.Integer("jp.minit_keutamaan_jalan", 3));
     }
 
     /// <summary>E-hailing estimate: base + per km + per minute, at least the minimum, rounded up to 10 sen.</summary>

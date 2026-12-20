@@ -25,7 +25,7 @@ public sealed record TripJp(long Id, int LaluanId, string KodLaluan, string Nama
 /// distance in metres and a driving time in minutes.
 /// </summary>
 public sealed record AksesKereta(string Jenis, int MaksM, decimal FaktorJalanRaya, int LajuKmj, int MinitMenunggu, int BilanganStesen,
-    IReadOnlySet<int> HentianLayak, Func<int, int, int>? Tambang = null, int MaksPeratus = 60);
+    IReadOnlySet<int> HentianLayak, Func<int, int, int>? Tambang = null, int MaksPeratus = 60, int MinitKeutamaanJalan = 3);
 
 /// <summary>Planner settings (parameters jp.*). Defaults match the seeded values.</summary>
 public sealed record TetapanJp(int JalanMaksM = 800, int RadiusTukarM = 300, int LajuJalanMMinit = 75, decimal FaktorJalan = 1.3m,
@@ -336,13 +336,16 @@ public static class PerancangPerjalanan
             label.Add(pusingan);
             if (pusingan.All(x => x is null)) break;
 
-            // Best arrival at the destination using exactly this round's ride arrivals.
-            (int Hentian, DateTimeOffset Tiba)? baik = null;
+            // Best arrival at the destination using exactly this round's ride arrivals. A taxi / e-hailing last leg must beat
+            // walking from another stop by more than MinitKeutamaanJalan minutes, so a short walk is not swapped for a car.
+            (int Hentian, DateTimeOffset Tiba, DateTimeOffset Banding)? baik = null;
+            var penalti = TimeSpan.FromMinutes(t.Kereta?.MinitKeutamaanJalan ?? 0);
             for (var s = 0; s < n; s++)
             {
                 if (pusingan[s] is not { Jenis: "NAIK" } b || keDestinasi[s] is not { } j) continue;
                 var tiba = b.Masa + MasaAkhir(j);
-                if (baik is null || tiba < baik.Value.Tiba) baik = (s, tiba);
+                var banding = j.Kereta ? tiba + penalti : tiba;
+                if (baik is null || banding < baik.Value.Banding) baik = (s, tiba, banding);
             }
             if (baik is { } x && (tibaTerbaik is null || x.Tiba < tibaTerbaik))
             {
