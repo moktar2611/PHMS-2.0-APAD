@@ -119,8 +119,8 @@ class _SkrinKetibaanState extends State<SkrinKetibaan> {
             for (final k in p.ketibaan)
               Card(
                 child: ListTile(
-                  leading: CipLaluan(k.kodLaluan),
-                  title: Text(k.destinasi),
+                  leading: CipLaluan(k.kodLaluan, warna: warnaHex(k.warna)),
+                  title: Text(k.mod == null ? k.destinasi : '${k.mod} · ${k.destinasi}'),
                   subtitle: Wrap(
                     spacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -129,8 +129,11 @@ class _SkrinKetibaanState extends State<SkrinKetibaan> {
                         LabelStatus('${t('Lewat')} ${k.lewatMinit} ${t('minit')}', warna: kuningPmhs)
                       else if (k.langsung)
                         LabelStatus(t('Tepat masa'), warna: hijauPmhs)
+                      else if (k.mod != null)
+                        LabelStatus(t('Jadual sahaja'))
                       else
                         LabelStatus(t('Dijadualkan')),
+                      if ((k.platform ?? '').isNotEmpty) Text('${t('Platform')} ${k.platform}', style: const TextStyle(fontSize: 12)),
                       if (k.langsung) Text('● ${t('Langsung')}', style: const TextStyle(color: hijauPmhs, fontSize: 12)),
                     ],
                   ),
@@ -143,11 +146,14 @@ class _SkrinKetibaanState extends State<SkrinKetibaan> {
                         Text(jam(k.jadual), style: const TextStyle(decoration: TextDecoration.lineThrough, fontSize: 12)),
                     ],
                   ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => SkrinGarisMasa(api: widget.api, id: k.perjalananId),
-                    ),
-                  ),
+                  // timetable services (rail, ferry) have no live trip timeline
+                  onTap: k.mod != null || k.perjalananId <= 0
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => SkrinGarisMasa(api: widget.api, id: k.perjalananId),
+                          ),
+                        ),
                 ),
               ),
             Text('${t('Dikemas kini')} ${jam(p.masaData)}', style: Theme.of(context).textTheme.bodySmall),
