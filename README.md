@@ -469,14 +469,14 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   announcements. Welcome emails need an SMTP relay; until then the
   administrator hands over the temporary password.
 - API audit trail IP behind Kong (the portal has forwarded-headers support; the API still logs the gateway's IP).
-- SF-PDP: real agency connectors (need JPJ/PDRM/AADK/iSPKP specs and access), driver photos (object store), CAPTCHA
-  on public forms (e.g. ALTCHA, MIT), encryption of IC numbers at rest, PMHS 1.0 driver data migration, using the
+- SF-PDP: real agency connectors (need JPJ/PDRM/AADK/iSPKP specs and access), driver photos (object store),
+  encryption of IC numbers at rest, PMHS 1.0 driver data migration, using the
   device's driver id (`kedudukan.pemandu_rujukan`) to attribute alerts automatically.
 - SF-TB: driver-level fatigue and the "BOP" item (wait for the driver database, SF-PDP); asking a device to start a
   recording (needs a provider command API); HMAC-signed webhooks (OAuth used instead); per-provider MQTT
   credentials and topic ACLs on the production broker; the map's own tile server.
 - SF-BAS/SF-BRG: real PUSPAKOM and iSPKP permit connectors; a routing engine (OSRM or Valhalla) for ETA and route
-  shapes; public holidays and GTFS `calendar_dates.txt`/`frequencies.txt`; drawing route shapes on the map; driver-level
+  shapes; state public holidays and GTFS `calendar_dates.txt`/`frequencies.txt` in the BOP import/export; drawing route shapes on the map; driver-level
   fatigue across vehicles; on-demand (BOD) bookings.
 - Push updates to the dashboard (WebSocket/SSE). Screens poll every `papan_pemuka.selang_muat_semula_saat` seconds (30).
 
@@ -708,3 +708,10 @@ backup and recovery runbook: [docs/sandaran-dan-pemulihan.md](docs/sandaran-dan-
 - E-mail notifications per rule (SMTP, queue with retries, `emel.*` parameters); Mailpit with `--profile emel`.
 - pgBackRest backup and monthly restore drill scripts (`scripts/sandaran/`), backup status on the Status page.
 - CodeQL, Trivy, SBOM, Dependabot, coverage report in CI; k6 load test (`tests/beban/pmhs.js`, manual workflow).
+- Anti-robot check on the public complaint and rating forms (portal and public app): self-hosted proof of work in the
+  ALTCHA format (MIT scheme, no third-party service or cookies), each answer usable once. Parameters `captcha.aktif`,
+  `captcha.nombor_maks` (difficulty, 50 000 = about a second on a phone, GUESS), `captcha.sah_minit`; deployment
+  secret `Captcha:Kunci` (same on every API pod; startup refuses to run without it outside Development).
+- Public holidays (Pentadbiran > Cuti umum, migration V0019): each BOP trip has a holiday rule (as usual, follow the
+  Sunday timetable, or not running) used when trips are generated. Only fixed-date federal holidays for 2027 are seeded
+  (GUESS, check the gazette); the administrator adds the rest every year.

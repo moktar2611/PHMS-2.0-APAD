@@ -77,6 +77,7 @@ class _SkrinAduanState extends State<SkrinAduan> {
     });
     String? kosong(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     try {
+      final bukti = await buktiAntiRobot(widget.api);
       final d = await widget.api.pos('api/awam/aduan', {
         'kodQr': kosong(_qr),
         'noPendaftaran': kosong(_noPendaftaran),
@@ -85,6 +86,7 @@ class _SkrinAduanState extends State<SkrinAduan> {
         'namaPengadu': kosong(_nama),
         'telefonPengadu': kosong(_telefon),
         'emelPengadu': kosong(_emel),
+        'bukti': bukti,
       });
       setState(() => _rujukan = (d as Map)['noRujukan'] as String);
     } on RalatApi catch (e) {

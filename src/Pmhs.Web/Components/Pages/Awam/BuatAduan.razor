@@ -24,8 +24,9 @@
             {
                 <p>Aduan tentang pemandu <strong>@pemandu.Nama</strong>@(pemandu.NamaSyarikat is null ? "" : $" ({pemandu.NamaSyarikat})").</p>
             }
-            <EditForm Model="Borang" FormName="aduan" OnSubmit="HantarAsync" Enhance="false" class="borang">
+            <EditForm Model="Borang" FormName="aduan" OnSubmit="HantarAsync" Enhance="false" class="borang" data-cabaran>
                 <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
+                <input type="hidden" name="Borang.Bukti" data-bukti />
                 @if (pemandu is null)
                 {
                     <label>No. pendaftaran kenderaan <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" /></label>
@@ -54,7 +55,7 @@
                     <label>E-mel <InputText type="email" @bind-Value="Borang.Emel" /></label>
                 </fieldset>
                 <p class="bantuan">Maklumat peribadi anda hanya dilihat oleh pegawai APAD dan tidak dikongsi dengan syarikat pengendali (Akta Perlindungan Data Peribadi 2010).</p>
-                <div class="tindakan"><button type="submit">Hantar aduan</button></div>
+                <div class="tindakan"><button type="submit">Hantar aduan</button> <span class="bantuan" data-cabaran-status role="status"></span></div>
             </EditForm>
         </section>
     }
@@ -79,7 +80,7 @@
     private async Task HantarAsync()
     {
         var h = await Api.HantarAduanAsync(new AduanAwamMasuk(Borang.Kod, Borang.NoPendaftaran, Borang.Kategori ?? "", Borang.Keterangan ?? "",
-            Label.BacaMasaMyt(Borang.Masa), Borang.Lokasi, Borang.Nama, Borang.Telefon, Borang.Emel));
+            Label.BacaMasaMyt(Borang.Masa), Borang.Lokasi, Borang.Nama, Borang.Telefon, Borang.Emel, Borang.Bukti));
         if (h.Berjaya && h.Nilai is { } d)
         {
             Nav.NavigateTo($"/awam/aduan?rujukan={Uri.EscapeDataString(d.NoRujukan)}");
@@ -99,5 +100,6 @@
         public string? Nama { get; set; }
         public string? Telefon { get; set; }
         public string? Emel { get; set; }
+        public string? Bukti { get; set; }
     }
 }

@@ -37,11 +37,14 @@ public sealed record Jadual
     public DateOnly? SahHingga { get; init; }
     public string? NoPendaftaranLalai { get; init; }
     public bool Aktif { get; init; }
+
+    /// <summary>On a public holiday (tadbir.cuti_umum): BIASA = by weekday, IKUT_AHAD = only if it runs on Sundays, TIDAK = not at all.</summary>
+    public string Cuti { get; init; } = "BIASA";
 }
 
 /// <summary>A BOP trip. MasaBertolak "HH:mm" (Malaysia time at the first stop); Hari ISO weekdays 1 = Monday ... 7 = Sunday.</summary>
 public sealed record JadualMasuk(string Kod, string MasaBertolak, short[] Hari, DateOnly SahDari, DateOnly? SahHingga = null,
-    string? NoPendaftaranLalai = null, bool Aktif = true);
+    string? NoPendaftaranLalai = null, bool Aktif = true, string? Cuti = null);
 
 public sealed record LaluanButiran(LaluanRingkas Laluan, string? BentukGeoJson, IReadOnlyList<HentianLaluan> Hentian, IReadOnlyList<Jadual> Jadual);
 
@@ -279,7 +282,7 @@ public static partial class BasEndpoints
         var hentian = await HentianLaluanAsync(conn, id, ct);
         var jadual = await conn.QueryAsync<Jadual>(new CommandDefinition("""
             SELECT id AS Id, laluan_id AS LaluanId, kod AS Kod, to_char(masa_bertolak, 'HH24:MI') AS MasaBertolak, hari AS Hari,
-                   sah_dari AS SahDari, sah_hingga AS SahHingga, no_pendaftaran_lalai AS NoPendaftaranLalai, aktif AS Aktif
+                   sah_dari AS SahDari, sah_hingga AS SahHingga, no_pendaftaran_lalai AS NoPendaftaranLalai, aktif AS Aktif, cuti AS Cuti
             FROM bas.jadual WHERE laluan_id = @id ORDER BY masa_bertolak, kod
             """, new { id }, cancellationToken: ct));
         return TypedResults.Ok(new LaluanButiran(l, bentuk, hentian, jadual.ToList()));
@@ -456,6 +459,7 @@ public static partial class BasEndpoints
         if (Masa(j.MasaBertolak) is null) ralat["masaBertolak"] = ["Masa bertolak mesti dalam format JJ:MM (24 jam)."];
         if (j.Hari is not { Length: > 0 } || j.Hari.Any(h => h is < 1 or > 7)) ralat["hari"] = ["Pilih sekurang-kurangnya satu hari (1 = Isnin ... 7 = Ahad)."];
         if (j.SahHingga is { } h2 && h2 < j.SahDari) ralat["sahHingga"] = ["Tarikh tamat mesti selepas tarikh mula."];
+        if (j.Cuti is { } c && !ModCuti.Contains(c)) ralat["cuti"] = ["Pilih BIASA, IKUT_AHAD atau TIDAK untuk hari cuti umum."];
         if (RujukanEndpoints.Kosong(j.NoPendaftaranLalai) is { } no)
         {
             var milik = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
@@ -466,8 +470,12 @@ public static partial class BasEndpoints
         return ralat;
     }
 
+    /// <summary>What a BOP trip does on a public holiday (code list cuti_jadual).</summary>
+    public static readonly HashSet<string> ModCuti = ["BIASA", "IKUT_AHAD", "TIDAK"];
+
     private static object ParamJadual(JadualMasuk j) => new
     {
+        Cuti = j.Cuti ?? "BIASA",
         Kod = j.Kod.Trim(),
         Masa = Masa(j.MasaBertolak),
         Hari = j.Hari.Distinct().Order().ToArray(),
@@ -490,10 +498,10 @@ public static partial class BasEndpoints
         {
             var p = ParamJadual(masuk);
             jid = await conn.ExecuteScalarAsync<int>(new CommandDefinition("""
-                INSERT INTO bas.jadual (laluan_id, kod, masa_bertolak, hari, sah_dari, sah_hingga, no_pendaftaran_lalai, aktif)
-                SELECT @Laluan, x.kod, x.masa, x.hari, x.sah_dari, x.sah_hingga, x.no, x.aktif
+                INSERT INTO bas.jadual (laluan_id, kod, masa_bertolak, hari, sah_dari, sah_hingga, no_pendaftaran_lalai, aktif, cuti)
+                SELECT @Laluan, x.kod, x.masa, x.hari, x.sah_dari, x.sah_hingga, x.no, x.aktif, x.cuti
                 FROM (SELECT @Kod AS kod, @Masa::time AS masa, @Hari::smallint[] AS hari, @SahDari::date AS sah_dari, @SahHingga::date AS sah_hingga,
-                             @No::text AS no, @Aktif AS aktif) x
+                             @No::text AS no, @Aktif AS aktif, @Cuti::text AS cuti) x
                 RETURNING id
                 """, new DynamicParameters(p).Tambah("Laluan", id), tx, cancellationToken: ct));
         }
@@ -519,7 +527,7 @@ public static partial class BasEndpoints
         {
             await conn.ExecuteAsync(new CommandDefinition("""
                 UPDATE bas.jadual SET kod = @Kod, masa_bertolak = @Masa::time, hari = @Hari::smallint[], sah_dari = @SahDari::date,
-                       sah_hingga = @SahHingga::date, no_pendaftaran_lalai = @No, aktif = @Aktif, dikemas_kini_pada = now()
+                       sah_hingga = @SahHingga::date, no_pendaftaran_lalai = @No, aktif = @Aktif, cuti = @Cuti, dikemas_kini_pada = now()
                 WHERE id = @Id
                 """, new DynamicParameters(ParamJadual(masuk)).Tambah("Id", id), tx, cancellationToken: ct));
         }

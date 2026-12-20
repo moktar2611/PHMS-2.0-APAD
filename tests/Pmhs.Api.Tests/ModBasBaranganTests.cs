@@ -145,6 +145,46 @@ public sealed class ModBasBaranganTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task Hari_cuti_umum_ikut_tetapan_cuti_setiap_jadual()
+    {
+        var syarikat = await SyarikatAsync();
+        var (laluan, _) = await LaluanAsync(syarikat, Admin(), 3.25);
+        // A Monday far ahead, so no other test's holidays or trips get in the way.
+        var tarikh = new DateOnly(2031, 3, 3);
+        Assert.Equal(DayOfWeek.Monday, tarikh.DayOfWeek);
+        short[] hariKerja = [1, 2, 3, 4, 5];
+        foreach (var (kod, hari, cuti) in new[]
+        {
+            ("C-BIASA", hariKerja, "BIASA"), ("C-AHAD-X", hariKerja, "IKUT_AHAD"), ("C-AHAD", new short[] { 7 }, "IKUT_AHAD"),
+            ("C-TIDAK", new short[] { 1, 2, 3, 4, 5, 6, 7 }, "TIDAK"),
+        })
+        {
+            Assert.Equal(HttpStatusCode.Created, (await Admin().PostAsJsonAsync($"/api/bas/laluan/{laluan}/jadual",
+                new JadualMasuk(kod, "08:00", hari, tarikh.AddDays(-7), Cuti: cuti))).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync($"/api/bas/laluan/{laluan}/jadual",
+            new JadualMasuk("C-SALAH", "08:00", hariKerja, tarikh, Cuti: "KADANG"))).StatusCode);
+
+        // An ordinary Monday first: weekday schedules only.
+        var isnin = tarikh.AddDays(-7);
+        await Penilai.JanaPerjalananAsync(isnin, CancellationToken.None);
+        Assert.Equal(["C-AHAD-X", "C-BIASA", "C-TIDAK"], await KodPerjalananAsync(syarikat, isnin));
+
+        var res = await Admin().PostAsJsonAsync("/api/pentadbiran/cuti-umum", new CutiUmumMasuk(tarikh, "Cuti ujian"));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/pentadbiran/cuti-umum", new CutiUmumMasuk(tarikh, "Cuti ujian"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Pegawai().GetAsync("/api/pentadbiran/cuti-umum")).StatusCode);
+        Assert.Contains((await Admin().GetFromJsonAsync<List<CutiUmum>>("/api/pentadbiran/cuti-umum?tahun=2031"))!, c => c.Tarikh == tarikh);
+
+        await Penilai.JanaPerjalananAsync(tarikh, CancellationToken.None);
+        Assert.Equal(["C-AHAD", "C-BIASA"], await KodPerjalananAsync(syarikat, tarikh));
+    }
+
+    private async Task<List<string>> KodPerjalananAsync(string syarikat, DateOnly tarikh) =>
+        (await Pegawai().GetFromJsonAsync<List<PerjalananRingkas>>($"/api/bas/perjalanan?tarikh={tarikh:yyyy-MM-dd}&syarikat={syarikat}"))!
+            .Select(p => p.KodJadual).Order(StringComparer.Ordinal).ToList();
+
+    [Fact]
     public async Task Perjalanan_tanpa_pergerakan_ditanda_tidak_dijalankan_dengan_amaran()
     {
         var syarikat = await SyarikatAsync();

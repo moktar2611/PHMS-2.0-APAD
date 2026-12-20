@@ -89,6 +89,7 @@ public sealed class KeselamatanTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.Contains(masalah, m => m.Contains("https"));
         Assert.Contains(masalah, m => m.Contains("Mqtt:Tls"));
         Assert.Contains(masalah, m => m.Contains("NamaPengguna"));
+        Assert.Contains(masalah, m => m.Contains("Captcha:Kunci"));
 
         var prod = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -97,6 +98,7 @@ public sealed class KeselamatanTests(ApiFactory factory) : IClassFixture<ApiFact
             ["Mqtt:Hos"] = "mqtt.apad.gov.my",
             ["Mqtt:Tls"] = "true",
             ["Mqtt:NamaPengguna"] = "pmhs-api",
+            ["Captcha:Kunci"] = "dari-openbao-juga",
         }).Build();
         Assert.Empty(KonfigurasiSelamat.Masalah(prod));
     }

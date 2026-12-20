@@ -375,6 +375,14 @@ app.MapPost("/pembantu-ai/data/sembang", async (HttpContext ctx, PmhsAiClient ai
     return Results.Empty;
 }).RequireAuthorization();
 
+// Anti-robot challenge for the public complaint and rating forms (solved in the browser by js/cabaran.js).
+app.MapGet("/awam/cabaran", async (HttpContext ctx, PmhsApiClient api, CancellationToken ct) =>
+{
+    var (status, body, jenis) = await api.BaitAsync("api/awam/cabaran", ct);
+    ctx.Response.Headers.CacheControl = "no-store";
+    return status == System.Net.HttpStatusCode.OK ? Results.Bytes(body, jenis ?? "application/json") : Results.StatusCode((int)status);
+}).AllowAnonymous();
+
 // Public chatbot (Tanya APAD): anonymous relays to the API, which applies the per-visitor limits using the visitor's IP
 // (sent by AccessTokenHandler). The custom header needs a CORS preflight, which the portal refuses, so other sites cannot
 // spend a visitor's question budget from their pages.

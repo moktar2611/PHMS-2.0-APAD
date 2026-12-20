@@ -54,6 +54,10 @@ public sealed class PengekalanData(NpgsqlDataSource db, ILogger<PengekalanData> 
             while (n == 10000);
         }
 
+        // Used anti-robot challenges only need keeping until they expire.
+        await conn.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM tadbir.cabaran_digunakan WHERE tamat < now() - interval '1 hour'", cancellationToken: ct));
+
         // Rows of replicas that no longer exist.
         var kerja = await conn.ExecuteAsync(new CommandDefinition(
             "DELETE FROM tadbir.status_kerja WHERE dikemas_kini_pada < now() - interval '30 days'", cancellationToken: ct));

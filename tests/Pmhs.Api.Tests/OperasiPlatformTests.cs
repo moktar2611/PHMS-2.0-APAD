@@ -231,6 +231,64 @@ public sealed class OperasiPlatformTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(1L, await SqlAsync<long>("SELECT count(*) FROM integrasi.log_panggilan WHERE operasi = @operasi", new { operasi }));
     }
 
+    // ---------- Anti-robot proof on public forms ----------
+
+    private static AduanAwamMasuk Aduan(string? bukti) => new(null, "WXY1234", "KELAKUAN",
+        "Pemandu bercakap kasar dengan penumpang warga emas.", null, null, null, null, null, bukti);
+
+    [Fact]
+    public async Task Borang_awam_perlu_bukti_anti_robot_sekali_guna()
+    {
+        var awam = factory.CreateClient();
+        var tanpa = await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(null));
+        Assert.Equal(HttpStatusCode.BadRequest, tanpa.StatusCode);
+        Assert.Contains("bukti", await tanpa.Content.ReadAsStringAsync());
+
+        var bukti = await BuktiUjian.DapatkanAsync(awam);
+        Assert.Equal(HttpStatusCode.Created, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(bukti))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(bukti))).StatusCode); // replay
+
+        // A wrong answer with a valid signature, and a forged signature, are both refused.
+        var j = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(Convert.FromBase64String((await BuktiUjian.DapatkanAsync(awam))!))!;
+        string Ubah(string kunci, object nilai)
+        {
+            var d = j.ToDictionary(x => x.Key, x => (object)x.Value);
+            d[kunci] = nilai;
+            return Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(d));
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(Ubah("number", j["number"].GetInt64() + 1)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(Ubah("signature", new string('0', 64))))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan("bukan-base64!"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cabaran_tamat_tempoh_ditolak()
+    {
+        var pengesah = factory.Services.GetRequiredService<PengesahBukti>();
+        var c = pengesah.Cipta(1000, 1, DateTimeOffset.UtcNow.AddMinutes(-5));
+        var n = Enumerable.Range(0, 1001).First(i => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(c.Salt + i))) == c.Challenge);
+        var bukti = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new { algorithm = c.Algorithm, challenge = c.Challenge, number = n, salt = c.Salt, signature = c.Signature }));
+        Assert.Equal("tamat", pengesah.Semak(bukti, DateTimeOffset.UtcNow));
+        Assert.Null(pengesah.Semak(bukti, DateTimeOffset.UtcNow.AddMinutes(-5)));
+    }
+
+    [Fact]
+    public async Task Anti_robot_boleh_dimatikan_melalui_parameter()
+    {
+        var awam = factory.CreateClient();
+        await SetParameterAsync(KunciCaptcha.Aktif, 0);
+        try
+        {
+            Assert.False((await awam.GetFromJsonAsync<JsonElement>("/api/awam/cabaran")).GetProperty("aktif").GetBoolean());
+            Assert.Equal(HttpStatusCode.Created, (await awam.PostAsJsonAsync("/api/awam/aduan", Aduan(null))).StatusCode);
+        }
+        finally
+        {
+            await SetParameterAsync(KunciCaptcha.Aktif, 1);
+        }
+    }
+
     // ---------- Process roles ----------
 
     [Theory]

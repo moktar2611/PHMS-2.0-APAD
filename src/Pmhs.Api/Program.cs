@@ -201,6 +201,7 @@ builder.Configuration.GetSection("Llm").Bind(llm);
 builder.Services.AddSingleton(llm);
 builder.Services.AddHttpClient<IKlienLlm, KlienLlm>(c => c.Timeout = Timeout.InfiniteTimeSpan);
 builder.Services.AddSingleton<PengawalAi>();
+builder.Services.AddSingleton<PengesahBukti>(); // proof-of-work anti-robot check on public forms (captcha.*)
 builder.Services.AddSingleton<PengawalAwam>(); // public chatbot "Tanya APAD": visitor limits and concurrent answers
 builder.Services.AddKerjaLatar<PerkhidmatanPembantuAi>(perananProses, PerananProses.Kerja);
 
@@ -271,6 +272,7 @@ pentadbiran.MapGet("/ping", () => new { ok = true });
 pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapStatus();
+pentadbiran.MapCutiUmum();
 pentadbiran.MapPentadbiranTelematik();
 pentadbiran.MapPentadbiranPdp();
 pentadbiran.MapPentadbiranKawasan();

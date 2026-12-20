@@ -17,6 +17,7 @@ import json, os, sys, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from ujian_log_masuk import WEB, Browser, form, totp  # noqa: E402
 import token_pemandu_dev  # noqa: E402
+from bukti_awam import bukti  # noqa: E402
 
 API = "http://localhost:5100"
 KC = "http://localhost:8080"
@@ -102,7 +103,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
-    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport",
+    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/cuti-umum",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
 
@@ -148,6 +149,18 @@ def main():
     for h in HALAMAN_AWAM:
         s = buka(awam, h)
         semak(s == 200, f"anonymous {h} -> {s}")
+
+    print("--- anti-robot check on public forms")
+    s, c = minta("GET", f"{WEB}/awam/cabaran")
+    semak(s == 200 and c.get("aktif") is True and c.get("algorithm") == "SHA-256", f"portal relays the challenge ({s})")
+    aduan = {"noPendaftaran": "BKK9", "kategori": "KELAKUAN", "keterangan": "Pemandu tidak menunggu penumpang warga emas duduk."}
+    s, _ = minta("POST", f"{API}/api/awam/aduan", badan=aduan)
+    semak(s == 400, f"complaint without the anti-robot proof is refused ({s})")
+    b = bukti(API)
+    s, r = minta("POST", f"{API}/api/awam/aduan", badan={**aduan, "bukti": b})
+    semak(s == 201, f"complaint with a solved challenge is accepted ({s})")
+    s, _ = minta("POST", f"{API}/api/awam/aduan", badan={**aduan, "bukti": b})
+    semak(s == 400, f"the same proof cannot be used twice ({s})")
 
     print("--- portal pages per role")
     pelayar = {}

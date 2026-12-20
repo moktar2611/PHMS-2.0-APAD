@@ -11,6 +11,8 @@ Needs Keycloak (dev realm) and Pmhs.Api running on their default ports.
 """
 import datetime as dt, json, time, urllib.error, urllib.parse, urllib.request
 
+from bukti_awam import bukti
+
 API = "http://localhost:5100"
 KC = "http://localhost:8080/realms/pmhs/protocol/openid-connect/token"
 
@@ -86,7 +88,7 @@ s, r = call("POST", "/api/awam/aduan", None, {
     "kodQr": kad["kodQr"], "noPendaftaran": "BKK9", "kategori": "PEMANDUAN_BAHAYA",
     "keterangan": "Bas memotong di garisan berkembar dan memandu terlalu laju di Jalan Klang Lama.",
     "masaKejadian": (kini - dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), "lokasiKejadian": "Jalan Klang Lama",
-    "namaPengadu": "Aminah", "telefonPengadu": "019-8765432", "emelPengadu": None})
+    "namaPengadu": "Aminah", "telefonPengadu": "019-8765432", "emelPengadu": None, "bukti": bukti(API)})
 print("aduan:", s, r)
 
 if not any(p["tajuk"].startswith("Kod QR pemandu") for p in call("GET", "/api/awam/pengumuman")[1]):
