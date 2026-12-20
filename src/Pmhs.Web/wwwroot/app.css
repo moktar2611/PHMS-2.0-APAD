@@ -653,3 +653,25 @@ html.kontras-tinggi .ai-mesej.pembantu, html.kontras-tinggi .ai-hasil, html.kont
 .tanya-penafian { margin: 0; padding: 0 .75rem .55rem; font-size: .7rem; color: var(--teks-lembut); }
 html.kontras-tinggi .tanya-panel, html.kontras-tinggi .tanya-senarai, html.kontras-tinggi .tanya-senarai .ai-mesej.pembantu { background: #000; color: #fff; }
 @media print { .tanya.terapung { display: none; } }
+
+/* ---- Pelepasan & Kredit Karbon ---- */
+.kad .kecil-nilai { font-size: .8rem; color: var(--teks-lembut); }
+.carta-karbon { margin: 0 0 .5rem; }
+.carta-karbon svg { display: block; overflow: visible; }
+.carta-karbon .grid { stroke: #e3e9f3; stroke-width: 1; }
+.carta-karbon .paksi-x { stroke: #9aa6bb; stroke-width: 1; }
+.carta-karbon .paksi { font-size: 11px; fill: var(--teks-lembut); }
+.carta-karbon .bar { fill: var(--biru); }
+.carta-karbon .sasaran { fill: transparent; }
+.carta-karbon .lajur:hover .sasaran { fill: #1545b30f; }
+.carta-karbon .lajur:hover .bar { fill: var(--biru-gelap); }
+.carta-karbon .dasar { fill: none; stroke: #4a5366; stroke-width: 2; stroke-dasharray: 5 4; }
+.carta-karbon .legenda { display: flex; gap: 1rem; font-size: .8rem; color: var(--teks-lembut); margin-bottom: .25rem; }
+.carta-karbon .sampel { display: inline-block; width: 14px; margin-right: .35rem; vertical-align: middle; }
+.carta-karbon .sampel.bar { height: 10px; background: var(--biru); border-radius: 2px 2px 0 0; }
+.carta-karbon .sampel.garis { border-top: 2px dashed #4a5366; }
+.palang { display: block; height: 8px; border-radius: 4px; background: var(--biru); min-width: 2px; }
+.palang-sel { width: 9rem; min-width: 5rem; }
+.positif { color: var(--hijau); font-weight: 600; }
+.negatif { color: var(--merah); font-weight: 600; }
+.nota-karbon { border-left: 4px solid var(--emas); background: #fffbea; padding: .6rem .9rem; font-size: .85rem; border-radius: 4px; }

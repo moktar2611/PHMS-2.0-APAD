@@ -1,0 +1,128 @@
+@page "/karbon"
+@attribute [Authorize]
+@using System.Globalization
+@inject PmhsApiClient Api
+
+<PageTitle>Pelepasan karbon · PMHS 2.0</PageTitle>
+
+<h1>Pelepasan karbon</h1>
+
+<section class="panel">
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Bulan <input type="month" name="bulan" value="@BulanTeks" /></label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Papar</button>
+    </form>
+
+    @if (r is null)
+    {
+        <p>Memuatkan…</p>
+    }
+    else
+    {
+        var j = r.Jumlah;
+        <div class="kad-kpi" data-testid="kpi-karbon">
+            <div class="kad"><span>Pelepasan</span><span class="nilai">@Label.Tan(j.KgCo2e)</span><span class="kecil-nilai">CO2e · @Label.Nombor(j.Kenderaan) kenderaan</span></div>
+            <div class="kad tiada"><span>Jarak</span><span class="nilai">@j.Km.ToString("N0", CultureInfo.InvariantCulture)</span><span class="kecil-nilai">km daripada telematik</span></div>
+            <div class="kad berhenti"><span>Intensiti</span><span class="nilai">@Label.GPerKm(j.GPerKm)</span><span class="kecil-nilai">g CO2e / km</span></div>
+            <div class="kad bergerak"><span>Penjimatan vs garis dasar</span><span class="nilai">@Label.Tan(j.KgPenjimatan)</span>
+                <span class="kecil-nilai">@(j.KgCo2eDasar > 0 ? (j.KgPenjimatan / j.KgCo2eDasar).ToString("0.0%", CultureInfo.InvariantCulture) : "-") lebih rendah</span></div>
+            <div class="kad"><span>Baki kredit</span><span class="nilai">@Label.Nombor(r.BakiKredit)</span>
+                <span class="kecil-nilai">unit tCO2e · anggaran @Label.Ringgit((long)(r.BakiKredit * r.HargaRujukanRmPerTan * 100))</span></div>
+        </div>
+
+        @if (r.KenderaanTanpaTenaga > 0 || j.KenderaanTanpaFaktor > 0)
+        {
+            <p class="nota-karbon">
+                @if (r.KenderaanTanpaTenaga > 0)
+                {
+                    <span>@r.KenderaanTanpaTenaga daripada @r.KenderaanBerdaftar kenderaan aktif belum mempunyai jenis tenaga dan dikira dengan tenaga garis dasar mod (tiada penjimatan).</span>
+                    <AuthorizeView Roles="@Label.PentadbirSistem" Context="adm"> <a href="/pentadbiran/kenderaan">Kemas kini kenderaan</a>.</AuthorizeView>
+                }
+                @if (j.KenderaanTanpaFaktor > 0)
+                {
+                    <span> @j.KenderaanTanpaFaktor kenderaan menggunakan tenaga tanpa faktor bagi modnya; garis dasar digunakan.</span>
+                    <AuthorizeView Roles="@Label.PentadbirSistem" Context="adm2"> <a href="/pentadbiran/karbon">Faktor karbon</a>.</AuthorizeView>
+                }
+            </p>
+        }
+
+        <div class="dua-lajur">
+            <div>
+                <h2>12 bulan</h2>
+                <CartaKarbon Titik="trend" Dasar="true" Tajuk="Pelepasan bulanan berbanding garis dasar" />
+            </div>
+            <div>
+                <h2>Harian, @r.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)</h2>
+                <CartaKarbon Titik="harian" Tajuk="Pelepasan harian" />
+            </div>
+        </div>
+        <details>
+            <summary>Jadual 12 bulan</summary>
+            <table>
+                <thead><tr><th>Bulan</th><th>Km</th><th>Pelepasan</th><th>Garis dasar</th><th>Penjimatan</th></tr></thead>
+                <tbody>
+                    @foreach (var t in r.Trend)
+                    {
+                        <tr><td>@t.Tarikh.ToString("MM/yyyy", CultureInfo.InvariantCulture)</td><td>@t.Km.ToString("N0", CultureInfo.InvariantCulture)</td>
+                            <td>@Label.Tan(t.KgCo2e)</td><td>@Label.Tan(t.KgCo2eDasar)</td><td>@Label.Tan(t.KgCo2eDasar - t.KgCo2e)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+        <p class="bantuan">Dikira daripada jarak GPS telematik setiap kenderaan berdaftar × penggunaan tenaga mod × faktor pelepasan tenaga.
+            Garis dasar ialah jarak yang sama dengan tenaga garis dasar mod (diesel bagi bas dan lori, petrol bagi teksi dan e-hailing).
+            @if (r.DikiraPada is { } d) { <span>Dikira pada @Label.Masa(d).</span> }</p>
+    }
+</section>
+
+@if (r is not null)
+{
+    <section class="panel">
+        <h2>Mengikut mod</h2>
+        <JadualPecahan Baris="r.IkutMod" Kepala="Mod" />
+    </section>
+    <section class="panel">
+        <h2>Mengikut jenis tenaga</h2>
+        <JadualPecahan Baris="r.IkutTenaga" Kepala="Jenis tenaga" />
+    </section>
+    <section class="panel">
+        <h2>Pengendali (@r.IkutSyarikat.Count)</h2>
+        <JadualPecahan Baris="r.IkutSyarikat" Pautan="@(k => $"/karbon/kenderaan?bulan={BulanTeks}&syarikat={Uri.EscapeDataString(k)}")" Kepala="Syarikat" />
+        <p class="bantuan">Disusun mengikut jumlah pelepasan. Intensiti (g/km) membolehkan perbandingan antara pengendali yang berbeza saiz armada.</p>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Bulan { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+
+    private RingkasanKarbon? r;
+    private List<CartaKarbon.TitikCarta> trend = [];
+    private List<CartaKarbon.TitikCarta> harian = [];
+
+    private string BulanTeks => r?.Bulan.ToString("yyyy-MM", CultureInfo.InvariantCulture) ?? Bulan ?? Label.HariIni().ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    protected override async Task OnInitializedAsync()
+    {
+        r = await Api.RingkasanKarbonAsync(Bulan, Syarikat);
+        if (r is null) return;
+        // Every month of the window, zero when there is no data, so gaps show as gaps.
+        for (var i = 11; i >= 0; i--)
+        {
+            var b = r.Bulan.AddMonths(-i);
+            var t = r.Trend.FirstOrDefault(x => x.Tarikh == b);
+            trend.Add(new(b.ToString("MM/yy", CultureInfo.InvariantCulture), t?.KgCo2e ?? 0, t?.KgCo2eDasar ?? 0,
+                t is null ? null : $"{t.Km:N0} km"));
+        }
+        var hari = DateTime.DaysInMonth(r.Bulan.Year, r.Bulan.Month);
+        for (var d = 1; d <= hari; d++)
+        {
+            var tarikh = new DateOnly(r.Bulan.Year, r.Bulan.Month, d);
+            var t = r.Harian.FirstOrDefault(x => x.Tarikh == tarikh);
+            harian.Add(new(d.ToString(CultureInfo.InvariantCulture), t?.KgCo2e ?? 0, 0, t is null ? null : $"{t.Km:N0} km"));
+        }
+    }
+}

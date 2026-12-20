@@ -1,0 +1,227 @@
+@page "/karbon/kredit"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Text.Json
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Kredit karbon · PMHS 2.0</PageTitle>
+
+<h1>Kredit karbon</h1>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<p class="nota-karbon">Kredit karbon PMHS ialah unit dalaman APAD (1 unit = 1 tan CO2e yang dijimatkan berbanding garis dasar mod) untuk pemantauan dan insentif
+    pengendali. Ia bukan kredit karbon yang disahkan oleh pihak ketiga (Verra, Gold Standard) dan tidak boleh didagangkan di Bursa Carbon Exchange tanpa
+    metodologi dan pengesahan bertauliah.</p>
+
+<AuthorizeView Roles="@Label.UrusKarbon">
+    <section class="panel">
+        <h2>Jana penyata bulanan</h2>
+        <form method="post" @formname="jana" @onsubmit="JanaAsync" data-enhance="false" class="borang sebaris">
+            <AntiforgeryToken />
+            <label>Bulan <input type="month" name="bulan" value="@BulanLalu" required /></label>
+            <label>Syarikat (ID) <input type="search" name="syarikatJana" class="pendek" placeholder="semua" /></label>
+            <div class="tindakan"><button type="submit">Jana dan kira</button></div>
+        </form>
+        <p class="bantuan">Pelepasan setiap hari dalam bulan itu dikira semula daripada data GPS, kemudian satu penyata dijana bagi setiap pengendali yang mempunyai data.
+            Penjimatan bersih selepas penampan @penampan% menjadi unit kredit. Penyata disahkan oleh seorang pegawai dan diterbitkan oleh pegawai lain.</p>
+    </section>
+</AuthorizeView>
+
+<section class="panel">
+    <h2>Penyata (@penyata.Count)</h2>
+    <form method="get" class="penapis" data-enhance="false">
+        <label>Tahun <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
+        <label>
+            Status
+            <select name="status">
+                <option value="">Semua</option>
+                @foreach (var s in new[] { "DRAF", "DISAHKAN", "DITERBITKAN", "DIBATALKAN" })
+                {
+                    <option value="@s" selected="@(s == Status)">@Label.StatusPenyata(s)</option>
+                }
+            </select>
+        </label>
+        <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
+            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+        </AuthorizeView>
+        <button type="submit">Tapis</button>
+    </form>
+    @if (penyata.Count == 0)
+    {
+        <p>Tiada penyata.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="senarai-penyata">
+                <thead><tr><th>No. penyata</th><th>Bulan</th><th>Syarikat</th><th>Kenderaan</th><th>Km</th><th>Pelepasan</th><th>Garis dasar</th>
+                    <th>Penjimatan</th><th>Unit kredit</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var p in penyata)
+                    {
+                        <tr>
+                            <td><a href="/karbon/kredit/@p.Id">@p.NoPenyata</a></td>
+                            <td>@p.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@(p.NamaSyarikat ?? p.SyarikatId)</td>
+                            <td>@p.Kenderaan</td>
+                            <td>@p.Km.ToString("N0", CultureInfo.InvariantCulture)</td>
+                            <td>@Label.Tan(p.KgCo2e)</td>
+                            <td>@Label.Tan(p.KgCo2eDasar)</td>
+                            <td class="@(p.KgPenjimatan > 0 ? "positif" : p.KgPenjimatan < 0 ? "negatif" : "")">@Label.Tan(p.KgPenjimatan)</td>
+                            <td><strong>@p.UnitKredit</strong></td>
+                            <td><span class="@Label.KelasPenyata(p.Status)"><NamaKod Kategori="status_penyata_karbon" Kod="@p.Status" Lalai="@Label.StatusPenyata(p.Status)" /></span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel">
+    <h2>Akaun kredit</h2>
+    @if (akaun is null || akaun.Baki.Count == 0)
+    {
+        <p>Belum ada kredit diterbitkan.</p>
+    }
+    else
+    {
+        <div class="jadual-skrol">
+            <table data-testid="baki-kredit">
+                <thead><tr><th>Syarikat</th><th>Diterbitkan</th><th>Pindahan masuk</th><th>Pindahan keluar</th><th>Ditebus</th><th>Dibatalkan</th><th>Baki (unit)</th><th>Anggaran nilai</th></tr></thead>
+                <tbody>
+                    @foreach (var b in akaun.Baki)
+                    {
+                        <tr>
+                            <td>@(b.NamaSyarikat ?? b.SyarikatId) <span class="label-kecil">@b.SyarikatId</span></td>
+                            <td>@b.Diterbitkan</td><td>@b.Masuk</td><td>@b.Keluar</td><td>@b.Ditebus</td><td>@b.Dibatalkan</td>
+                            <td><strong>@b.Baki</strong></td>
+                            <td>@Label.Ringgit((long)(b.Baki * akaun.HargaRujukanRmPerTan * 100))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="bantuan">Anggaran nilai menggunakan harga rujukan @Label.Ringgit((long)(akaun.HargaRujukanRmPerTan * 100)) setan (Parameter sistem), untuk paparan sahaja.</p>
+    }
+
+    <AuthorizeView Roles="@Label.UrusKreditKarbon" Context="kredit">
+        <div class="dua-lajur">
+            <form method="post" @formname="pindah" @onsubmit="PindahAsync" data-enhance="false" class="borang">
+                <AntiforgeryToken />
+                <h3>Pindah kredit</h3>
+                <AuthorizeView Roles="@Label.UrusKarbon" Context="apad2">
+                    <label>Daripada syarikat (ID) <input type="text" name="dari" required class="pendek" /></label>
+                </AuthorizeView>
+                <label>Kepada syarikat (ID) <input type="text" name="kepada" required class="pendek" /></label>
+                <label>Unit <input type="number" name="unit" min="1" required class="pendek" /></label>
+                <label>Catatan <input type="text" name="catatan" maxlength="500" /></label>
+                <div class="tindakan"><button type="submit">Pindah</button></div>
+            </form>
+            <form method="post" @formname="tebus" @onsubmit="TebusAsync" data-enhance="false" class="borang">
+                <AntiforgeryToken />
+                <h3>Tebus kredit</h3>
+                <AuthorizeView Roles="@Label.UrusKarbon" Context="apad3">
+                    <label>Syarikat (ID) <input type="text" name="syarikatTebus" required class="pendek" /></label>
+                </AuthorizeView>
+                <label>Unit <input type="number" name="unit" min="1" required class="pendek" /></label>
+                <label>Tujuan <input type="text" name="tujuan" maxlength="500" required placeholder="cth. imbangan pelepasan armada 2026" /></label>
+                <div class="tindakan"><button type="submit">Tebus</button></div>
+            </form>
+        </div>
+        <p class="bantuan">Unit yang ditebus dikeluarkan daripada edaran secara kekal untuk mengimbangi pelepasan syarikat sendiri.</p>
+    </AuthorizeView>
+</section>
+
+@if (akaun is { Transaksi.Count: > 0 })
+{
+    <section class="panel">
+        <h2>Transaksi terkini</h2>
+        <div class="jadual-skrol">
+            <table data-testid="transaksi-kredit">
+                <thead><tr><th>Masa</th><th>Syarikat</th><th>Jenis</th><th>Unit</th><th>Rujukan</th><th>Pihak lain</th><th>Catatan</th><th>Oleh</th></tr></thead>
+                <tbody>
+                    @foreach (var x in akaun.Transaksi)
+                    {
+                        <tr>
+                            <td>@Label.Masa(x.Masa)</td>
+                            <td>@x.SyarikatId</td>
+                            <td><NamaKod Kategori="jenis_transaksi_karbon" Kod="@x.Jenis" Lalai="@Label.JenisTransaksiKarbon(x.Jenis)" /></td>
+                            <td class="@(x.Unit > 0 ? "positif" : "negatif")">@x.Unit.ToString("+#;-#", CultureInfo.InvariantCulture)</td>
+                            <td>@if (x.PenyataId is { } pid) { <a href="/karbon/kredit/@pid">@x.Rujukan</a> } else { @x.Rujukan }</td>
+                            <td>@(x.PihakLawan ?? "-")</td>
+                            <td>@x.Catatan</td>
+                            <td>@x.Oleh</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Syarikat { get; set; }
+    [SupplyParameterFromQuery] public string? Status { get; set; }
+    [SupplyParameterFromQuery] public int? Tahun { get; set; }
+    [SupplyParameterFromForm(Name = "bulan")] public string? BulanJana { get; set; }
+    [SupplyParameterFromForm(Name = "syarikatJana")] public string? SyarikatJana { get; set; }
+    [SupplyParameterFromForm(Name = "dari")] public string? Dari { get; set; }
+    [SupplyParameterFromForm(Name = "kepada")] public string? Kepada { get; set; }
+    [SupplyParameterFromForm(Name = "unit")] public int? Unit { get; set; }
+    [SupplyParameterFromForm(Name = "catatan")] public string? Catatan { get; set; }
+    [SupplyParameterFromForm(Name = "syarikatTebus")] public string? SyarikatTebus { get; set; }
+    [SupplyParameterFromForm(Name = "tujuan")] public string? Tujuan { get; set; }
+
+    private int tahun;
+    private int penampan = 10;
+    private IReadOnlyList<Penyata> penyata = [];
+    private AkaunKredit? akaun;
+    private IReadOnlyList<string>? ralat;
+
+    private static string BulanLalu => Label.HariIni().AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    protected override async Task OnInitializedAsync()
+    {
+        tahun = Tahun ?? Label.HariIni().Year;
+        penyata = await Api.SenaraiPenyataAsync(Syarikat, Status, Tahun is null && Status is null ? null : tahun);
+        akaun = await Api.AkaunKreditAsync(Syarikat);
+        if (await Api.RingkasanKarbonAsync(null, Syarikat) is { } r) penampan = r.PenampanPeratus;
+    }
+
+    private void Selesai(string m) => Nav.NavigateTo($"/karbon/kredit?mesej={Uri.EscapeDataString(m)}");
+
+    private async Task JanaAsync()
+    {
+        var h = await Api.JanaPenyataAsync(BulanJana ?? "", string.IsNullOrWhiteSpace(SyarikatJana) ? null : SyarikatJana);
+        if (!h.Berjaya)
+        {
+            ralat = h.Ralat;
+            return;
+        }
+        var n = h.Nilai.TryGetProperty("dicipta", out var d) ? d.GetArrayLength() : 0;
+        if (n == 1)
+        {
+            Nav.NavigateTo($"/karbon/kredit/{d[0].GetProperty("id").GetInt64()}?mesej={Uri.EscapeDataString("Penyata draf dijana. Semak pengiraan, kemudian sahkan.")}");
+            return;
+        }
+        Selesai(n == 0 ? "Tiada penyata baharu: semua pengendali dengan data sudah mempunyai penyata bagi bulan itu." : $"{n} penyata draf dijana.");
+    }
+
+    private async Task PindahAsync()
+    {
+        var h = await Api.PindahKreditAsync(Dari, Kepada ?? "", Unit ?? 0, Catatan);
+        if (h.Berjaya) Selesai($"{Unit} unit dipindahkan kepada {Kepada?.ToUpperInvariant()}. Rujukan {h.Nilai.GetProperty("rujukan").GetString()}.");
+        else ralat = h.Ralat;
+    }
+
+    private async Task TebusAsync()
+    {
+        var h = await Api.TebusKreditAsync(SyarikatTebus, Unit ?? 0, Tujuan ?? "");
+        if (h.Berjaya) Selesai($"{Unit} unit ditebus. Rujukan {h.Nilai.GetProperty("rujukan").GetString()}.");
+        else ralat = h.Ralat;
+    }
+}

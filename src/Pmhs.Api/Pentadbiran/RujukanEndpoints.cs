@@ -17,12 +17,15 @@ public sealed record ModKenderaanMasuk(string Kod, string Nama, int HadLajuLalai
 public sealed record Kenderaan(string NoPendaftaran, string SyarikatId, string? NamaSyarikat, string ModKod,
     int? HadLajuKmj, int HadLajuBerkesanKmj, bool Aktif, DateTimeOffset DiciptaPada, DateTimeOffset DikemasKiniPada,
     string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
-    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null,
+    string? JenisTenaga = null, int? TahunDibuat = null);
 
 /// <summary>Since Mod Bas/Barangan (V0005) a vehicle also carries its permit, passenger capacity, BTM/BDM and PUSPAKOM status.</summary>
+/// <summary>Since Pelepasan Karbon (V0016) also its energy type (null = the mode's baseline energy) and year of manufacture.</summary>
 public sealed record KenderaanMasuk(string NoPendaftaran, string SyarikatId, string ModKod, int? HadLajuKmj, bool Aktif = true,
     string? KategoriPermit = null, string? NoPermit = null, DateOnly? PermitLuput = null, int? KapasitiPenumpang = null,
-    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null);
+    int? BtmKg = null, int? BdmKg = null, DateOnly? PuspakomLuput = null, string? PuspakomKeputusan = null,
+    string? JenisTenaga = null, int? TahunDibuat = null);
 
 public sealed record KategoriPermit(string Kod, string Nama, string Kumpulan, string ModKod, string? Keterangan, string? SumberUrl);
 
@@ -314,7 +317,8 @@ public static partial class RujukanEndpoints
                    k.aktif AS Aktif, k.dicipta_pada AS DiciptaPada, k.dikemas_kini_pada AS DikemasKiniPada,
                    k.kategori_permit AS KategoriPermit, k.no_permit AS NoPermit, k.permit_luput AS PermitLuput,
                    k.kapasiti_penumpang::int AS KapasitiPenumpang, k.btm_kg AS BtmKg, k.bdm_kg AS BdmKg,
-                   k.puspakom_luput AS PuspakomLuput, k.puspakom_keputusan AS PuspakomKeputusan
+                   k.puspakom_luput AS PuspakomLuput, k.puspakom_keputusan AS PuspakomKeputusan,
+                   k.jenis_tenaga AS JenisTenaga, k.tahun_dibuat::int AS TahunDibuat
             FROM teras.kenderaan k
             JOIN teras.syarikat s ON s.id = k.syarikat_id
             JOIN teras.mod_kenderaan m ON m.kod = k.mod_kod
@@ -342,6 +346,7 @@ public static partial class RujukanEndpoints
         if (k.BdmKg is < 500 or > 80000) ralat["bdmKg"] = ["BDM mesti antara 500 dan 80,000 kg."];
         if (k.BtmKg is { } btm && k.BdmKg is { } bdm && bdm <= btm) ralat["bdmKg"] = ["BDM (berat dengan muatan) mesti melebihi BTM (berat tanpa muatan)."];
         if (k.PuspakomKeputusan is not (null or "" or "LULUS" or "GAGAL")) ralat["puspakomKeputusan"] = ["Keputusan PUSPAKOM mesti LULUS atau GAGAL."];
+        if (k.TahunDibuat is < 1970 or > 2100) ralat["tahunDibuat"] = ["Tahun dibuat mesti antara 1970 dan 2100, atau dikosongkan."];
         return ralat;
     }
 
@@ -363,6 +368,7 @@ public static partial class RujukanEndpoints
             KategoriPermit = Kosong(masuk.KategoriPermit)?.ToUpperInvariant(),
             NoPermit = Kosong(masuk.NoPermit)?.ToUpperInvariant(),
             PuspakomKeputusan = Kosong(masuk.PuspakomKeputusan),
+            JenisTenaga = Kosong(masuk.JenisTenaga)?.ToUpperInvariant(),
         };
 
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -379,9 +385,11 @@ public static partial class RujukanEndpoints
             {
                 await conn.ExecuteAsync(new CommandDefinition("""
                     INSERT INTO teras.kenderaan (no_pendaftaran, syarikat_id, mod_kod, had_laju_kmj, aktif,
-                        kategori_permit, no_permit, permit_luput, kapasiti_penumpang, btm_kg, bdm_kg, puspakom_luput, puspakom_keputusan)
+                        kategori_permit, no_permit, permit_luput, kapasiti_penumpang, btm_kg, bdm_kg, puspakom_luput, puspakom_keputusan,
+                        jenis_tenaga, tahun_dibuat)
                     VALUES (@NoPendaftaran, @SyarikatId, @ModKod, @HadLajuKmj, @Aktif,
-                        @KategoriPermit, @NoPermit, @PermitLuput, @KapasitiPenumpang, @BtmKg, @BdmKg, @PuspakomLuput, @PuspakomKeputusan)
+                        @KategoriPermit, @NoPermit, @PermitLuput, @KapasitiPenumpang, @BtmKg, @BdmKg, @PuspakomLuput, @PuspakomKeputusan,
+                        @JenisTenaga, @TahunDibuat)
                     """, k, tx, cancellationToken: ct));
             }
             else
@@ -390,7 +398,8 @@ public static partial class RujukanEndpoints
                     SELECT no_pendaftaran AS NoPendaftaran, syarikat_id AS SyarikatId, mod_kod AS ModKod,
                            had_laju_kmj::int AS HadLajuKmj, aktif AS Aktif, kategori_permit AS KategoriPermit, no_permit AS NoPermit,
                            permit_luput AS PermitLuput, kapasiti_penumpang::int AS KapasitiPenumpang, btm_kg AS BtmKg, bdm_kg AS BdmKg,
-                           puspakom_luput AS PuspakomLuput, puspakom_keputusan AS PuspakomKeputusan
+                           puspakom_luput AS PuspakomLuput, puspakom_keputusan AS PuspakomKeputusan,
+                           jenis_tenaga AS JenisTenaga, tahun_dibuat::int AS TahunDibuat
                     FROM teras.kenderaan WHERE no_pendaftaran = @sedia FOR UPDATE
                     """, new { sedia }, tx, cancellationToken: ct));
                 if (sebelum is null) return TypedResults.NotFound();
@@ -400,6 +409,7 @@ public static partial class RujukanEndpoints
                         kategori_permit = @KategoriPermit, no_permit = @NoPermit, permit_luput = @PermitLuput,
                         kapasiti_penumpang = @KapasitiPenumpang, btm_kg = @BtmKg, bdm_kg = @BdmKg,
                         puspakom_luput = @PuspakomLuput, puspakom_keputusan = @PuspakomKeputusan,
+                        jenis_tenaga = @JenisTenaga, tahun_dibuat = @TahunDibuat,
                         puspakom_disemak_pada = CASE WHEN puspakom_luput IS DISTINCT FROM @PuspakomLuput
                                                        OR puspakom_keputusan IS DISTINCT FROM @PuspakomKeputusan
                                                      THEN now() ELSE puspakom_disemak_pada END,
@@ -416,6 +426,7 @@ public static partial class RujukanEndpoints
         {
             var medan = e.ConstraintName switch
             {
+                { } c when c.Contains("tenaga", StringComparison.Ordinal) => "jenisTenaga",
                 { } c when c.Contains("mod", StringComparison.Ordinal) => "modKod",
                 { } c when c.Contains("permit", StringComparison.Ordinal) => "kategoriPermit",
                 _ => "syarikatId",
@@ -425,6 +436,7 @@ public static partial class RujukanEndpoints
                 [medan] = [medan switch
                 {
                     "modKod" => "Mod kenderaan tidak wujud.",
+                    "jenisTenaga" => $"Jenis tenaga {k.JenisTenaga} tidak wujud.",
                     "kategoriPermit" => $"Kategori permit {k.KategoriPermit} tidak wujud.",
                     _ => $"Syarikat {k.SyarikatId} tidak wujud.",
                 }],

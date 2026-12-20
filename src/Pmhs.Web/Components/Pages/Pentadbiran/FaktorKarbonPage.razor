@@ -1,0 +1,195 @@
+@page "/pentadbiran/karbon"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@using System.Globalization
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Faktor karbon · PMHS 2.0</PageTitle>
+
+<h1>Faktor karbon</h1>
+<p>Faktor pelepasan setiap jenis tenaga dan penggunaan tenaga setiap mod kenderaan. Pelepasan = km × penggunaan per 100 km ÷ 100 × kg CO2e seunit.
+    Garis dasar setiap mod ialah tenaga yang dibandingkan untuk mengira penjimatan dan kredit. Tetapan lain (jurang GPS, penampan, harga rujukan, penerbitan)
+    di <a href="/pentadbiran/parameter">Parameter sistem</a>, kumpulan "Pelepasan &amp; kredit karbon".</p>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>Jenis tenaga</h2>
+    <form method="post" @formname="tenaga" @onsubmit="SimpanTenagaAsync" data-enhance="false" class="borang sebaris">
+        <AntiforgeryToken />
+        <label>Kod <input type="text" name="kod" value="@t?.Kod" required pattern="[A-Za-z0-9_]{2,32}" class="pendek" readonly="@(t is not null)" /></label>
+        <label>Nama <input type="text" name="nama" value="@t?.Nama" required maxlength="100" /></label>
+        <label>
+            Unit
+            <select name="unit">
+                @foreach (var u in new[] { "L", "kg", "kWh" })
+                {
+                    <option value="@u" selected="@(u == t?.Unit)">@u</option>
+                }
+            </select>
+        </label>
+        <label>kg CO2e seunit <input type="number" name="kg" value="@t?.KgCo2ePerUnit.ToString(CultureInfo.InvariantCulture)" step="0.0001" min="0" max="100" required class="pendek" /></label>
+        <label>Sumber <input type="text" name="sumber" value="@t?.Sumber" maxlength="200" /></label>
+        <label>Keterangan <input type="text" name="keterangan" value="@t?.Keterangan" maxlength="300" /></label>
+        <label>Susunan <input type="number" name="susunan" value="@(t?.Susunan ?? 100)" min="0" max="32000" class="pendek" /></label>
+        <label class="pilihan"><input type="checkbox" name="aktif" value="true" checked="@(t?.Aktif ?? true)" /> Aktif</label>
+        <div class="tindakan">
+            <button type="submit">@(t is null ? "Tambah" : "Simpan")</button>
+            @if (t is not null) { <a href="/pentadbiran/karbon">Batal</a> }
+        </div>
+    </form>
+    <div class="jadual-skrol">
+        <table data-testid="jenis-tenaga">
+            <thead><tr><th>Kod</th><th>Nama</th><th>Unit</th><th>kg CO2e seunit</th><th>Sumber</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var x in data.JenisTenaga)
+                {
+                    <tr>
+                        <td><code>@x.Kod</code></td>
+                        <td>@x.Nama<br /><span class="bantuan">@x.Keterangan</span></td>
+                        <td>@x.Unit</td>
+                        <td>@x.KgCo2ePerUnit.ToString("0.####", CultureInfo.InvariantCulture)</td>
+                        <td>@x.Sumber</td>
+                        <td>@(x.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@x.DikemasKiniOleh, @Label.Masa(x.DikemasKiniPada)</td>
+                        <td><a href="/pentadbiran/karbon?tenaga=@x.Kod">Kemas kini</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="bantuan">GUESS: bahan api mengikut faktor lalai IPCC 2006 (CO2 pembakaran sahaja); elektrik mengikut faktor grid purata Suruhanjaya Tenaga 2024 (sementara).
+        Diesel Malaysia ialah campuran biodiesel B10; tetapkan kira-kira 2.41 jika hanya bahagian fosil dikira.</p>
+</section>
+
+<section class="panel">
+    <h2>Penggunaan tenaga mengikut mod</h2>
+    <form method="post" @formname="faktor" @onsubmit="SimpanFaktorAsync" data-enhance="false" class="borang sebaris">
+        <AntiforgeryToken />
+        <label>
+            Mod
+            <select name="mod" required>
+                @foreach (var m in mod)
+                {
+                    <option value="@m.Kod" selected="@(m.Kod == f?.ModKod)">@m.Nama</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tenaga
+            <select name="tenagaFaktor" required>
+                @foreach (var x in data.JenisTenaga)
+                {
+                    <option value="@x.Kod" selected="@(x.Kod == f?.JenisTenaga)">@x.Nama (@x.Unit)</option>
+                }
+            </select>
+        </label>
+        <label>Penggunaan / 100 km <input type="number" name="penggunaan" value="@f?.PenggunaanPer100Km.ToString(CultureInfo.InvariantCulture)" step="0.01" min="0" max="1000" required class="pendek" /></label>
+        <label class="pilihan"><input type="checkbox" name="dasar" value="true" checked="@(f?.GarisDasar ?? false)" /> Garis dasar mod</label>
+        <div class="tindakan">
+            <button type="submit">Simpan</button>
+            @if (f is not null) { <a href="/pentadbiran/karbon">Batal</a> }
+        </div>
+    </form>
+    <div class="jadual-skrol">
+        <table data-testid="faktor-mod">
+            <thead><tr><th>Mod</th><th>Tenaga</th><th>Penggunaan / 100 km</th><th>g CO2e / km</th><th>Garis dasar</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var x in data.Faktor)
+                {
+                    <tr>
+                        <td>@(x.NamaMod ?? x.ModKod)</td>
+                        <td>@(x.NamaTenaga ?? x.JenisTenaga)</td>
+                        <td>@x.PenggunaanPer100Km.ToString("0.##", CultureInfo.InvariantCulture) @x.Unit</td>
+                        <td>@x.GPerKm.ToString("N0", CultureInfo.InvariantCulture)</td>
+                        <td>@if (x.GarisDasar) { <span class="status baik">Garis dasar</span> }</td>
+                        <td>@x.DikemasKiniOleh, @Label.Masa(x.DikemasKiniPada)</td>
+                        <td>
+                            <a href="/pentadbiran/karbon?mod=@x.ModKod&amp;faktor=@x.JenisTenaga">Kemas kini</a>
+                            <form method="post" @formname="@($"padam-{x.ModKod}-{x.JenisTenaga}")" @onsubmit="() => PadamAsync(x.ModKod, x.JenisTenaga)" data-enhance="false" style="display:inline">
+                                <AntiforgeryToken /><button type="submit" class="kecil">Padam</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="bantuan">GUESS: penggunaan purata armada Malaysia; gantikan dengan rekod bahan api pengendali apabila tersedia. Mod tanpa garis dasar tidak dikira pelepasannya.
+        Perubahan berkuat kuasa pada pengiraan seterusnya; penyata yang telah disahkan tidak berubah.</p>
+</section>
+
+<section class="panel">
+    <h2>Kira semula pelepasan</h2>
+    <form method="post" @formname="kira" @onsubmit="KiraAsync" data-enhance="false" class="borang sebaris">
+        <AntiforgeryToken />
+        <label>Dari <input type="date" name="dari" required value="@Label.HariIni().AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <label>Hingga <input type="date" name="hingga" required value="@Label.HariIni().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <div class="tindakan"><button type="submit">Kira semula</button></div>
+    </form>
+    <p class="bantuan">Kerja berkala mengira hari ini dan beberapa hari sebelumnya (karbon.hari_kira_semula). Gunakan ini selepas menukar faktor atau mendaftar jenis tenaga kenderaan,
+        paling lama 93 hari sekali gus.</p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery(Name = "tenaga")] public string? EditTenaga { get; set; }
+    [SupplyParameterFromQuery(Name = "mod")] public string? EditMod { get; set; }
+    [SupplyParameterFromQuery(Name = "faktor")] public string? EditFaktor { get; set; }
+
+    [SupplyParameterFromForm(Name = "kod")] public string? Kod { get; set; }
+    [SupplyParameterFromForm(Name = "nama")] public string? Nama { get; set; }
+    [SupplyParameterFromForm(Name = "unit")] public string? Unit { get; set; }
+    [SupplyParameterFromForm(Name = "kg")] public decimal? Kg { get; set; }
+    [SupplyParameterFromForm(Name = "sumber")] public string? Sumber { get; set; }
+    [SupplyParameterFromForm(Name = "keterangan")] public string? Keterangan { get; set; }
+    [SupplyParameterFromForm(Name = "susunan")] public int? Susunan { get; set; }
+    [SupplyParameterFromForm(Name = "aktif")] public bool Aktif { get; set; }
+    [SupplyParameterFromForm(Name = "mod")] public string? ModBorang { get; set; }
+    [SupplyParameterFromForm(Name = "tenagaFaktor")] public string? TenagaBorang { get; set; }
+    [SupplyParameterFromForm(Name = "penggunaan")] public decimal? Penggunaan { get; set; }
+    [SupplyParameterFromForm(Name = "dasar")] public bool Dasar { get; set; }
+    [SupplyParameterFromForm(Name = "dari")] public DateOnly? Dari { get; set; }
+    [SupplyParameterFromForm(Name = "hingga")] public DateOnly? Hingga { get; set; }
+
+    private FaktorKarbon data = new([], []);
+    private IReadOnlyList<ModKenderaan> mod = [];
+    private JenisTenaga? t;
+    private FaktorMod? f;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Api.FaktorKarbonAsync();
+        mod = await Api.SenaraiModAsync();
+        t = data.JenisTenaga.FirstOrDefault(x => x.Kod == EditTenaga);
+        f = data.Faktor.FirstOrDefault(x => x.ModKod == EditMod && x.JenisTenaga == EditFaktor);
+    }
+
+    private void Selesai(string m) => Nav.NavigateTo($"/pentadbiran/karbon?mesej={Uri.EscapeDataString(m)}");
+
+    private async Task SimpanTenagaAsync()
+    {
+        var h = await Api.SimpanJenisTenagaAsync(new JenisTenagaMasuk((Kod ?? "").Trim().ToUpperInvariant(), Nama ?? "", Unit ?? "", Kg ?? -1, Keterangan, Sumber, Aktif, Susunan ?? 100));
+        if (h.Berjaya) Selesai("Jenis tenaga disimpan."); else ralat = h.Ralat;
+    }
+
+    private async Task SimpanFaktorAsync()
+    {
+        var h = await Api.SimpanFaktorKarbonAsync(ModBorang ?? "", TenagaBorang ?? "", Penggunaan ?? -1, Dasar);
+        if (h.Berjaya) Selesai("Faktor disimpan. Kira semula pelepasan untuk mengemas kini hari yang lalu."); else ralat = h.Ralat;
+    }
+
+    private async Task PadamAsync(string m, string tenaga)
+    {
+        var h = await Api.PadamFaktorKarbonAsync(m, tenaga);
+        if (h.Berjaya) Selesai($"Faktor {m} / {tenaga} dipadam."); else ralat = h.Ralat;
+    }
+
+    private async Task KiraAsync()
+    {
+        var h = await Api.KiraSemulaKarbonAsync(Dari ?? Label.HariIni(), Hingga ?? Label.HariIni());
+        if (h.Berjaya) Selesai($"Pelepasan dikira semula: {h.Nilai.GetProperty("kenderaanHari").GetInt32()} kenderaan-hari.");
+        else ralat = h.Ralat;
+    }
+}

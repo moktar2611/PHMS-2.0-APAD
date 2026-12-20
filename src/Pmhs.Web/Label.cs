@@ -559,4 +559,48 @@ public static class Label
     };
 
     public static string Ringgit(int? sen) => sen is { } s ? Ringgit(s) : "-";
+
+    // ---- Pelepasan & Kredit Karbon ----
+
+    /// <summary>Roles that compute, verify, issue and cancel credit statements (API policy UrusKarbon). GUESS.</summary>
+    public const string UrusKarbon = "pentadbir-sistem,pegawai-bppp";
+
+    /// <summary>Roles that may move or retire credits (API policy UrusKreditKarbon); operators their own account only.</summary>
+    public const string UrusKreditKarbon = "pentadbir-sistem,pegawai-bppp,pengendali-syarikat";
+
+    public static string StatusPenyata(string kod) => kod switch
+    {
+        "DRAF" => "Draf",
+        "DISAHKAN" => "Disahkan",
+        "DITERBITKAN" => "Diterbitkan",
+        "DIBATALKAN" => "Dibatalkan",
+        _ => kod,
+    };
+
+    public static string KelasPenyata(string kod) => kod switch
+    {
+        "DITERBITKAN" => "status baik",
+        "DIBATALKAN" => "status buruk",
+        "DISAHKAN" => "status amaran",
+        _ => "status",
+    };
+
+    public static string JenisTransaksiKarbon(string kod) => kod switch
+    {
+        "TERBIT" => "Diterbitkan",
+        "PINDAH_MASUK" => "Pindahan masuk",
+        "PINDAH_KELUAR" => "Pindahan keluar",
+        "TEBUS" => "Ditebus",
+        "BATAL" => "Dibatalkan",
+        _ => kod,
+    };
+
+    /// <summary>kg CO2e shown as tonnes with 2 decimals (e.g. "12.35 t").</summary>
+    public static string Tan(decimal kg) => string.Create(CultureInfo.InvariantCulture, $"{kg / 1000m:N2} t");
+
+    public static string Kg(decimal kg) => kg.ToString("N1", CultureInfo.InvariantCulture);
+
+    public static string GPerKm(decimal? g) => g is { } x ? x.ToString("N0", CultureInfo.InvariantCulture) : "-";
+
+    public static string Nombor(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 }
