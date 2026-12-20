@@ -1,0 +1,379 @@
+@page "/pentadbiran/pembantu-ai"
+@attribute [Authorize(Roles = Label.PentadbirSistem)]
+@using System.Globalization
+@inject PmhsAiClient Ai
+@inject NavigationManager Nav
+
+<PageTitle>Pembantu AI · Pentadbiran · PMHS 2.0</PageTitle>
+
+<h1><Ikon Nama="ai" /> Pembantu AI (LLM dalaman)</h1>
+<p>Model bahasa besar sumber terbuka yang dijalankan dalam pelayan APAD sendiri (vLLM atau Ollama). Tentukan fungsi yang dibuka, siapa yang boleh
+    menggunakannya, model dan arahannya, serta dokumen rujukan bagi pembantu sembang. Suis utama, had penggunaan, penyamaran data peribadi dan tempoh simpanan
+    ditetapkan dalam <a href="/pentadbiran/parameter">Parameter sistem</a> (kumpulan Pembantu AI).</p>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+<section class="panel">
+    <h2>Pelayan model</h2>
+    @if (model is null)
+    {
+        <p>Maklumat pelayan tidak dapat dibaca.</p>
+    }
+    else
+    {
+        <dl class="ai-amaran">
+            <dt>Status</dt>
+            <dd>
+                @if (model.Sedia) { <span class="ai-keutamaan rendah">Sedia</span> }
+                else { <span class="ai-keutamaan tinggi">Tidak sedia</span> }
+                @if (model.Ralat is not null) { <span class="kecil"> @model.Ralat</span> }
+            </dd>
+            <dt>Alamat</dt><dd>@(model.UrlAsas ?? "Belum ditetapkan") <span class="kecil">(konfigurasi pelayan Llm:UrlAsas, bukan tetapan pentadbir atas sebab keselamatan)</span></dd>
+            <dt>Model lalai</dt><dd><code>@model.ModelLalai</code></dd>
+            <dt>Model tersedia</dt><dd>@(model.Model.Count == 0 ? "-" : string.Join(", ", model.Model))</dd>
+        </dl>
+    }
+</section>
+
+@if (dipilih is not null)
+{
+    <section class="panel" id="borang">
+        <h2>Kemas kini: @dipilih.Nama</h2>
+        <p class="kecil">@dipilih.Keterangan</p>
+        <EditForm Model="Borang" FormName="kegunaan" OnSubmit="SimpanAsync" Enhance="false" class="borang">
+            <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            <fieldset>
+                <legend>Peranan yang boleh menggunakan</legend>
+                <div class="grid-peranan">
+                    @if (Boleh("pentadbir-sistem")) { <label><InputCheckbox @bind-Value="Borang.Pentadbir" /> Pentadbir Sistem</label> }
+                    @if (Boleh("pegawai-bppp")) { <label><InputCheckbox @bind-Value="Borang.Bppp" /> Pegawai BPPP</label> }
+                    @if (Boleh("pegawai-bat")) { <label><InputCheckbox @bind-Value="Borang.Bat" /> Pegawai BAT</label> }
+                    @if (Boleh("pegawai-uppl")) { <label><InputCheckbox @bind-Value="Borang.Uppl" /> Pegawai UPPL</label> }
+                    @if (Boleh("pengendali-syarikat")) { <label><InputCheckbox @bind-Value="Borang.Pengendali" /> Pengendali Syarikat (data syarikat sendiri sahaja)</label> }
+                </div>
+            </fieldset>
+            <label>
+                Model
+                <InputSelect @bind-Value="Borang.Model">
+                    <option value="">Model lalai (@model?.ModelLalai)</option>
+                    @foreach (var m in PilihanModel())
+                    {
+                        <option value="@m">@m</option>
+                    }
+                </InputSelect>
+                <span class="bantuan">Senarai daripada pelayan model. Model baharu dimuat turun ke pelayan oleh pasukan infrastruktur.</span>
+            </label>
+            <div class="dua-medan">
+                <label>Suhu <InputText @bind-Value="Borang.Suhu" placeholder="lalai" inputmode="decimal" /> <span class="bantuan">0.00 hingga 1.50; kosong = nilai lalai.</span></label>
+                <label>Token maksimum <InputText @bind-Value="Borang.TokenMaks" placeholder="lalai" inputmode="numeric" /> <span class="bantuan">64 hingga 8192; kosong = nilai lalai.</span></label>
+            </div>
+            <label>Arahan sistem (prompt) <InputTextArea class="teks ai-arahan" @bind-Value="Borang.ArahanSistem" required maxlength="8000" rows="10" /></label>
+            <div class="tindakan"><button type="submit">Simpan</button> <a href="/pentadbiran/pembantu-ai">Batal</a></div>
+        </EditForm>
+    </section>
+}
+
+<section class="panel">
+    <h2>Fungsi AI</h2>
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>Fungsi</th><th>Peranan</th><th>Model</th><th>Suhu / token</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var k in kegunaan)
+                {
+                    <tr class="@(k.Aktif ? "" : "mati")">
+                        <td><strong>@k.Nama</strong><br /><span class="kecil">@k.Keterangan</span></td>
+                        <td>@(k.Peranan.Length == 0 ? "Tiada" : string.Join(", ", k.Peranan.Select(Label.PerananRingkas)))</td>
+                        <td><code>@(k.Model ?? "lalai")</code></td>
+                        <td>@(k.Suhu?.ToString("0.00", CultureInfo.InvariantCulture) ?? "lalai") / @(k.TokenMaks?.ToString(CultureInfo.InvariantCulture) ?? "lalai")</td>
+                        <td>@(k.Aktif ? "Aktif" : "Dimatikan")</td>
+                        <td class="kecil">@Label.Masa(k.DikemasKiniPada)<br />@k.DikemasKiniOleh</td>
+                        <td><a href="/pentadbiran/pembantu-ai?edit=@k.Kod#borang">Kemas kini</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="bantuan">GUESS: peranan, arahan dan nilai awal belum disahkan oleh APAD. Peranan itu sendiri ditetapkan dalam kod atas sebab keselamatan; hanya siapa yang boleh menggunakan setiap fungsi boleh diubah di sini.</p>
+</section>
+
+<section class="panel" id="uji">
+    <h2>Uji arahan</h2>
+    <p class="kecil">Hantar mesej ujian kepada fungsi yang dipilih dengan arahan dan model semasa. Dikira dalam had penggunaan anda.</p>
+    <EditForm Model="Uji" FormName="uji" OnSubmit="UjiAsync" Enhance="false" class="borang" data-ai-jana>
+        <label>
+            Fungsi
+            <InputSelect @bind-Value="Uji.Kod">
+                @foreach (var k in kegunaan) { <option value="@k.Kod">@k.Nama</option> }
+            </InputSelect>
+        </label>
+        <label>Mesej ujian <InputTextArea class="teks" @bind-Value="Uji.Mesej" required maxlength="4000" rows="3" /></label>
+        <div class="tindakan"><button type="submit">Uji</button></div>
+    </EditForm>
+    @if (hasilUji is { } u)
+    {
+        <div class="ai-hasil">
+            <div class="ai-teks" data-md>@u.Jawapan</div>
+        </div>
+        <p class="kecil">Model @u.Model · @((u.TempohMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)) s · token masuk @u.TokenMasuk, keluar @u.TokenKeluar</p>
+        <details><summary>Arahan yang dihantar (termasuk petikan rujukan)</summary><pre class="ai-mentah">@u.ArahanDihantar</pre></details>
+    }
+</section>
+
+<section class="panel" id="dokumen">
+    <h2>Pangkalan pengetahuan</h2>
+    <p class="kecil">Dokumen yang digunakan oleh pembantu sembang untuk menjawab: pekeliling, SOP, garis panduan. Soalan lazim awam (Maklumat awam APAD) turut digunakan.
+        Tampal teks atau muat naik fail .txt / .md. Dokumen dipecahkan kepada petikan dan dicari dengan carian teks penuh.</p>
+    @if (Dokumen is not null)
+    {
+        <EditForm Model="BorangDok" FormName="dokumen" OnSubmit="SimpanDokumenAsync" Enhance="false" class="borang ai-borang-dokumen">
+            <input type="hidden" name="BorangDok.Id" value="@BorangDok.Id" />
+            <h3>@(BorangDok.Id is null ? "Dokumen baharu" : "Kemas kini dokumen")</h3>
+            <label>Tajuk <InputText @bind-Value="BorangDok.Tajuk" required maxlength="200" /></label>
+            <label>Sumber (pilihan) <InputText @bind-Value="BorangDok.Sumber" maxlength="500" placeholder="cth. Pekeliling APAD Bil. 1/2026 atau URL" /></label>
+            <label>Muat naik fail teks <input type="file" accept=".txt,.md,text/plain,text/markdown" data-ai-fail="BorangDok.Kandungan" /></label>
+            <label>Kandungan <InputTextArea class="teks" @bind-Value="BorangDok.Kandungan" required rows="12" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="BorangDok.Aktif" /> Aktif (digunakan sebagai rujukan)</label>
+            <div class="tindakan"><button type="submit">Simpan dokumen</button> <a href="/pentadbiran/pembantu-ai#dokumen">Batal</a></div>
+        </EditForm>
+    }
+    else
+    {
+        <p><a class="butang" href="/pentadbiran/pembantu-ai?dokumen=baharu#dokumen">Tambah dokumen</a></p>
+    }
+    <div class="jadual-skrol">
+        <table>
+            <thead><tr><th>Tajuk</th><th>Sumber</th><th>Petikan</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <tbody>
+                @if (dokumen.Count == 0)
+                {
+                    <tr><td colspan="6">Belum ada dokumen.</td></tr>
+                }
+                @foreach (var d in dokumen)
+                {
+                    <tr class="@(d.Aktif ? "" : "mati")">
+                        <td><strong>@d.Tajuk</strong><br /><span class="kecil">@d.Panjang.ToString("N0", CultureInfo.InvariantCulture) aksara</span></td>
+                        <td class="kecil">@(d.Sumber ?? "-")</td>
+                        <td>@d.BilanganPetikan</td>
+                        <td>@(d.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td class="kecil">@Label.Masa(d.DikemasKiniPada)<br />@d.DikemasKiniOleh</td>
+                        <td>
+                            <a href="/pentadbiran/pembantu-ai?dokumen=@d.Id#dokumen">Kemas kini</a>
+                            <form method="post" @formname="@($"padam-{d.Id}")" @onsubmit="() => PadamDokumenAsync(d.Id)" data-enhance="false" class="sebaris">
+                                <AntiforgeryToken />
+                                <button type="submit" class="kecil bahaya" onclick="return confirm('Padam dokumen ini?')">Padam</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" id="penggunaan">
+    <h2>Penggunaan (@(laporan?.Hari ?? 30) hari)</h2>
+    @if (laporan is { } l)
+    {
+        <div class="dua-lajur">
+            <div>
+                <h3>Mengikut fungsi</h3>
+                <table>
+                    <thead><tr><th>Fungsi</th><th>Panggilan</th><th>Gagal</th><th>Token masuk / keluar</th><th>Purata masa</th></tr></thead>
+                    <tbody>
+                        @if (l.Kegunaan.Count == 0) { <tr><td colspan="5">Belum ada panggilan.</td></tr> }
+                        @foreach (var k in l.Kegunaan)
+                        {
+                            <tr><td>@NamaKegunaan(k.Kegunaan)</td><td>@k.Panggilan</td><td>@k.Ralat</td><td>@k.TokenMasuk.ToString("N0", CultureInfo.InvariantCulture) / @k.TokenKeluar.ToString("N0", CultureInfo.InvariantCulture)</td><td>@((k.PurataMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)) s</td></tr>
+                        }
+                    </tbody>
+                </table>
+                <h3>Pengguna paling aktif</h3>
+                <table>
+                    <thead><tr><th>Pengguna</th><th>Panggilan</th><th>Terakhir</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in l.Pengguna) { <tr><td>@p.Pengguna</td><td>@p.Panggilan</td><td class="kecil">@Label.Masa(p.Terakhir)</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <h3>Harian</h3>
+                <table>
+                    <thead><tr><th>Tarikh</th><th>Panggilan</th><th>Gagal</th><th>Token keluar</th><th>Purata masa</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in l.Harian.Take(14))
+                        {
+                            <tr><td>@h.Tarikh.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</td><td>@h.Panggilan</td><td>@h.Ralat</td><td>@h.TokenKeluar.ToString("N0", CultureInfo.InvariantCulture)</td><td>@((h.PurataMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)) s</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (l.Ralat.Count > 0)
+        {
+            <h3>Kegagalan terkini</h3>
+            <table>
+                <thead><tr><th>Masa</th><th>Fungsi</th><th>Pengguna</th><th>Status</th><th>Ralat</th></tr></thead>
+                <tbody>
+                    @foreach (var r in l.Ralat) { <tr><td class="kecil">@Label.Masa(r.Masa)</td><td>@NamaKegunaan(r.Kegunaan)</td><td>@r.Pengguna</td><td>@r.Status</td><td class="kecil">@r.Ralat</td></tr> }
+                </tbody>
+            </table>
+        }
+        <p class="bantuan">Log hanya menyimpan bilangan token dan masa, bukan teks soalan atau jawapan.</p>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromQuery] public string? Edit { get; set; }
+    [SupplyParameterFromQuery] public string? Dokumen { get; set; }
+    [SupplyParameterFromForm(FormName = "kegunaan", Name = "Borang")] public BorangKegunaan? BorangMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "uji", Name = "Uji")] public BorangUji? UjiMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "dokumen", Name = "BorangDok")] public BorangDokumen? DokMasuk { get; set; }
+
+    private BorangKegunaan Borang = new();
+    private BorangUji Uji = new() { Kod = "SEMBANG" };
+    private BorangDokumen BorangDok = new() { Aktif = true };
+    private IReadOnlyList<KegunaanAi> kegunaan = [];
+    private IReadOnlyList<DokumenAi> dokumen = [];
+    private MaklumatModel? model;
+    private LaporanPenggunaanAi? laporan;
+    private KegunaanAi? dipilih;
+    private HasilUjianAi? hasilUji;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BorangMasuk is not null) Borang = BorangMasuk;
+        if (UjiMasuk is not null) Uji = UjiMasuk;
+        if (DokMasuk is not null)
+        {
+            BorangDok = DokMasuk;
+            Dokumen ??= BorangDok.Id?.ToString(CultureInfo.InvariantCulture) ?? "baharu";
+        }
+        kegunaan = await Ai.KegunaanAsync();
+        dokumen = await Ai.DokumenAsync();
+        model = await Ai.ModelAsync();
+        laporan = await Ai.PenggunaanAsync(30);
+
+        var kod = BorangMasuk?.Kod ?? Edit;
+        dipilih = kegunaan.FirstOrDefault(k => k.Kod == kod);
+        if (BorangMasuk is null && dipilih is { } d)
+        {
+            Borang = new BorangKegunaan
+            {
+                Kod = d.Kod, Aktif = d.Aktif, Model = d.Model ?? "", ArahanSistem = d.ArahanSistem,
+                Suhu = d.Suhu?.ToString("0.00", CultureInfo.InvariantCulture), TokenMaks = d.TokenMaks?.ToString(CultureInfo.InvariantCulture),
+                Pentadbir = d.Peranan.Contains("pentadbir-sistem"), Bppp = d.Peranan.Contains("pegawai-bppp"), Bat = d.Peranan.Contains("pegawai-bat"),
+                Uppl = d.Peranan.Contains("pegawai-uppl"), Pengendali = d.Peranan.Contains("pengendali-syarikat"),
+            };
+        }
+        if (DokMasuk is null && long.TryParse(Dokumen, CultureInfo.InvariantCulture, out var id) && await Ai.DokumenAsync(id) is { } dok)
+        {
+            BorangDok = new BorangDokumen { Id = dok.Id, Tajuk = dok.Tajuk, Sumber = dok.Sumber, Kandungan = dok.Kandungan, Aktif = dok.Aktif };
+        }
+    }
+
+    private bool Boleh(string peranan) => dipilih?.PerananDibenarkan.Contains(peranan) == true;
+
+    private IEnumerable<string> PilihanModel()
+    {
+        var senarai = (model?.Model ?? []).ToList();
+        if (!string.IsNullOrEmpty(Borang.Model) && !senarai.Contains(Borang.Model)) senarai.Add(Borang.Model);
+        return senarai;
+    }
+
+    private string NamaKegunaan(string kod) => kegunaan.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod;
+
+    private async Task SimpanAsync()
+    {
+        if (dipilih is null) return;
+        var masalah = new List<string>();
+        decimal? suhu = null;
+        int? token = null;
+        if (!string.IsNullOrWhiteSpace(Borang.Suhu))
+        {
+            if (decimal.TryParse(Borang.Suhu.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var s)) suhu = s; else masalah.Add("Suhu mesti nombor, cth. 0.30.");
+        }
+        if (!string.IsNullOrWhiteSpace(Borang.TokenMaks))
+        {
+            if (int.TryParse(Borang.TokenMaks, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t)) token = t; else masalah.Add("Token maksimum mesti nombor bulat.");
+        }
+        if (masalah.Count > 0)
+        {
+            ralat = masalah;
+            return;
+        }
+        var h = await Ai.SimpanKegunaanAsync(dipilih.Kod, new KegunaanAiMasuk(Borang.Aktif, Borang.Peranan().Where(Boleh).ToArray(),
+            string.IsNullOrWhiteSpace(Borang.Model) ? null : Borang.Model, Borang.ArahanSistem ?? "", suhu, token));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/pembantu-ai?mesej={Uri.EscapeDataString($"Tetapan \"{dipilih.Nama}\" disimpan.")}");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task UjiAsync()
+    {
+        var h = await Ai.UjiAsync(new UjianAiMasuk(Uji.Kod ?? "SEMBANG", Uji.Mesej ?? ""));
+        if (h.Berjaya) hasilUji = h.Nilai; else ralat = h.Ralat;
+    }
+
+    private async Task SimpanDokumenAsync()
+    {
+        var h = await Ai.SimpanDokumenAsync(BorangDok.Id, new DokumenAiMasuk(BorangDok.Tajuk ?? "", BorangDok.Sumber, BorangDok.Kandungan ?? "", BorangDok.Aktif));
+        if (h.Berjaya)
+        {
+            Nav.NavigateTo($"/pentadbiran/pembantu-ai?mesej={Uri.EscapeDataString($"Dokumen \"{BorangDok.Tajuk}\" disimpan.")}#dokumen");
+            return;
+        }
+        ralat = h.Ralat;
+    }
+
+    private async Task PadamDokumenAsync(long id)
+    {
+        var h = await Ai.PadamDokumenAsync(id);
+        if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/pembantu-ai?mesej={Uri.EscapeDataString("Dokumen dipadam.")}#dokumen"); else ralat = h.Ralat;
+    }
+
+    public sealed class BorangKegunaan
+    {
+        public string? Kod { get; set; }
+        public bool Aktif { get; set; }
+        public bool Pentadbir { get; set; }
+        public bool Bppp { get; set; }
+        public bool Bat { get; set; }
+        public bool Uppl { get; set; }
+        public bool Pengendali { get; set; }
+        public string? Model { get; set; }
+        public string? Suhu { get; set; }
+        public string? TokenMaks { get; set; }
+        public string? ArahanSistem { get; set; }
+
+        public IEnumerable<string> Peranan()
+        {
+            if (Pentadbir) yield return "pentadbir-sistem";
+            if (Bppp) yield return "pegawai-bppp";
+            if (Bat) yield return "pegawai-bat";
+            if (Uppl) yield return "pegawai-uppl";
+            if (Pengendali) yield return "pengendali-syarikat";
+        }
+    }
+
+    public sealed class BorangUji
+    {
+        public string? Kod { get; set; }
+        public string? Mesej { get; set; }
+    }
+
+    public sealed class BorangDokumen
+    {
+        public long? Id { get; set; }
+        public string? Tajuk { get; set; }
+        public string? Sumber { get; set; }
+        public string? Kandungan { get; set; }
+        public bool Aktif { get; set; }
+    }
+}

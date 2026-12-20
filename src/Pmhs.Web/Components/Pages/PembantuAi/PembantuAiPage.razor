@@ -1,0 +1,133 @@
+@page "/pembantu-ai"
+@page "/pembantu-ai/perbualan/{Id:guid}"
+@attribute [Authorize(Roles = Label.StafPmhs)]
+@inject PmhsAiClient Ai
+@inject NavigationManager Nav
+
+<PageTitle>Pembantu AI · PMHS 2.0</PageTitle>
+
+<div class="tajuk">
+    <h1><Ikon Nama="ai" /> Pembantu AI</h1>
+    <span class="kecil">Model bahasa sumber terbuka yang dijalankan dalam pelayan APAD sendiri. Tiada data dihantar ke luar.</span>
+</div>
+<Notis Mesej="@Mesej" />
+<SenaraiRalat Ralat="ralat" />
+
+@if (!status.Boleh(PmhsAiClient.KodSembang))
+{
+    <p class="notis">
+        @(!status.Aktif ? "Pembantu AI dimatikan oleh pentadbir sistem."
+          : !status.PelayanDikonfigurasi ? "Pelayan model AI belum dikonfigurasi. Sila hubungi pentadbir sistem."
+          : "Peranan anda tidak dibenarkan menggunakan pembantu sembang. Pentadbir sistem boleh mengubahnya dalam Pentadbiran > Pembantu AI.")
+    </p>
+}
+else
+{
+    <div class="ai-ruang">
+        <aside class="ai-senarai panel" aria-label="Perbualan">
+            <a class="butang ai-baharu" href="/pembantu-ai"><Ikon Nama="aduan" /> Perbualan baharu</a>
+            @if (senarai.Count == 0)
+            {
+                <p class="kecil">Belum ada perbualan.</p>
+            }
+            <ul>
+                @foreach (var p in senarai)
+                {
+                    <li class="@(p.Id == Id ? "aktif" : "")">
+                        <a href="/pembantu-ai/perbualan/@p.Id">@p.Tajuk</a>
+                        <span class="kecil">@Label.Masa(p.DikemasKiniPada)</span>
+                    </li>
+                }
+            </ul>
+            <p class="kecil">Perbualan dipadam secara automatik selepas tempoh yang ditetapkan oleh pentadbir.</p>
+        </aside>
+
+        <section class="ai-sembang panel" id="ai-sembang" data-perbualan="@Id" data-maks="@status.PanjangMesejMaks">
+            <div class="ai-kepala">
+                <strong>@(butiran?.Tajuk ?? "Perbualan baharu")</strong>
+                @if (butiran is not null)
+                {
+                    <form method="post" @formname="padam" @onsubmit="PadamAsync" data-enhance="false">
+                        <AntiforgeryToken />
+                        <button type="submit" class="butang-pautan" onclick="return confirm('Padam perbualan ini?')">Padam perbualan</button>
+                    </form>
+                }
+            </div>
+            <div class="ai-mesej-senarai" aria-live="polite">
+                @if (butiran is null || butiran.Mesej.Count == 0)
+                {
+                    <div class="ai-kosong">
+                        <p>Tanya apa-apa tentang PMHS 2.0, peraturan atau SOP APAD. Jawapan berdasarkan dokumen dalam pangkalan pengetahuan.</p>
+                        <div class="ai-cadangan">
+                            @foreach (var c in Cadangan)
+                            {
+                                <button type="button" data-cadangan="@c">@c</button>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var m in butiran.Mesej)
+                    {
+                        <article class="ai-mesej @(m.Peranan == "user" ? "pengguna" : "pembantu")">
+                            <div class="ai-teks" data-md>@m.Kandungan</div>
+                            @if (m.Peranan == "assistant")
+                            {
+                                <footer data-rujukan="@m.Rujukan">
+                                    <span class="kecil">@m.Model · @Label.Masa(m.DiciptaPada)@(m.TempohMs is { } ms ? $" · {ms / 1000.0:0.0} s" : "")</span>
+                                </footer>
+                            }
+                        </article>
+                    }
+                }
+            </div>
+            <form class="ai-borang" autocomplete="off">
+                <label class="sr-only" for="ai-soalan">Soalan anda</label>
+                <textarea id="ai-soalan" rows="2" maxlength="@status.PanjangMesejMaks" placeholder="Taip soalan anda… (Enter untuk hantar, Shift+Enter untuk baris baharu)" required></textarea>
+                <div class="ai-butang">
+                    <button type="submit" data-hantar>Hantar</button>
+                    <button type="button" data-henti hidden>Henti</button>
+                </div>
+            </form>
+            <p class="bantuan">Jawapan dijana oleh AI dan mungkin tidak tepat. Semak dengan sumber rasmi sebelum bertindak. No. KP, telefon dan e-mel disamarkan sebelum dihantar kepada model.</p>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+
+    private static readonly string[] Cadangan =
+    [
+        "Bagaimanakah rakaman hentaman berfungsi?",
+        "Apakah lesen yang dikeluarkan oleh APAD?",
+        "Terangkan cara tuntutan dana ISBSF dikira.",
+        "Bagaimana orang awam membuat aduan tentang pemandu?",
+    ];
+
+    private StatusPembantuAi status = StatusPembantuAi.Tiada;
+    private IReadOnlyList<PerbualanRingkas> senarai = [];
+    private ButiranPerbualan? butiran;
+    private IReadOnlyList<string>? ralat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        status = await Ai.StatusAsync();
+        if (!status.Boleh(PmhsAiClient.KodSembang)) return;
+        senarai = await Ai.PerbualanAsync();
+        if (Id is { } id)
+        {
+            butiran = await Ai.PerbualanAsync(id);
+            if (butiran is null) ralat = ["Perbualan tidak dijumpai."];
+        }
+    }
+
+    private async Task PadamAsync()
+    {
+        if (Id is not { } id) return;
+        var h = await Ai.PadamPerbualanAsync(id);
+        if (h.Berjaya) Nav.NavigateTo("/pembantu-ai?mesej=" + Uri.EscapeDataString("Perbualan dipadam.")); else ralat = h.Ralat;
+    }
+}

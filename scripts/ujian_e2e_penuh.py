@@ -6,6 +6,8 @@ Run after the demo data scripts (data_demo_pdp, _bas_brg, _dana_pel, _teksi_eh, 
      including detail pages found through the API. Any 5xx fails the run.
   2. Company isolation: an operator1 (SYK001) token must not read or change another company's records.
   3. Token scope: a token issued to the driver-app client carries only the driver role, whoever signs in.
+  4. Pembantu AI: a chat question streamed through the portal relay, and role checks. Needs a model server on
+     localhost:11434 (CI starts scripts/llm_palsu.py; Ollama works too).
 
 Each user's TOTP is reset through the Keycloak admin API first, so the run does not depend on earlier logins.
 Usage: python3 scripts/ujian_e2e_penuh.py
@@ -98,7 +100,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/mod-kenderaan", "/pentadbiran/parameter", "/pentadbiran/pengguna", "/pentadbiran/pengguna/baru",
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
-    "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman",
+    "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian"]
 
@@ -133,7 +135,11 @@ def main():
         butiran += [f"/pemandu/{i}", f"/pemandu/{i}/kad"]
     if (i := pertama(aduan, "id")) is not None:
         butiran.append(f"/aduan/{i}")
+    _, amaran = minta("GET", f"{API}/api/amaran?semua=true&had=5", pemantau)
+    if (i := pertama(amaran, "id")) is not None:
+        butiran.append(f"/pembantu-ai/insiden/{i}")
     semak(len(butiran) >= 6, f"detail pages found from demo data: {len(butiran)}")
+    semak(any(b.startswith("/pembantu-ai/insiden/") for b in butiran), "an alert exists for the AI incident page")
 
     print("--- public pages")
     awam = Browser()
@@ -142,8 +148,9 @@ def main():
         semak(s == 200, f"anonymous {h} -> {s}")
 
     print("--- portal pages per role")
+    pelayar = {}
     for user in ["pentadbir", "bppp1", "operator1"]:
-        b = log_masuk_portal(user)
+        b = pelayar[user] = log_masuk_portal(user)
         for h in HALAMAN_STATIK + butiran:
             s = buka(b, h)
             semak(s < 500, f"{user} {h} -> {s}")
@@ -164,8 +171,35 @@ def main():
     else:
         semak("osm" in sumber, "without data/peta/malaysia.pmtiles the style falls back to raster tiles")
 
+    print("--- Pembantu AI (on-premise LLM)")
+    b = pelayar["bppp1"]
+    req = urllib.request.Request(WEB + "/pembantu-ai/data/sembang", json.dumps({"mesej": "Bagaimana rakaman hentaman berfungsi?"}).encode(),
+                                 {"Content-Type": "application/json", "X-Pmhs-Ai": "1"})
+    try:
+        with b.opener.open(req, timeout=120) as r:
+            jenis, badan = r.headers.get("Content-Type", ""), r.read().decode()
+    except urllib.error.HTTPError as e:
+        jenis, badan = "", f"HTTP {e.code}: {e.read().decode()[:300]}"
+    semak(jenis.startswith("text/event-stream") and "event: tamat" in badan and "event: token" in badan,
+          f"bppp1 chat answer streamed through the portal ({jenis}): {badan[:200]}")
+    semak("Panduan ringkas modul PMHS 2.0 (bahagian " in badan, "chat answer cites the starter knowledge-base document")
+    req = urllib.request.Request(WEB + "/pembantu-ai/data/sembang", json.dumps({"mesej": "tanpa pengepala"}).encode(), {"Content-Type": "application/json"})
+    try:
+        with b.opener.open(req) as r:
+            s = r.status
+    except urllib.error.HTTPError as e:
+        s = e.code
+    semak(s == 400, f"chat relay refuses a post without the X-Pmhs-Ai header ({s})")
+    op = token_pemandu_dev.token_web("operator1", KATA)  # also used by the company isolation checks below
+    s, st = minta("GET", f"{API}/api/ai/status", op)
+    semak(s == 200 and st.get("kegunaan") == [], f"operator has no AI features by default: {st}")
+    s, _ = minta("POST", f"{API}/api/ai/sembang", op, {"mesej": "Hai"})
+    semak(s == 403, f"operator cannot use the officer chat by default ({s})")
+    s, model = minta("GET", f"{API}/api/pentadbiran/ai/model", token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret"))
+    semak(s == 200 and model.get("sedia"), f"admin sees the model server as ready: {model}")
+
     print("--- company isolation (operator1 = SYK001)")
-    op = token_pemandu_dev.token_web("operator1", KATA)
+    # Reuse the operator1 token from the Pembantu AI checks: a second TOTP login seconds later would replay used codes and trip Keycloak's lockout.
     _, saya = minta("GET", f"{API}/api/saya", op)
     semak(saya.get("syarikatId") == "SYK001", f"operator1 token carries syarikat_id SYK001: {saya}")
     lain = lambda xs, k="syarikatId": [x for x in (xs if isinstance(xs, list) else []) if x.get(k) not in (None, "SYK001")]  # noqa: E731

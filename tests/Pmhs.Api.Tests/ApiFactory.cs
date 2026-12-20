@@ -37,6 +37,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stand-in for a telematics provider's API, for the REST pull tests.</summary>
     public PenyediaPalsu Penyedia { get; } = new();
 
+    /// <summary>Stand-in for the on-premise model server (OpenAI-compatible API).</summary>
+    public LlmPalsu Llm { get; } = new();
+
     public virtual async Task InitializeAsync() => await _db.StartAsync();
 
     /// <summary>Extra settings for subclasses (e.g. an MQTT broker).</summary>
@@ -69,6 +72,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("AplikasiPemandu:Aktif", "false");
         builder.UseSetting("Notifikasi:Aktif", "false"); // tests run the expiry check by hand with a chosen date
         builder.UseSetting("Mqtt:Hos", "");
+        builder.UseSetting("Llm:UrlAsas", "http://llm-palsu.local");
+        builder.UseSetting("Llm:ModelLalai", "palsu");
+        builder.UseSetting("Llm:PembersihanAktif", "false"); // tests run the clean-up by hand
         builder.UseSetting("Awam:HadPermintaanSeminit", "100000"); // appsettings.Development.json points at a local broker
         TambahTetapan(builder);
         builder.ConfigureTestServices(services =>
@@ -84,6 +90,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll<IPengurusanPengguna>();
             services.AddSingleton<IPengurusanPengguna>(Pengguna);
             services.AddHttpClient<PenarikTelematik>().ConfigurePrimaryHttpMessageHandler(() => Penyedia).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+            services.AddHttpClient<Pmhs.Api.PembantuAi.IKlienLlm, Pmhs.Api.PembantuAi.KlienLlm>()
+                .ConfigurePrimaryHttpMessageHandler(() => Llm).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
     }
 

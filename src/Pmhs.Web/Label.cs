@@ -22,6 +22,17 @@ public static class Label
     /// <summary>APAD roles that read full driver profiles (API policy LihatPemandu). GUESS: BAT included.</summary>
     public const string PegawaiApad = "pentadbir-sistem,pegawai-bppp,pegawai-bat,pegawai-uppl";
 
+    /// <summary>Staff roles that can reach Pembantu AI at all (each feature narrows this in its admin settings).</summary>
+    public const string StafPmhs = "pentadbir-sistem,pegawai-bppp,pegawai-bat,pegawai-uppl,pengendali-syarikat";
+
+    public static string KeutamaanAi(string? kod) => kod switch
+    {
+        "TINGGI" => "Tinggi",
+        "SEDERHANA" => "Sederhana",
+        "RENDAH" => "Rendah",
+        _ => kod ?? "-",
+    };
+
     /// <summary>Roles that handle public complaints (API policy UrusAduan). GUESS.</summary>
     public const string UrusAduan = "pentadbir-sistem,pegawai-bppp,pegawai-uppl";
 
@@ -439,6 +450,10 @@ public static class Label
         ("KOD_DIKEMAS_KINI", "Kod dikemas kini"),
         ("JENIS_NOTIFIKASI_DIKEMAS_KINI", "Peraturan notifikasi dikemas kini"),
         ("PENGUMUMAN_DALAMAN_DIHANTAR", "Pengumuman dalaman dihantar"),
+        ("KEGUNAAN_AI_DIKEMAS_KINI", "Tetapan fungsi Pembantu AI dikemas kini"),
+        ("DOKUMEN_AI_DICIPTA", "Dokumen pangkalan pengetahuan AI ditambah"),
+        ("DOKUMEN_AI_DIKEMAS_KINI", "Dokumen pangkalan pengetahuan AI dikemas kini"),
+        ("DOKUMEN_AI_DIPADAM", "Dokumen pangkalan pengetahuan AI dipadam"),
     ];
 
     // ---- In-app notifications ----
