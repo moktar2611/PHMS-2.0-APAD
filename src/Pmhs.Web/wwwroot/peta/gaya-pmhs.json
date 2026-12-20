@@ -1,0 +1,1279 @@
+{
+ "version": 8,
+ "name": "PMHS peta asas",
+ "metadata": {
+  "pmhs:nota": "Gaya peta asas PMHS. /peta/gaya.json menggantikan {JUBIN}, {ASAL} dan {ATRIBUSI}. Id lapisan bermula asas- supaya tidak bertembung dengan lapisan modul."
+ },
+ "glyphs": "{ASAL}/peta/fon/{fontstack}/{range}.pbf",
+ "sources": {
+  "pmhs": {
+   "type": "vector",
+   "url": "{JUBIN}",
+   "attribution": "{ATRIBUSI}"
+  }
+ },
+ "layers": [
+  {
+   "id": "asas-latar",
+   "type": "background",
+   "paint": {
+    "background-color": "#aed3e3"
+   }
+  },
+  {
+   "id": "asas-daratan",
+   "type": "fill",
+   "source": "pmhs",
+   "source-layer": "daratan",
+   "paint": {
+    "fill-color": "#f2efe9"
+   }
+  },
+  {
+   "id": "asas-hijau",
+   "type": "fill",
+   "source": "pmhs",
+   "source-layer": "hijau",
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "kelas"
+     ],
+     "wetland",
+     "#d6e8dc",
+     "sand",
+     "#f1e7c7",
+     "#dcebd2"
+    ],
+    "fill-opacity": 0.8
+   }
+  },
+  {
+   "id": "asas-guna-tanah",
+   "type": "fill",
+   "source": "pmhs",
+   "source-layer": "guna_tanah",
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "kelas"
+     ],
+     [
+      "park",
+      "recreation_ground",
+      "garden",
+      "golf_course",
+      "pitch",
+      "playground",
+      "nature_reserve",
+      "protected",
+      "grass",
+      "meadow",
+      "cemetery"
+     ],
+     "#cfe5c3",
+     [
+      "education",
+      "school",
+      "university",
+      "college"
+     ],
+     "#efe6d8",
+     [
+      "medical",
+      "hospital",
+      "clinic"
+     ],
+     "#f3dede",
+     [
+      "industrial",
+      "works",
+      "landfill",
+      "quarry"
+     ],
+     "#e6e0ea",
+     [
+      "commercial",
+      "retail"
+     ],
+     "#f1e4df",
+     [
+      "airport",
+      "aerodrome"
+     ],
+     "#e5e5ea",
+     [
+      "residential"
+     ],
+     "#ebe8e2",
+     [
+      "agriculture",
+      "farmland",
+      "orchard",
+      "plantation"
+     ],
+     "#eaf0d8",
+     "#ebe8e2"
+    ],
+    "fill-opacity": 0.85
+   }
+  },
+  {
+   "id": "asas-air",
+   "type": "fill",
+   "source": "pmhs",
+   "source-layer": "air",
+   "filter": [
+    "==",
+    [
+     "geometry-type"
+    ],
+    "Polygon"
+   ],
+   "paint": {
+    "fill-color": "#aed3e3"
+   }
+  },
+  {
+   "id": "asas-air-garis",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "air",
+   "filter": [
+    "==",
+    [
+     "geometry-type"
+    ],
+    "LineString"
+   ],
+   "paint": {
+    "line-color": "#aed3e3",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     [
+      "match",
+      [
+       "get",
+       "kelas"
+      ],
+      "stream",
+      0.3,
+      1
+     ],
+     16,
+     [
+      "match",
+      [
+       "get",
+       "kelas"
+      ],
+      "stream",
+      1.5,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "id": "asas-bangunan",
+   "type": "fill",
+   "source": "pmhs",
+   "source-layer": "bangunan",
+   "minzoom": 13,
+   "paint": {
+    "fill-color": "#e2ddd5",
+    "fill-outline-color": "#cdc6bb",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     0,
+     14.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "asas-sempadan-negeri",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "sempadan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "tahap"
+    ],
+    4
+   ],
+   "paint": {
+    "line-color": "#a99cc4",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.6,
+     12,
+     1.5
+    ],
+    "line-dasharray": [
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "id": "asas-sempadan-negara",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "sempadan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "tahap"
+    ],
+    2
+   ],
+   "paint": {
+    "line-color": "#8a7aab",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     3,
+     0.8,
+     12,
+     2.5
+    ]
+   }
+  },
+  {
+   "id": "asas-laluan",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "minzoom": 14,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "laluan"
+   ],
+   "paint": {
+    "line-color": "#b9a99a",
+    "line-width": 1,
+    "line-dasharray": [
+     2,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-servis-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "servis"
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#cfc8bc",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     1.2000000000000002,
+     14,
+     2.0,
+     18,
+     7.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-kecil-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "kecil"
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#cfc8bc",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     1.3,
+     14,
+     3.0,
+     18,
+     12.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-tertier-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "tertier"
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#cfc8bc",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.7,
+     12,
+     2.0,
+     14,
+     4.3,
+     18,
+     14.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-sekunder-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "sekunder"
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#cfc8bc",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.8,
+     12,
+     2.3,
+     14,
+     4.8,
+     18,
+     16.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-primer-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "primer"
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c9b27a",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.8,
+     10,
+     2.1,
+     14,
+     5.8,
+     18,
+     18.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-utama-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "utama"
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#d1a24f",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.8999999999999999,
+     10,
+     2.5,
+     14,
+     6.8,
+     18,
+     20.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-lebuhraya-sisi",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "lebuhraya"
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c98a3a",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1.1,
+     10,
+     2.8,
+     14,
+     7.8,
+     18,
+     22.8
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-servis",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "servis"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     0.4,
+     14,
+     1.2,
+     18,
+     7
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-kecil",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "kecil"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.5,
+     14,
+     2.2,
+     18,
+     12
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-tertier",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "tertier"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.4,
+     12,
+     1.2,
+     14,
+     3.5,
+     18,
+     14
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-sekunder",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "sekunder"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.5,
+     12,
+     1.5,
+     14,
+     4,
+     18,
+     16
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-primer",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "primer"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#fde7a8",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.5,
+     10,
+     1.8,
+     14,
+     5,
+     18,
+     18
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-utama",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "utama"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#f9cf7e",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.6,
+     10,
+     2.2,
+     14,
+     6,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "asas-jalan-lebuhraya",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "lebuhraya"
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#f4b35e",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.8,
+     10,
+     2.5,
+     14,
+     7,
+     18,
+     22
+    ]
+   }
+  },
+  {
+   "id": "asas-rel",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "rel"
+   ],
+   "paint": {
+    "line-color": "#8d8d99",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.8,
+     14,
+     2,
+     18,
+     4
+    ]
+   }
+  },
+  {
+   "id": "asas-rel-sengkang",
+   "type": "line",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "minzoom": 12,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "rel"
+   ],
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.6,
+     14,
+     1.2,
+     18,
+     2.5
+    ],
+    "line-dasharray": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "id": "asas-air-label",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "air",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "has",
+     "nama"
+    ],
+    [
+     "==",
+     [
+      "geometry-type"
+     ],
+     "LineString"
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-letter-spacing": 0.05
+   },
+   "paint": {
+    "text-color": "#4a7d9b",
+    "text-halo-color": "rgba(255,255,255,0.8)",
+    "text-halo-width": 1
+   }
+  },
+  {
+   "id": "asas-jalan-label",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "jalan",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "has",
+     "nama"
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "kelas"
+     ],
+     "laluan"
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     10,
+     16,
+     12.5
+    ],
+    "text-max-angle": 30,
+    "symbol-spacing": 300
+   },
+   "paint": {
+    "text-color": "#4b4b4b",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   }
+  },
+  {
+   "id": "asas-pengangkutan-titik",
+   "type": "circle",
+   "source": "pmhs",
+   "source-layer": "pengangkutan",
+   "minzoom": 13,
+   "paint": {
+    "circle-radius": 4,
+    "circle-color": [
+     "match",
+     [
+      "get",
+      "kelas"
+     ],
+     "stesen_rel",
+     "#1545b3",
+     "terminal_feri",
+     "#2b8cbe",
+     "#00a39a"
+    ],
+    "circle-stroke-color": "#ffffff",
+    "circle-stroke-width": 1.5
+   }
+  },
+  {
+   "id": "asas-pengangkutan-label",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "pengangkutan",
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 11,
+    "text-offset": [
+     0,
+     0.9
+    ],
+    "text-anchor": "top",
+    "text-max-width": 8,
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1545b3",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   }
+  },
+  {
+   "id": "asas-tempat-kecil",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "tempat",
+   "filter": [
+    "!",
+    [
+     "in",
+     [
+      "get",
+      "kelas"
+     ],
+     [
+      "literal",
+      [
+       "country",
+       "region",
+       "city",
+       "town"
+      ]
+     ]
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     10.5,
+     16,
+     13
+    ],
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#555555",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "asas-tempat-pekan",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "tempat",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "town"
+   ],
+   "layout": {
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     11,
+     14,
+     15
+    ],
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#333333",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.6
+   }
+  },
+  {
+   "id": "asas-tempat-bandar",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "tempat",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "city"
+   ],
+   "layout": {
+    "text-field": [
+     "get",
+     "nama"
+    ],
+    "text-font": [
+     "Noto Sans Bold"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     11,
+     14,
+     18
+    ],
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#131949",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.8
+   }
+  },
+  {
+   "id": "asas-tempat-negeri",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "tempat",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "region"
+   ],
+   "maxzoom": 9,
+   "layout": {
+    "text-field": [
+     "upcase",
+     [
+      "get",
+      "nama"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     10,
+     8,
+     13
+    ],
+    "text-letter-spacing": 0.12,
+    "text-max-width": 7
+   },
+   "paint": {
+    "text-color": "#7f73a3",
+    "text-halo-color": "rgba(255,255,255,0.85)",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "asas-tempat-negara",
+   "type": "symbol",
+   "source": "pmhs",
+   "source-layer": "tempat",
+   "filter": [
+    "==",
+    [
+     "get",
+     "kelas"
+    ],
+    "country"
+   ],
+   "maxzoom": 7,
+   "layout": {
+    "text-field": [
+     "upcase",
+     [
+      "get",
+      "nama"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Bold"
+    ],
+    "text-size": 13,
+    "text-letter-spacing": 0.15
+   },
+   "paint": {
+    "text-color": "#5d527e",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.6
+   }
+  }
+ ]
+}

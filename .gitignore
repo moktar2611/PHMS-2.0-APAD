@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Self-hosted basemap tiles built by scripts/bina_peta_asas.py (large, rebuilt per Overture release)
+data/peta/*.pmtiles

@@ -14,12 +14,7 @@
 
     var map = new maplibregl.Map({
         container: el,
-        style: {
-            version: 8,
-            sources: { osm: { type: "raster", tiles: [el.dataset.jubin || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256,
-                attribution: el.dataset.atribusi || "© OpenStreetMap", maxzoom: 19 } },
-            layers: [{ id: "osm", type: "raster", source: "osm" }]
-        },
+        style: PmhsPeta.gaya(el),
         center: [101.69, 3.14],
         zoom: 10
     });

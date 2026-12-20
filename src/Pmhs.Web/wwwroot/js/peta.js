@@ -4,18 +4,12 @@
     var el = document.getElementById("peta");
     if (!el || typeof maplibregl === "undefined") return;
 
-    var jubin = el.dataset.jubin || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-    var atribusi = el.dataset.atribusi || "© OpenStreetMap";
     var selang = Math.max(10, parseInt(el.dataset.selang || "30", 10)) * 1000;
     var label = { BERGERAK: "Bergerak", BERHENTI: "Berhenti", TIADA_ISYARAT: "Tiada isyarat" };
 
     var map = new maplibregl.Map({
         container: el,
-        style: {
-            version: 8,
-            sources: { osm: { type: "raster", tiles: [jubin], tileSize: 256, attribution: atribusi, maxzoom: 19 } },
-            layers: [{ id: "osm", type: "raster", source: "osm" }]
-        },
+        style: PmhsPeta.gaya(el),
         center: [109.5, 4.0], // Malaysia
         zoom: 4.6
     });

@@ -3,7 +3,6 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Penghantaran barangan · PMHS 2.0</PageTitle>
 
@@ -19,7 +18,7 @@
 </div>
 
 <div id="peta-penghantaran" class="peta" role="region" aria-label="Peta penghantaran: klik untuk memilih destinasi" data-geojson="@geo"
-     data-klik="dest-lat,dest-lon" data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+     data-klik="dest-lat,dest-lon"></div>
 
 <AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
     <section class="panel">
@@ -143,6 +142,8 @@
 
 <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
 <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
 <script src="@Assets["js/peta-bas.js"]"></script>
 
 @code {

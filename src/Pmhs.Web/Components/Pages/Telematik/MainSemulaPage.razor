@@ -56,9 +56,7 @@
         <section class="panel">
             <div id="main-semula" class="peta" role="region" aria-label="Peta main semula"
                  data-sumber="@SumberData()"
-                 data-zon="telematik/data/zon"
-                 data-jubin="@Config["Peta:UrlJubin"]"
-                 data-atribusi="@Config["Peta:Atribusi"]"></div>
+                 data-zon="telematik/data/zon"></div>
             <div class="kawalan-main" aria-label="Kawalan main semula">
                 <button type="button" id="ms-main" disabled>▶ Main</button>
                 <input type="range" id="ms-gelangsar" min="0" max="@(data.Sampel.Count - 1)" value="0" aria-label="Kedudukan masa" disabled />
@@ -136,6 +134,8 @@
     {
         <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
         <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+        <script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+        <script src="@Assets["js/peta-asas.js"]"></script>
         <script src="@Assets["js/main-semula.js"]"></script>
     }
 }

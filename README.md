@@ -511,3 +511,98 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   `pg_notify('pmhs_notifikasi')` for a future SSE/WebSocket push. Push to phones (FCM/HMS) is not done.
 - **Session**: the portal now renews the 5-minute API token with the refresh token (`PembaharuiSesi`), and background polls
   (`X-Pmhs-Tinjau`, `X-Langsung`) do not count as activity, so an idle tab is still signed out after `Sesi:MinitTerbiar` (30).
+
+## Live GPS tracking map (Peta penjejakan langsung)
+
+`/telematik/peta-langsung` (all monitoring roles; company users see only their company) shows every vehicle moving in near
+real time: filters by mode, company, state and status, plate search, a follow-vehicle mode, a breadcrumb trail of the
+recent track, a details panel (speed against limit, heading, last signal, state/district, assigned driver, running bus
+trip with its route shape, permit, alerts), history playback of any vehicle for any range, geofence and alert overlays,
+and clustering when zoomed out.
+
+- **Server push**: `GET /api/peta-langsung/strim` is a Server-Sent Events stream: a `snapshot` first, then `kedudukan`
+  and `amaran` batches. `PenyiarLangsung` (hosted service) looks for fixes *received* since its last look every
+  `peta_langsung.selang_tolak_saat` while at least one browser is connected, so every ingestion channel and every API
+  instance feeds every stream. The stream ends when the caller's token expires; the browser's EventSource reconnects
+  through the portal (`/peta-langsung/strim`), which renews the token, so revoked or idle sessions stop within one token
+  lifetime. If streaming fails (a proxy that buffers), the page polls `/peta-langsung/data` every
+  `peta_langsung.selang_tinjau_saat`.
+- **Other endpoints**: `GET /api/peta-langsung` (snapshot), `GET /api/peta-langsung/kenderaan/{no}` (details, 404 for
+  another company's vehicle). Playback uses `GET /api/telematik/jejak`, whose longest range is now
+  `peta_langsung.julat_main_semula_maks_jam`.
+- **Settings** (Parameter sistem, group "Peta penjejakan langsung", migration V0012): push and poll intervals, trail
+  minutes and points, clustering on/off, cluster zoom and radius, smooth movement, follow zoom, playback range.
+- **Demo**: after the demo data scripts, `python3 scripts/simulasi_peta_langsung.py --tambah 60` keeps a fleet moving.
+- Nginx/Kong in front of the portal must not buffer `text/event-stream` (both services send `X-Accel-Buffering: no`).
+
+## Self-hosted street map (peta asas)
+
+Every portal map (dashboard, live tracking, playback, bus routes and stops, zones, deliveries, journey planner)
+now draws real streets from map data that PMHS hosts itself. No public tile service is called, so it suits
+MyGovCloud and works without internet access once the file is in place.
+
+How it works:
+
+- `scripts/bina_peta_asas.py` downloads open OpenStreetMap-derived data for Malaysia from the Overture Maps
+  Foundation's public bucket (anonymous reads, only the area asked for) and turns it into one vector tile file,
+  `data/peta/malaysia.pmtiles`, with tippecanoe. Layers: land and water, green areas, land use, roads by class
+  with names, rail, state and country borders, place names, rail/bus stations, and optionally buildings.
+- The portal serves that file itself under `/peta-asas/` (HTTP range requests, no tile server process) and the
+  map style at `/peta/gaya.json` (`wwwroot/peta/gaya-pmhs.json`, PMHS colours, Noto Sans labels whose glyphs are
+  vendored under `wwwroot/peta/fon/`). MapLibre reads the file through the vendored `pmtiles` protocol
+  (`wwwroot/lib/pmtiles`). All map scripts get their style from `js/peta-asas.js`.
+- If the file is missing, `/peta/gaya.json` falls back to raster tiles from `Peta:UrlJubin`, so a fresh checkout
+  still shows a map.
+
+Build the map (about 6 minutes and 270 MB for all of Malaysia without buildings; buildings in the Klang Valley
+add about 1.7 million footprints):
+
+```bash
+sudo apt install tippecanoe && pip install pyarrow shapely
+python3 scripts/bina_peta_asas.py                                         # all of Malaysia
+python3 scripts/bina_peta_asas.py --kotak-bangunan 101.2,2.7,102.0,3.45   # plus Klang Valley buildings
+python3 scripts/bina_peta_asas.py --kawasan lembah-klang --keluaran data/peta/ujian.pmtiles   # quick test area
+```
+
+Settings (`appsettings.json` or environment variables such as `Peta__Jubin`). These are deployment settings,
+like the API address, so they stay in configuration rather than the admin parameter screens:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `Peta:Jubin` | `pmtiles:///peta-asas/malaysia.pmtiles` | Vector source. Also accepts a TileJSON URL or a tile server template such as `https://jubin.example.gov.my/malaysia/{z}/{x}/{y}` (Martin or TileServer GL serving the same file), or `raster` to force the fallback. |
+| `Peta:FolderPetaAsas` | `../../data/peta` (container: `/data/peta`) | Folder whose `.pmtiles` files the portal serves under `/peta-asas/`. |
+| `Peta:AtribusiVektor` | © OpenStreetMap contributors, Overture Maps Foundation | Attribution shown on vector maps (required by the data licence). |
+| `Peta:UrlJubin`, `Peta:Atribusi` | OpenStreetMap raster | Fallback when no vector tiles are installed. |
+
+For production, rebuild the file when APAD wants fresher streets (Overture publishes monthly), copy it to the
+portal's `/data/peta` volume, and restart nothing: the next page load uses it. Data licence: ODbL
+(OpenStreetMap) and CDLA Permissive 2.0 (Overture); keep the attribution visible.
+
+Not done: the Flutter apps still use raster tiles (`flutter_map` needs a vector plugin to read PMTiles), no
+satellite imagery, place search (geocoding) still uses the PMHS database only, labels are Latin script only
+(non-Latin names fall back to the Malay or English name).
+
+## Live map tools (wall screen, incident heatmap, track export, distance)
+
+Added to the live tracking map (`/telematik/peta-langsung`):
+
+- **Wall-screen mode** for control rooms: the "Mod skrin dinding" button, or open `/telematik/peta-langsung?paparan=dinding`
+  on the wall PC. The page goes full screen without menus, shows the counters, a clock and the newest unacknowledged
+  alert, and rotates through the whole country and then each state with vehicles. When allowed, it keeps itself
+  signed in past the idle timeout (Keycloak's maximum session length still applies).
+- **Incident heatmap** layer: where alerts (speeding, harsh driving, SOS, zone breaches ...) happened, with a filter by
+  alert type and counts per type. Operators only see their own company's incidents.
+- **Track export**: the vehicle details panel downloads the selected time range as GPX (GPS tools, QGIS) or KML
+  (Google Earth). Same range limit and company rule as playback; every export is written to the audit log
+  (`EKSPORT_JEJAK`). API: `GET /api/peta-langsung/eksport?no=&dari=&hingga=&format=gpx|kml`.
+- **Measure distance**: the ruler button on the map; click points, Esc or double-click to finish, click again to clear.
+
+New settings in Parameter sistem, group "Peta penjejakan langsung" (V0013, all GUESSes for APAD to confirm):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `peta_langsung.haba_jam` | 24 | Hours of alerts in the heatmap |
+| `peta_langsung.haba_titik_maks` | 20000 | Most recent alerts drawn |
+| `peta_langsung.haba_radius_px` | 25 | Heat point radius on screen |
+| `peta_langsung.kiosk_selang_saat` | 30 | Seconds per view in wall-screen mode |
+| `peta_langsung.kiosk_kekal_aktif` | 1 (Ya) | Wall screen stays signed in while idle |

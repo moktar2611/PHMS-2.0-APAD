@@ -2,7 +2,6 @@
 @attribute [Authorize]
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
-@inject IConfiguration Config
 
 <PageTitle>Hentian &amp; terminal · PMHS 2.0</PageTitle>
 
@@ -15,8 +14,7 @@
         <section class="panel">
             <h2>@(Borang.Id is null ? "Hentian baharu" : $"Kemas kini {Borang.Kod}")</h2>
             <div id="peta-hentian" class="peta" role="region" aria-label="Peta hentian: klik untuk meletakkan hentian"
-                 data-geojson="@geo" data-klik="hentian-lat,hentian-lon"
-                 data-jubin="@Config["Peta:UrlJubin"]" data-atribusi="@Config["Peta:Atribusi"]"></div>
+                 data-geojson="@geo" data-klik="hentian-lat,hentian-lon"></div>
             <EditForm Model="Borang" FormName="hentian" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
                 <input type="hidden" name="Borang.Id" value="@Borang.Id" />
                 <label>Kod <InputText @bind-Value="Borang.Kod" required placeholder="cth. TBS-01" /></label>
@@ -86,6 +84,8 @@
 
 <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
 <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
+<script src="@Assets["lib/pmtiles/pmtiles.js"]"></script>
+<script src="@Assets["js/peta-asas.js"]"></script>
 <script src="@Assets["js/peta-bas.js"]"></script>
 
 @code {
