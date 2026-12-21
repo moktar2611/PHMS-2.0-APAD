@@ -691,3 +691,4 @@ html.kontras-tinggi .tanya-panel, html.kontras-tinggi .tanya-senarai, html.kontr
 tr.pudar td { color: var(--teks-lembut, #5f6b7a); }
 /* WCAG 1.4.1: links inside text are underlined, not told apart by colour alone (map attribution included). */
 .maplibregl-ctrl.maplibregl-ctrl-attrib a, .bantuan a, p a { text-decoration: underline; }
+.kad-kpi a.kad { text-decoration: none; color: inherit; }

@@ -467,6 +467,10 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   migration, onboarding). Each file is checked first and written in one transaction only when every row is valid; job
   `SEGAR_AGENSI_PEMANDU` then fetches agency data for new drivers a few at a time (`import.*` parameters, see
   [docs/operasi.md](docs/operasi.md)).
+- **Data quality and weekly summary** (V0025): page Kualiti data (`/kualiti-data`, officers see all companies, an
+  operator its own) lists silent vehicles, missing or expiring permits/PUSPAKOM/PSV, drivers never checked with the
+  agencies, drivers without a company and companies without vehicles. Job `RINGKASAN_MINGGUAN` sends a weekly summary
+  notification to APAD roles and to each operator (bell and e-mail; `ringkasan.*`, `kualiti.*` parameters).
 - **English**: the layout and public pages have a BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default;
   text in `src/Pmhs.Web/TerjemahanEn.cs`; the journey planner pages follow the same switch). Staff page contents, database content and API messages stay in BM.
 - Review notes and open items: [docs/semakan-keselamatan.md](docs/semakan-keselamatan.md).

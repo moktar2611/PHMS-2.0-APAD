@@ -66,6 +66,7 @@ public static class TerjemahanEn
         ["Hubungi kami"] = "Contact us",
         ["Hubungi Kami · PMHS 2.0"] = "Contact Us · PMHS 2.0",
         ["Imbas kod QR pada kad pemandu di dalam kenderaan menggunakan kamera telefon anda. Kod QR membawa anda terus ke maklumat asas pemandu: status lesen PSV, syarikat pengendali, rekod prestasi dan penilaian syarikat."] = "Scan the QR code on the driver card inside the vehicle with your phone camera. It takes you straight to the driver's basic details: PSV licence status, operating company, performance record and company rating.",
+        ["Kualiti data"] = "Data quality",
         ["Import data pukal"] = "Bulk data import",
         ["Integrasi agensi"] = "Agency integration",
         ["Integrasi platform"] = "Platform integration",

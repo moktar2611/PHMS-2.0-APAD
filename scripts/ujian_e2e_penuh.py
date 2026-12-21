@@ -103,7 +103,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
-    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/pentadbiran/cuti-umum",
+    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/kualiti-data", "/pentadbiran/cuti-umum",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
 

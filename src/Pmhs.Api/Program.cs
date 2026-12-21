@@ -196,6 +196,10 @@ builder.Services.AddHttpClient<IPosPush, PosPushFcm>().DenganKetahanan(cubaan: T
 builder.Services.AddScoped<PenghantarPush>();
 builder.Services.AddKerjaLatar<PerkhidmatanPush>(perananProses, PerananProses.Kerja);
 
+// Weekly summary for APAD and each operator (ringkasan.* parameters), delivered as notifications (bell + e-mail).
+builder.Services.AddSingleton<PenjanaRingkasan>();
+builder.Services.AddKerjaLatar<PerkhidmatanRingkasan>(perananProses, PerananProses.Kerja);
+
 // Agency data for drivers never checked yet (bulk import / PMHS 1.0 migration), a few per cycle (import.* parameters).
 builder.Services.AddScoped<PenyegarAgensiBaharu>();
 builder.Services.AddKerjaLatar<PerkhidmatanSegarAgensi>(perananProses, PerananProses.Kerja);
@@ -291,6 +295,9 @@ pentadbiran.MapGet("/ping", () => new { ok = true });
 pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
 pentadbiran.MapImportPukal();
+// Send this week's summary now (admin "Hantar sekarang"); the weekly key still stops duplicates.
+pentadbiran.MapPost("/ringkasan/hantar", async (PenjanaRingkasan p, TimeProvider masa, CancellationToken ct) =>
+    TypedResults.Ok(new { dicipta = await p.JalankanAsync(masa.GetUtcNow(), true, ct) }));
 pentadbiran.MapStatus();
 pentadbiran.MapCutiUmum();
 pentadbiran.MapPentadbiranTelematik();
@@ -338,6 +345,7 @@ app.MapChatbotAwam();
 app.MapKarbon(pentadbiran);
 app.MapPeranti();
 app.MapEksport(pentadbiran);
+app.MapKualitiData();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();
