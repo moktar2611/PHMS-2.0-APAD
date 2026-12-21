@@ -222,3 +222,17 @@ Pentadbiran > Import data pukal (`/pentadbiran/import`, admins only; API `POST /
   20 MB per file and `import.baris_maks` rows (GUESS 20000). For a PMHS 1.0 migration, export its tables to these
   CSV layouts; the PMHS 1.0 schema itself is not known yet.
 
+## Data quality and weekly summary
+
+- `GET /api/kualiti-data[?syarikat=]` and the portal page `/kualiti-data` list gaps that make monitoring blind: active
+  vehicles without a GPS fix for `kualiti.jam_senyap` hours, permits and PUSPAKOM missing or ending within
+  `kualiti.hari_dokumen` days, active drivers never checked with JPJ/PDRM/AADK, PSV licences missing or ending, drivers
+  without a company and companies without vehicles. Each list shows at most `kualiti.baris_senarai` rows. Officers see
+  every company; an operator only its own (the `syarikat` filter is ignored for operators).
+- Job `RINGKASAN_MINGGUAN` (process role `kerja`, checks every 15 minutes) sends, on `ringkasan.hari` from
+  `ringkasan.jam` Malaysia time, notification `RINGKASAN_MINGGUAN` to the APAD roles in its rule and
+  `RINGKASAN_SYARIKAT` to each company with active vehicles, covering the previous 7 days. Both rules have E-mel on by
+  default (GUESS); recipients, e-mail and wording are edited in Pentadbiran > Notifikasi. A weekly key stops a second
+  copy; admins can send the current week's summary from the Kualiti data page. Deployment setting
+  `Ringkasan:Aktif=false` stops the job (tests use it).
+
