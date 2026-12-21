@@ -202,3 +202,23 @@ Migration V0023 turns on PostgreSQL row-level security as a second line behind t
   install Kong with its official Helm chart using this file as the declarative config, set the API's
   `ProksiTerbalik:Aktif=true` with the Kong pod network in `ProksiTerbalik:RangkaianDipercayai` so audit and limits see
   the caller's IP.
+
+## Bulk import (PMHS 1.0 migration)
+
+Pentadbiran > Import data pukal (`/pentadbiran/import`, admins only; API `POST /api/pentadbiran/import/{syarikat|kenderaan|pemandu}?semak=true|false&sedia=LANGKAU|KEMASKINI`, body `text/csv`).
+
+- Order: companies, then vehicles and drivers (they must name an existing company). Templates:
+  `GET /api/pentadbiran/import/{jenis}/templat.csv`.
+- Each row goes through the same checks as the admin forms, plus references (company, active mode, permit category,
+  energy type) and duplicates in the file. The portal always checks first and shows every error with its spreadsheet
+  row number. The checked file is kept in portal memory for 15 minutes; Import sends it again with `semak=false`. A
+  file with any error is not written at all (HTTP 422); a clean file is written in one transaction.
+- Existing records are skipped (LANGKAU, default) or overwritten with the file's values (KEMASKINI). A driver's IC
+  never changes; ICs are matched through the keyed index, so plain ICs are not compared in SQL.
+- One audit entry `IMPORT_PUKAL` per import, with counts and the first 200 new keys (ICs masked).
+- New drivers have no agency data yet. Job `SEGAR_AGENSI_PEMANDU` (process role `kerja`) checks
+  `import.segar_agensi_sekali` drivers every `import.segar_agensi_selang_saat` seconds with JPJ/PDRM/AADK, retrying a
+  failed one after `import.segar_agensi_cuba_semula_jam` hours (`import.segar_agensi = 0` turns it off). Limits:
+  20 MB per file and `import.baris_maks` rows (GUESS 20000). For a PMHS 1.0 migration, export its tables to these
+  CSV layouts; the PMHS 1.0 schema itself is not known yet.
+

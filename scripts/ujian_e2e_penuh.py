@@ -103,7 +103,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
-    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/cuti-umum",
+    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/pentadbiran/cuti-umum",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
 
@@ -201,6 +201,29 @@ def main():
         for h in HALAMAN_STATIK + butiran:
             s = buka(b, h)
             semak(s < 500, f"{user} {h} -> {s}")
+
+    print("--- bulk CSV import through the portal (check, then import)")
+    import re, uuid
+    b = pelayar["pentadbir"]
+    _, halaman = b.get(WEB + "/pentadbiran/import")
+    token_af = re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"', halaman).group(1)
+    syk = "E2E-" + uuid.uuid4().hex[:6].upper()
+    sempadan = "----pmhs" + uuid.uuid4().hex
+    medan = {"__RequestVerificationToken": token_af, "jenis": "syarikat", "sedia": "LANGKAU"}
+    badan = b"".join(f'--{sempadan}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in medan.items())
+    badan += (f'--{sempadan}\r\nContent-Disposition: form-data; name="fail"; filename="syarikat.csv"\r\nContent-Type: text/csv\r\n\r\n'
+              f'id,nama,no_lesen\r\n{syk},Syarikat Import E2E,L-E2E\r\n\r\n--{sempadan}--\r\n').encode()
+    with b.opener.open(urllib.request.Request(WEB + "/pentadbiran/data/import", badan,
+                                              {"Content-Type": f"multipart/form-data; boundary={sempadan}"})) as r:
+        url, halaman = r.geturl(), r.read().decode()
+    semak("/pentadbiran/import?t=" in url and 'data-testid="hasil-semakan"' in halaman, f"portal check of a CSV shows the result ({url})")
+    tok_admin = token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret")
+    ada = lambda: any(x["id"] == syk for x in minta("GET", f"{API}/api/pentadbiran/syarikat", tok_admin)[1])  # noqa: E731
+    semak(not ada(), "checking a file writes nothing")
+    tindakan, tersembunyi = form(halaman[halaman.find('data-testid="hasil-semakan"'):])
+    url, halaman = b.post(WEB + tindakan if tindakan.startswith("/") else tindakan, tersembunyi)
+    semak("1 baharu" in urllib.parse.unquote(url) or "1 baharu" in halaman, f"portal import writes the checked file ({urllib.parse.unquote(url)[-80:]})")
+    semak(ada(), "imported company exists in the API")
 
     print("--- self-hosted basemap")
     s, gaya = minta("GET", f"{WEB}/peta/gaya.json")

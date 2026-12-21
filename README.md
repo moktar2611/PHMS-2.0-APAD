@@ -463,8 +463,12 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
 - **API gateway**: Kong OSS in DB-less mode (`deploy/kong/kong.yml`, `docker compose --profile gateway up kong`) with
   rate limits per route group and mTLS for agency, telematics-provider and e-hailing-platform clients
   (`scripts/kong/jana_sijil_dev.sh` makes dev certificates, `scripts/kong/ujian_gateway.sh` checks the routes).
+- **Bulk import** (V0024): Pentadbiran > Import data pukal loads companies, vehicles and drivers from CSV (PMHS 1.0
+  migration, onboarding). Each file is checked first and written in one transaction only when every row is valid; job
+  `SEGAR_AGENSI_PEMANDU` then fetches agency data for new drivers a few at a time (`import.*` parameters, see
+  [docs/operasi.md](docs/operasi.md)).
 - **English**: the layout and public pages have a BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default;
-  text in `src/Pmhs.Web/TerjemahanEn.cs`). Staff page contents, database content and API messages stay in BM.
+  text in `src/Pmhs.Web/TerjemahanEn.cs`; the journey planner pages follow the same switch). Staff page contents, database content and API messages stay in BM.
 - Review notes and open items: [docs/semakan-keselamatan.md](docs/semakan-keselamatan.md).
 
 ## Not done yet

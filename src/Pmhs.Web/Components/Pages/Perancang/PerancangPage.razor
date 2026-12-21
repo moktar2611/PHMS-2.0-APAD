@@ -267,6 +267,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Bahasa ??= B.Inggeris ? "en" : "ms"; // ?bahasa=en (shared links) wins over the portal language cookie
         mod = await Api.ModJpAsync();
         sambungan = await Api.SambunganJpAsync();
         paparan = mod.ToDictionary(m => m.Kod);

@@ -380,6 +380,7 @@ public static class Label
         ("SYARIKAT_DICIPTA", "Syarikat didaftarkan"),
         ("SYARIKAT_DIKEMAS_KINI", "Syarikat dikemas kini"),
         ("KENDERAAN_DICIPTA", "Kenderaan didaftarkan"),
+        ("IMPORT_PUKAL", "Import data pukal (CSV)"),
         ("KENDERAAN_DIKEMAS_KINI", "Kenderaan dikemas kini"),
         ("PARAMETER_DIKEMAS_KINI", "Parameter dikemas kini"),
         ("KATEGORI_PERMIT_DIKEMAS_KINI", "Kategori permit dikemas kini"),

@@ -131,6 +131,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Bahasa ??= B.Inggeris ? "en" : "ms"; // ?bahasa=en (shared links) wins over the portal language cookie
         utama = await Api.HentianUtamaAsync();
         if (Lat is { } la && Lon is { } lo) berdekatan = await Api.HentianBerdekatanAsync(la, lo);
         var kod = Kod ?? (berdekatan.Count > 0 ? berdekatan[0].Kod : utama.FirstOrDefault()?.Kod);

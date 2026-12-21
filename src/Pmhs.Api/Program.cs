@@ -196,6 +196,10 @@ builder.Services.AddHttpClient<IPosPush, PosPushFcm>().DenganKetahanan(cubaan: T
 builder.Services.AddScoped<PenghantarPush>();
 builder.Services.AddKerjaLatar<PerkhidmatanPush>(perananProses, PerananProses.Kerja);
 
+// Agency data for drivers never checked yet (bulk import / PMHS 1.0 migration), a few per cycle (import.* parameters).
+builder.Services.AddScoped<PenyegarAgensiBaharu>();
+builder.Services.AddKerjaLatar<PerkhidmatanSegarAgensi>(perananProses, PerananProses.Kerja);
+
 // Driver-level fatigue across every vehicle a driver is assigned to (keletihan.* parameters).
 builder.Services.AddScoped<PenyemakKeletihanPemandu>();
 builder.Services.AddKerjaLatar<PerkhidmatanKeletihanPemandu>(perananProses, PerananProses.Kerja);
@@ -286,6 +290,7 @@ var pentadbiran = app.MapGroup("/api/pentadbiran").RequireAuthorization(Polisi.P
 pentadbiran.MapGet("/ping", () => new { ok = true });
 pentadbiran.MapPengguna();
 pentadbiran.MapRujukan();
+pentadbiran.MapImportPukal();
 pentadbiran.MapStatus();
 pentadbiran.MapCutiUmum();
 pentadbiran.MapPentadbiranTelematik();
