@@ -58,6 +58,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Bahasa ??= B.Inggeris ? "en" : "ms"; // ?bahasa=en (shared links) wins over the portal language cookie
         g = await Api.GarisMasaAsync(Id);
         if (g is null) return;
         var f = new List<object>

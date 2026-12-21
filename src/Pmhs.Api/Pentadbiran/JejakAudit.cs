@@ -78,6 +78,7 @@ public static class TindakanAudit
     public const string AduanDilihat = "ADUAN_DILIHAT";
     public const string CarianPemandu = "CARIAN_PEMANDU";
     public const string LogEksport = "EKSPORT_LAPORAN";
+    public const string ImportPukal = "IMPORT_PUKAL";
     public const string PenggunaDicipta = "PENGGUNA_DICIPTA";
     public const string PenggunaDikemasKini = "PENGGUNA_DIKEMAS_KINI";
     public const string KataLaluanDisetSemula = "KATA_LALUAN_DISET_SEMULA";

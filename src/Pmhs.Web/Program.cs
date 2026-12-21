@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Caching.Memory;
 using Pmhs.Web;
 using Pmhs.Web.Components;
 
@@ -414,6 +415,46 @@ app.MapPost("/awam/sembang/maklum-balas", async (HttpContext ctx, PmhsAiClient a
     using var res = await ai.MaklumBalasAwamAsync(ctx.Request.Body, ct);
     return Results.StatusCode((int)res.StatusCode);
 }).AllowAnonymous().DisableAntiforgery();
+
+// Bulk CSV import (Pentadbiran > Import data): check first, keep the checked file in memory for 15 minutes, then import.
+app.MapGet("/pentadbiran/data/import/{jenis}/templat.csv", async (string jenis, PmhsApiClient api, CancellationToken ct) =>
+{
+    if (!PmhsApiClient.JenisImport.Contains(jenis)) return Results.NotFound();
+    var (status, body, _) = await api.BaitAsync($"api/pentadbiran/import/{jenis}/templat.csv", ct);
+    return status == System.Net.HttpStatusCode.OK ? Results.File(body, "text/csv; charset=utf-8", $"templat-{jenis}.csv") : Results.StatusCode((int)status);
+}).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem));
+
+app.MapPost("/pentadbiran/data/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string jenis, [Microsoft.AspNetCore.Mvc.FromForm] string? sedia,
+    HttpContext ctx, PmhsApiClient api, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
+{
+    if (!PmhsApiClient.JenisImport.Contains(jenis)) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Jenis data tidak sah."));
+    if (fail.Length > 20 * 1024 * 1024) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Fail melebihi 20 MB."));
+    string teks;
+    using (var baca = new StreamReader(fail.OpenReadStream(), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+        teks = await baca.ReadToEndAsync(ct);
+    var pilihan = sedia == "KEMASKINI" ? "KEMASKINI" : "LANGKAU";
+    var h = await api.ImportPukalAsync(jenis, teks, semak: true, pilihan, ct);
+    if (h.Nilai is null) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Semakan gagal: " + string.Join(" ", h.Ralat)));
+    var token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+    cache.Set("import:" + token, new ImportTertunda(ctx.User.Identity?.Name ?? "", jenis, pilihan, Path.GetFileName(fail.FileName), teks, h.Nilai), TimeSpan.FromMinutes(15));
+    return Results.Redirect("/pentadbiran/import?t=" + token);
+}).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem))
+  .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(21L * 1024 * 1024))
+  .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = 21L * 1024 * 1024 });
+
+app.MapPost("/pentadbiran/data/import/{token}", async (string token, [Microsoft.AspNetCore.Mvc.FromForm] string? sahkan, HttpContext ctx, PmhsApiClient api,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
+{
+    // [FromForm] makes the antiforgery middleware check the form's token.
+    if (!cache.TryGetValue("import:" + token, out ImportTertunda? t) || t is null || t.Pengguna != (ctx.User.Identity?.Name ?? ""))
+        return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Semakan telah tamat tempoh. Pilih fail dan semak sekali lagi."));
+    cache.Remove("import:" + token);
+    var h = await api.ImportPukalAsync(t.Jenis, t.Teks, semak: false, t.Sedia, ct);
+    var mesej = h.Nilai is { Dijalankan: true } r
+        ? $"Import {t.Jenis} selesai: {r.Baharu} baharu, {r.DiKemasKini} dikemas kini, {r.Dilangkau} dilangkau."
+        : h.Nilai is { } g ? $"Import tidak dijalankan: {g.BilanganRalat} ralat. Semak fail sekali lagi." : "Import gagal: " + string.Join(" ", h.Ralat);
+    return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(mesej));
+}).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem));
 
 // Language switch (BM | EN) for the layout and public pages; returns to the same local page.
 app.MapGet("/bahasa/{kod}", (string kod, string? kembali, HttpContext ctx) =>

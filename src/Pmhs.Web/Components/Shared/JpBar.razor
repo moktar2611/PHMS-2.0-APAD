@@ -10,8 +10,8 @@
         <button type="button" class="sekunder kecil" data-saiz="-1" aria-label="A-">A-</button>
         <button type="button" class="sekunder kecil" data-saiz="1" aria-label="A+">A+</button>
         <button type="button" class="sekunder kecil" data-kontras aria-pressed="false">◐ @TeksJp.T(Bahasa, "Kontras tinggi")</button>
-        <a href="@TukarBahasa("ms")" class="@(TeksJp.Inggeris(Bahasa) ? "" : "aktif")" lang="ms">BM</a> |
-        <a href="@TukarBahasa("en")" class="@(TeksJp.Inggeris(Bahasa) ? "aktif" : "")" lang="en">EN</a>
+        <a href="@TukarBahasa("ms")" class="@(TeksJp.Inggeris(Bahasa) ? "" : "aktif")" lang="ms" data-enhance-nav="false">BM</a> |
+        <a href="@TukarBahasa("en")" class="@(TeksJp.Inggeris(Bahasa) ? "aktif" : "")" lang="en" data-enhance-nav="false">EN</a>
     </div>
 </div>
 
@@ -27,8 +27,8 @@
     {
         var req = Http?.Request;
         var q = req?.Query.Where(kv => kv.Key != "bahasa").SelectMany(kv => kv.Value.Select(v => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v ?? "")}")) ?? [];
-        var semua = kod == "en" ? q.Append("bahasa=en") : q;
-        var s = string.Join('&', semua);
-        return (req?.Path.Value ?? "/perancang") + (s.Length > 0 ? "?" + s : "");
+        // Same switch as the top strip: sets the portal language cookie, then returns here without ?bahasa.
+        var s = string.Join('&', q);
+        return "/bahasa/" + kod + "?kembali=" + Uri.EscapeDataString((req?.Path.Value ?? "/perancang") + (s.Length > 0 ? "?" + s : ""));
     }
 }
