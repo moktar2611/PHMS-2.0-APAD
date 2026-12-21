@@ -18,7 +18,7 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
-    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <!-- GTFS-Realtime feeds (SF-BAS). C# classes are generated at build time from the vendored Apache-2.0 proto. -->
     <PackageReference Include="Google.Protobuf" Version="3.37.1" />
     <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
