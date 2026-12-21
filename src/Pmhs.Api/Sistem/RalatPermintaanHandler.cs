@@ -14,7 +14,8 @@ public sealed class RalatPermintaanHandler(IProblemDetailsService problems, ILog
     {
         if (exception is not BadHttpRequestException bad) return false;
 
-        log.LogDebug(bad, "Permintaan tidak sah ke {Laluan}", http.Request.Path);
+        // No request values in the log line (log forging); the framework message names only the parameter.
+        log.LogDebug(bad, "Permintaan tidak sah");
         http.Response.StatusCode = bad.StatusCode;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
