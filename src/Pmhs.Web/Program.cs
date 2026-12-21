@@ -82,6 +82,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<LabelKod>();
 builder.Services.AddScoped<Bahasa>();
 builder.Services.AddScoped<MaklumatAwamCache>();
+builder.Services.AddScoped<RujukanJpCache>();
 builder.Services.AddTransient<AccessTokenHandler>();
 builder.Services.AddHttpClient(nameof(PembaharuiSesi), c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient<PmhsApiClient>(c =>
@@ -125,10 +126,19 @@ app.Use((ctx, next) =>
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseExceptionHandler(new ExceptionHandlerOptions
+    {
+        ExceptionHandlingPath = "/Error",
+        CreateScopeForErrors = true,
+        // An API refusal the page did not handle keeps its meaning (busy, invalid value, gone) instead of a bare 500,
+        // so /Error can tell the visitor what to do.
+        StatusCodeSelector = KodStatusRalat.Pilih,
+    });
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+// Drop query values a page could not parse (e.g. ?halaman=abc) instead of failing the page.
+app.GunaSemakanPertanyaan();
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -18,6 +18,10 @@ konfigurasi:
   Llm__UrlAsas: http://vllm.pmhs-ai:8000
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.pemantauan:4317
   ProksiTerbalik__Aktif: "true"
+  # The API is reached only through the portal (ingress) and Kong, which strips X-Pmhs-Ip-Awam from outside callers,
+  # so the per-visitor limit on public pages can use the visitor IP the portal passes. Without this every citizen
+  # shares the portal pod's IP and one bucket of Awam:HadPermintaanSeminit / Awam:HadJpSeminit requests a minute.
+  Awam__PercayaPengepalaIpPortal: "true"
   ProksiTerbalik__RangkaianDipercayai__0: "10.0.0.0/8"   # GUESS: cluster pod network (ingress controller)
 ingress:
   hos: pmhs.apad.gov.my

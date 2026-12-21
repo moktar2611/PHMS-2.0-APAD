@@ -26,7 +26,7 @@ public static partial class PenggunaEndpoints
     private static async Task<IResult> Senarai(string? carian, int? halaman, IPengurusanPengguna idp, CancellationToken ct)
     {
         const int saiz = 25;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         var list = await idp.SenaraiAsync(carian, (h - 1) * saiz, saiz + 1, ct);
         return TypedResults.Ok(new { halaman = h, adaSeterusnya = list.Count > saiz, pengguna = list.Take(saiz) });
     }
@@ -114,7 +114,7 @@ public static partial class PenggunaEndpoints
     private static async Task<IResult> LogMasuk(int? halaman, IPengurusanPengguna idp, CancellationToken ct)
     {
         const int saiz = 50;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         var list = await idp.PeristiwaLogMasukAsync((h - 1) * saiz, saiz + 1, ct);
         return TypedResults.Ok(new { halaman = h, adaSeterusnya = list.Count > saiz, peristiwa = list.Take(saiz) });
     }

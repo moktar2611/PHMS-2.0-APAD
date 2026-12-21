@@ -156,8 +156,8 @@ public static class TelematikEndpoints
     {
         if (!PapanPemukaEndpoints.SkopSyarikat(user, null, out var skop)) return TypedResults.Forbid();
         no = RujukanEndpoints.NormalkanNoPendaftaran(no);
-        var h = hingga ?? DateTimeOffset.UtcNow;
-        var d = dari ?? h.AddHours(-1);
+        var h = (hingga ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        var d = dari?.ToUniversalTime() ?? h.AddHours(-1);
 
         await using var conn = await db.OpenConnectionAsync(ct);
         var maksJam = (await ParameterSistem.BacaAsync(conn, ct)).GetValueOrDefault(PetaLangsung.KunciPetaLangsung.JulatMainSemulaMaksJam, 24);

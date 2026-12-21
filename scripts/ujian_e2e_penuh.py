@@ -202,6 +202,26 @@ def main():
             s = buka(b, h)
             semak(s < 500, f"{user} {h} -> {s}")
 
+    print("--- malformed input (400 from the API, portal drops bad query values)")
+    adm = token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret")
+    s, _ = minta("POST", f"{API}/api/pentadbiran/syarikat", adm, badan=None, borang=None)
+    semak(s in (400, 415), f"API: POST without a body is refused, not a server error ({s})")
+    s, _ = minta("GET", f"{API}/api/pemandu?carian=a%00b", adm)
+    semak(s == 400, f"API: NUL character in a query value -> 400 ({s})")
+    s, _ = minta("GET", f"{API}/api/teksi/perjalanan?dari=0001-01-01&hingga=0001-01-01", adm)
+    semak(s == 400, f"API: date outside 1900-2199 -> 400 ({s})")
+    s, _ = minta("GET", f"{API}/api/pentadbiran/log-eksport?halaman=2147483647", adm)
+    semak(s == 200, f"API: very large page number is clamped ({s})")
+    b = pelayar["pentadbir"]
+    for h in ["/pemandu?halaman=abc", "/dana/laporan?tahun=x", "/amaran?semua=x", "/perancang/hentian?lat=NaN"]:
+        try:
+            with b.opener.open(WEB + h) as r:
+                semak(r.status == 200 and "?" + h.split("?")[1] not in r.url, f"portal {h} opens without the bad value ({r.status} {r.url})")
+        except urllib.error.HTTPError as e:
+            semak(False, f"portal {h} -> {e.code}")
+    s, halaman = minta("GET", f"{WEB}/tiada-halaman-ini")
+    semak(s == 404 and "Halaman tidak dijumpai" in halaman, f"portal 404 page is in Bahasa Melayu ({s})")
+
     print("--- bulk CSV import through the portal (check, then import)")
     import re, uuid
     b = pelayar["pentadbir"]
