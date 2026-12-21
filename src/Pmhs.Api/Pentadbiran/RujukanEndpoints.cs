@@ -525,7 +525,7 @@ public static partial class RujukanEndpoints
         int? halaman, NpgsqlDataSource db, CancellationToken ct)
     {
         const int saiz = 50;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = await conn.QueryAsync<RekodAudit>(new CommandDefinition("""
             SELECT id AS Id, masa AS Masa, pelaku AS Pelaku, tindakan AS Tindakan, sasaran AS Sasaran,
@@ -539,7 +539,7 @@ public static partial class RujukanEndpoints
             ORDER BY id DESC
             LIMIT @Had OFFSET @Langkau
             """,
-            new { Pelaku = Kosong(pelaku), Tindakan = Kosong(tindakan), Sasaran = Kosong(sasaran), Dari = dari, Hingga = hingga, Had = saiz + 1, Langkau = (h - 1) * saiz },
+            new { Pelaku = Kosong(pelaku), Tindakan = Kosong(tindakan), Sasaran = Kosong(sasaran), Dari = dari?.ToUniversalTime(), Hingga = hingga?.ToUniversalTime(), Had = saiz + 1, Langkau = (h - 1) * saiz },
             cancellationToken: ct));
         var list = rows.ToList();
         return TypedResults.Ok(new { halaman = h, adaSeterusnya = list.Count > saiz, rekod = list.Take(saiz) });

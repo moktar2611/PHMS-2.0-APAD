@@ -10,6 +10,23 @@ public static class TerjemahanEn
 {
     public static readonly IReadOnlyDictionary<string, string> Teks = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Ralat sistem"] = "System error",
+        ["Permintaan anda tidak dapat diproses sekarang. Cuba sebentar lagi."] = "Your request could not be processed right now. Please try again shortly.",
+        ["Cuba semula"] = "Try again",
+        ["Ke halaman utama"] = "Go to the home page",
+        ["Rujukan untuk meja bantuan:"] = "Reference for the help desk:",
+        ["Terlalu banyak permintaan"] = "Too many requests",
+        ["Terlalu banyak permintaan dalam masa yang singkat. Tunggu seminit dan cuba semula."] = "Too many requests in a short time. Wait a minute and try again.",
+        ["Permintaan tidak sah"] = "Invalid request",
+        ["Nilai dalam pautan atau borang tidak sah. Semak semula dan cuba lagi."] = "A value in the link or form is not valid. Check it and try again.",
+        ["Tiada kebenaran"] = "No permission",
+        ["Anda tidak mempunyai kebenaran untuk maklumat ini."] = "You do not have permission for this information.",
+        ["Tidak dijumpai"] = "Not found",
+        ["Rekod yang diminta tidak wujud atau telah dipadam."] = "The requested record does not exist or has been deleted.",
+        ["Perkhidmatan tidak tersedia"] = "Service unavailable",
+        ["Perkhidmatan PMHS tidak dapat dihubungi sekarang. Cuba sebentar lagi."] = "The PMHS service cannot be reached right now. Please try again shortly.",
+        ["Halaman tidak dijumpai"] = "Page not found",
+        ["Maaf, halaman yang anda cari tidak wujud atau telah dipindahkan."] = "Sorry, the page you are looking for does not exist or has moved.",
         ["-- Pilih --"] = "-- Select --",
         ["Ada soalan lain?"] = "Have another question?",
         ["Aduan & Status"] = "Complaints & Status",

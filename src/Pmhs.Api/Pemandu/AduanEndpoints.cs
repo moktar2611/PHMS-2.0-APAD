@@ -31,7 +31,7 @@ public static class AduanEndpoints
     private static async Task<IResult> Senarai(string? status, string? syarikat, string? carian, int? halaman, NpgsqlDataSource db, CancellationToken ct)
     {
         const int saiz = 50;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = (await conn.QueryAsync<AduanRingkas>(new CommandDefinition(PilihRingkas + """
              WHERE (@status::text IS NULL OR a.status = @status)

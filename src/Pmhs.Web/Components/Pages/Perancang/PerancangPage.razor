@@ -2,6 +2,7 @@
 @using System.Globalization
 @using System.Text.Json
 @inject PmhsApiClient Api
+@inject RujukanJpCache RujukanJp
 
 <PageTitle>@T("Perancang Perjalanan") · PMHS 2.0</PageTitle>
 
@@ -268,12 +269,12 @@
     protected override async Task OnInitializedAsync()
     {
         Bahasa ??= B.Inggeris ? "en" : "ms"; // ?bahasa=en (shared links) wins over the portal language cookie
-        mod = await Api.ModJpAsync();
-        sambungan = await Api.SambunganJpAsync();
+        mod = await RujukanJp.ModAsync();
+        sambungan = await RujukanJp.SambunganAsync();
         paparan = mod.ToDictionary(m => m.Kod);
         foreach (var s in sambungan.Where(s => s.Kod != "JALAN")) paparan[s.Kod] = new ModJp(s.Kod, s.Nama, s.NamaEn, s.Kod, s.Warna);
-        status = await Api.StatusSuapanAsync();
-        var semua = await Api.NotisJpAsync();
+        status = await RujukanJp.StatusAsync();
+        var semua = await RujukanJp.NotisAsync();
         notisAm = semua.Where(n => n.LaluanId is null && n.KodHentian is null).ToList();
 
         var tz = TimeSpan.FromHours(8);

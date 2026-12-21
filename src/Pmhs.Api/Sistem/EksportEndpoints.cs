@@ -78,7 +78,7 @@ public static class EksportEndpoints
     private static async Task<IResult> Senarai(string? pelaku, int? halaman, NpgsqlDataSource db, CancellationToken ct)
     {
         const int saiz = 50;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = (await conn.QueryAsync<RekodEksport>(new CommandDefinition("""
             SELECT id AS Id, masa AS Masa, pelaku AS Pelaku, tajuk AS Tajuk, sumber AS Sumber, format AS Format, bil_baris AS BilBaris, alamat_ip AS AlamatIp

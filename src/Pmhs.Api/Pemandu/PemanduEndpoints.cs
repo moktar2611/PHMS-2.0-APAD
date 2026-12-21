@@ -38,7 +38,7 @@ public static class PemanduEndpoints
     private static async Task<IResult> Senarai(string? carian, string? syarikat, string? status, int? halaman, NpgsqlDataSource db, JejakAudit audit, CancellationToken ct)
     {
         const int saiz = 50;
-        var h = Math.Max(1, halaman ?? 1);
+        var h = Math.Clamp(halaman ?? 1, 1, 100_000);
         var kp = RepositoriPemandu.NormalkanKp(carian);
         await using var conn = await db.OpenConnectionAsync(ct);
         var rows = (await conn.QueryAsync<PemanduSenarai>(new CommandDefinition("""

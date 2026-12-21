@@ -124,6 +124,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
 builder.Services.AddHealthChecks()
     .AddNpgSql(sp => sp.GetRequiredService<NpgsqlDataSource>(), tags: ["ready"]);
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new PengesahanInput.RentetanTanpaNul()));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<JejakAudit>();
 
@@ -131,6 +132,7 @@ var kcAdmin = new KeycloakPentadbiranOptions();
 builder.Configuration.GetSection("Keycloak").Bind(kcAdmin);
 builder.Services.AddSingleton(kcAdmin);
 builder.Services.AddSingleton<TokenPentadbirKeycloak>();
+builder.Services.AddExceptionHandler<RalatPermintaanHandler>();
 builder.Services.AddExceptionHandler<RalatKeycloakHandler>();
 builder.Services.AddHttpClient<IPengurusanPengguna, KeycloakPengurusanPengguna>()
     .DenganKetahanan(cubaan: TimeSpan.FromSeconds(10), jumlah: TimeSpan.FromSeconds(25));
@@ -269,6 +271,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false)) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.GunaPengesahanInput();
 app.Use((ctx, next) =>
 {
     ctx.Response.Headers.XContentTypeOptions = "nosniff";
