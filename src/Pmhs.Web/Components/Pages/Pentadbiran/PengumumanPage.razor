@@ -1,7 +1,9 @@
 @page "/pentadbiran/pengumuman"
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
+@using Microsoft.Extensions.Caching.Memory
 @inject NavigationManager Nav
+@inject IMemoryCache Cache
 
 <PageTitle>@B.T("Pengumuman · PMHS 2.0")</PageTitle>
 
@@ -55,6 +57,7 @@
     private async Task SimpanAsync()
     {
         var h = await Api.SimpanPengumumanAsync(Borang.Id, new PengumumanMasuk(Borang.Tajuk ?? "", Borang.Isi ?? "", Label.BacaMasaMyt(Borang.Mula), Label.BacaMasaMyt(Borang.Tamat), Borang.Aktif));
+        if (h.Berjaya) Cache.Remove(JaluranPengumuman.Kunci); // show the change in the strip at once on this server
         if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/pengumuman?mesej={Uri.EscapeDataString(B.T("Pengumuman disimpan."))}"); else ralat = h.Ralat;
     }
 

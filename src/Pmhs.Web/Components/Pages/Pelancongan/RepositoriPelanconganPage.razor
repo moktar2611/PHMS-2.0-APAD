@@ -68,7 +68,7 @@
 
     @if (data is null || data.Kenderaan.Count == 0)
     {
-        <p>@B.F("Tiada kenderaan pelancongan. Daftarkan kenderaan dengan kategori permit kumpulan Pelancongan (kini: {0}) di", string.Join(", ", data?.Ringkasan.IkutKelas.Select(x => x.Kod) ?? [])) <a href="/pentadbiran/kenderaan">@B.T("Kenderaan")</a>.</p>
+        <p>@B.F("Tiada kenderaan pelancongan. Daftarkan kenderaan dengan kategori permit kumpulan Pelancongan (kini: {0}) di", string.Join(", ", data?.Ringkasan.IkutKelas.Select(x => x.Kod) ?? [])) <PautanPentadbir Href="/pentadbiran/kenderaan">@B.T("Kenderaan")</PautanPentadbir>.</p>
     }
     else
     {
@@ -124,7 +124,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">@B.T("Amaran laju berlebihan, keletihan dan \"Luar zon permit\" datang daripada enjin pencetus Telematik Berpusat. Zon permit pelancongan ialah zon geofence jenis Permit untuk mod Bas persiaran / Teksi & kereta sewa pelancongan (")<a href="/pentadbiran/zon">@B.T("Zon geofence")</a>@B.T("). Lesen TOBTAB disemak dengan MOTAC (kini STUB). GUESS: lesen TOBTAB dipegang oleh syarikat, bukan setiap kenderaan; penapis negeri belum ada kerana PMHS belum menyimpan sempadan negeri.")</p>
+    <p class="bantuan">@B.T("Amaran laju berlebihan, keletihan dan \"Luar zon permit\" datang daripada enjin pencetus Telematik Berpusat. Zon permit pelancongan ialah zon geofence jenis Permit untuk mod Bas persiaran / Teksi & kereta sewa pelancongan (")<PautanPentadbir Href="/pentadbiran/zon">@B.T("Zon geofence")</PautanPentadbir>@B.T("). Lesen TOBTAB disemak dengan MOTAC (kini STUB). GUESS: lesen TOBTAB dipegang oleh syarikat, bukan setiap kenderaan; penapis negeri belum ada kerana PMHS belum menyimpan sempadan negeri.")</p>
 </section>
 
 @code {

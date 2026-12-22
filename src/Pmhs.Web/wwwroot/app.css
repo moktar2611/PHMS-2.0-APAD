@@ -111,6 +111,7 @@ a:hover { color: var(--biru-gelap); }
 .side-head { margin: 1rem 1.25rem .25rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--teks-lembut); }
 main { padding: 1.75rem 2rem 2.5rem; flex: 1; min-width: 0; max-width: 90rem; }
 main:focus { outline: none; }
+.butang-menu { display: none; }
 
 /* Dark-blue footer */
 .kaki { background: var(--biru-gelap); color: #fff; margin-top: auto; }
@@ -120,9 +121,23 @@ main:focus { outline: none; }
 .kaki .slogan { font-style: italic; font-weight: 600; color: var(--emas); letter-spacing: .04em; }
 .kaki .hak-cipta { background: #00356f; text-align: center; font-size: .78rem; padding: .6rem 1.5rem; opacity: .95; }
 @media (max-width: 60rem) {
-    .pintasan { display: none; } .jenama strong { font-size: 1.2rem; } .jenama > span > span { font-size: .78rem; }
+    .pintasan:not(.awam-sahaja) { display: none; } .pintasan { width: 100%; } .pintasan a { flex: 1; min-width: 0; padding: .3rem .2rem; font-size: .66rem; }
+    .jenama strong { font-size: 1.2rem; } .jenama > span > span { font-size: .78rem; }
     .shell { flex-direction: column; } .side { width: auto; border-right: none; border-bottom: 1px solid var(--garis); }
-    main { padding: 1.25rem 1rem 2rem; }
+    main { padding: 1.25rem 1rem 2rem; box-sizing: border-box; width: 100%; }
+    .butang-menu { display: flex; align-items: center; gap: .6rem; width: 100%; border: none; border-radius: 0; border-bottom: 1px solid var(--garis); background: #fff; color: var(--biru-tua); padding: .8rem 1.25rem; text-transform: uppercase; font-size: .85rem; letter-spacing: .04em; }
+    .butang-menu .ikon { width: 1.3rem; height: 1.3rem; fill: var(--biru); }
+    .butang-menu[aria-expanded=false] + .side { display: none; }
+    .side a, .side summary { padding-top: .7rem; padding-bottom: .7rem; }
+    /* Nothing may push the page sideways: wide tables scroll inside their panel, fields shrink to the screen. */
+    main :has(> table), main:has(> table) { overflow-x: auto; }
+    main fieldset { min-width: 0; }
+    main label, .penapis > *, .borang > * { min-width: 0; max-width: 100%; }
+    main input, main select, main textarea { max-width: 100%; box-sizing: border-box; }
+    .jp-grid > *, .pl-grid > *, .grid-papan > * { min-width: 0; }
+    .jalur-atas .lebar { padding-top: .4rem; padding-bottom: .4rem; }
+    main dl { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+    main dd { min-width: 0; overflow-wrap: anywhere; }
     .jalur-atas .tarikh { display: none; }
     .jubin { min-height: 8rem; padding: 1rem .6rem; font-size: .82rem; } .jubin svg { width: 3rem; height: 3rem; }
     .sepanduk { padding: 1.25rem; }
@@ -155,7 +170,7 @@ pre { white-space: pre-wrap; font-size: .8rem; margin: .25rem 0; }
 .kad.amaran { border-top-color: var(--merah); }
 
 .grid-papan { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1rem; }
-@media (max-width: 60rem) { .grid-papan { grid-template-columns: 1fr; } .side { display: none; } }
+@media (max-width: 60rem) { .grid-papan { grid-template-columns: 1fr; } }
 .peta { height: 28rem; border-radius: 6px; border: 1px solid var(--garis); }
 .peta[data-ralat]::after { content: "Peta tidak dapat dikemas kini: " attr(data-ralat); display: block; color: var(--merah); }
 .petunjuk { font-size: .85rem; display: flex; gap: .5rem 1rem; align-items: center; flex-wrap: wrap; }

@@ -60,7 +60,7 @@ else
                 {
                     <form method="post" @formname="kembalikan" @onsubmit='() => TindakanAsync("kembalikan", new { catatan = Catatan }, B.T("Tuntutan dikembalikan kepada pengendali."))' data-enhance="false" class="tindakan">
                         <AntiforgeryToken />
-                        <input name="catatan" placeholder="@B.T("Sebab dikembalikan")" required minlength="5" />
+                        <input name="catatan" aria-label="@B.T("Sebab dikembalikan")" placeholder="@B.T("Sebab dikembalikan")" required minlength="5" />
                         <button type="submit">@B.T("Kembalikan")</button>
                     </form>
                 }
@@ -149,7 +149,7 @@ else
                                     <AuthorizeView Roles="@Label.UrusDana" Context="apad">
                                         <form method="post" @formname="@($"putus-{p.Id}")" @onsubmit="() => PutusAsync(p.Id)" data-enhance="false" class="tindakan">
                                             <AntiforgeryToken />
-                                            <input name="keputusan" placeholder="@B.T("Keputusan dan alasan")" required minlength="5" />
+                                            <input name="keputusan" aria-label="@B.T("Keputusan dan alasan")" placeholder="@B.T("Keputusan dan alasan")" required minlength="5" />
                                             <button type="submit" name="terima" value="ya" class="kecil">@B.T("Terima")</button>
                                             <button type="submit" name="terima" value="tidak" class="kecil">@B.T("Tolak")</button>
                                         </form>
@@ -207,7 +207,7 @@ else
                                     <AuthorizeView Roles="@Label.TuntutanDana" Context="op">
                                         <form method="post" @formname="@($"tikai-{b.PerjalananId}")" @onsubmit="() => TikaiAsync(b.PerjalananId)" data-enhance="false" class="tindakan">
                                             <AntiforgeryToken />
-                                            <input name="sebab" placeholder="@B.T("Sebab pertikaian")" minlength="10" required />
+                                            <input name="sebab" aria-label="@B.T("Sebab pertikaian")" placeholder="@B.T("Sebab pertikaian")" minlength="10" required />
                                             <button type="submit" class="kecil">@B.T("Pertikai")</button>
                                         </form>
                                     </AuthorizeView>

@@ -11,6 +11,10 @@ public sealed class LabelKod(PmhsApiClient api, IMemoryCache cache)
 {
     private const string KunciCache = "pmhs.senarai-kod";
 
+    // A table asks for the label of every row at the same moment. Without this, an expired cache sent one API call per row
+    // (about 100 at once), which used up PostgreSQL's connections.
+    private static readonly SemaphoreSlim Satu = new(1, 1);
+
     public async Task<string> NamaAsync(string kategori, string kod, string? lalai = null)
     {
         var semua = await SemuaAsync();
@@ -23,18 +27,28 @@ public sealed class LabelKod(PmhsApiClient api, IMemoryCache cache)
     /// <summary>Call after an administrator changes a code so the new label shows at once on this server.</summary>
     public void Lupakan() => cache.Remove(KunciCache);
 
-    private async Task<IReadOnlyDictionary<(string, string), string>> SemuaAsync() =>
-        (await cache.GetOrCreateAsync(KunciCache, async e =>
+    private async Task<IReadOnlyDictionary<(string, string), string>> SemuaAsync()
+    {
+        if (cache.TryGetValue(KunciCache, out IReadOnlyDictionary<(string, string), string>? ada) && ada is not null) return ada;
+        await Satu.WaitAsync();
+        try
         {
-            e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            if (cache.TryGetValue(KunciCache, out ada) && ada is not null) return ada;
+            var tempoh = TimeSpan.FromMinutes(1);
             try
             {
-                return (await api.SemuaKodAsync()).ToDictionary(k => (k.Kategori, k.Kod), k => k.Nama);
+                ada = (await api.SemuaKodAsync()).ToDictionary(k => (k.Kategori, k.Kod), k => k.Nama);
             }
             catch (HttpRequestException)
             {
-                e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(5);
-                return new Dictionary<(string, string), string>();
+                tempoh = TimeSpan.FromSeconds(5);
+                ada = new Dictionary<(string, string), string>();
             }
-        }))!;
+            return cache.Set(KunciCache, ada, tempoh);
+        }
+        finally
+        {
+            Satu.Release();
+        }
+    }
 }

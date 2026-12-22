@@ -33,7 +33,7 @@
                         </li>
                     }
                 </ol>
-                <a href="javascript:history.back()" class="kecil">← @T("Kembali")</a>
+                <a href="@(TeksJp.Inggeris(Bahasa) ? "/perancang?bahasa=en" : "/perancang")" data-undur class="kecil">← @T("Kembali")</a>
             </section>
             <section><div class="peta jp-peta" data-geojson="@geojson"></div></section>
         </div>

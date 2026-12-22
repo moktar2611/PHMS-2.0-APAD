@@ -55,7 +55,7 @@ else
                     </form>
                     <form method="post" @formname="sahkan" @onsubmit='() => TindakanAsync("sahkan", B.T("Penyata disahkan. Menunggu penerbitan oleh pegawai kedua."))' data-enhance="false" class="tindakan">
                         <AntiforgeryToken />
-                        <input type="text" name="catatan" placeholder="@B.T("Catatan semakan (pilihan)")" maxlength="500" />
+                        <input type="text" name="catatan" aria-label="@B.T("Catatan semakan (pilihan)")" placeholder="@B.T("Catatan semakan (pilihan)")" maxlength="500" />
                         <button type="submit">@B.T("Sahkan")</button>
                     </form>
                 }
@@ -69,7 +69,7 @@ else
                 {
                     <form method="post" @formname="batal" @onsubmit='() => TindakanAsync("batal", B.T("Penyata dibatalkan."))' data-enhance="false" class="tindakan">
                         <AntiforgeryToken />
-                        <input type="text" name="catatan" placeholder="@B.T("Sebab pembatalan")" required maxlength="500" />
+                        <input type="text" name="catatan" aria-label="@B.T("Sebab pembatalan")" placeholder="@B.T("Sebab pembatalan")" required maxlength="500" />
                         <button type="submit" class="bahaya">@B.T("Batal penyata")</button>
                     </form>
                 }

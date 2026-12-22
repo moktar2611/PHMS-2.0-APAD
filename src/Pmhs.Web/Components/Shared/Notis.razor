@@ -1,8 +1,13 @@
-@if (!string.IsNullOrEmpty(Mesej))
+@if (!string.IsNullOrEmpty(Mesej) && !MesejLama)
 {
     <div class="notis berjaya" role="status">@Mesej</div>
 }
 
 @code {
     [Parameter] public string? Mesej { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    // Forms post back to the current address, so after one save ("?mesej=Disimpan") a refused second save would show the
+    // old success message next to the error. A message that came from the address is not shown on a form post.
+    private bool MesejLama => HttpContext is { } h && HttpMethods.IsPost(h.Request.Method) && h.Request.Query["mesej"] == Mesej;
 }

@@ -58,7 +58,7 @@
 
 <header class="kepala">
     <div class="lebar">
-        <a class="jenama" href="/">
+        <a class="jenama" href="@UtamaUntuk">
             <img src="img/logo.svg" alt="" width="64" height="64" />
             <span>
                 <small>@B.T("Portal Rasmi")</small>
@@ -66,7 +66,7 @@
                 <span>@B.T("Agensi Pengangkutan Awam Darat (APAD) · Kementerian Pengangkutan Malaysia")</span>
             </span>
         </a>
-        <nav class="pintasan" aria-label="@B.T("Pintasan")">
+        <nav class="pintasan @(UtamaUntuk == "/" ? "" : "awam-sahaja")" aria-label="@B.T("Pintasan")">
             <AuthorizeView>
                 <Authorized>
                     <a href="/"><Ikon Nama="papan" />@Dua("Papan Pemuka")</a>
@@ -92,7 +92,9 @@
 <div class="shell">
     <AuthorizeView>
         <Authorized>
-            <nav class="side tiada-cetak" aria-label="@B.T("Navigasi utama")">
+            @* Narrow screens: the menu is folded behind this button (js/notifikasi.js). *@
+            <button type="button" class="butang-menu tiada-cetak" data-menu aria-controls="menu-utama" aria-expanded="false"><Ikon Nama="menu" />@B.T("Menu")</button>
+            <nav id="menu-utama" class="side tiada-cetak" aria-label="@B.T("Navigasi utama")">
                 <NavLink href="/" Match="NavLinkMatch.All" class="utama"><Ikon Nama="papan" />@B.T("Papan Pemuka")</NavLink>
                 <NavLink href="/amaran" class="utama"><Ikon Nama="amaran" />@B.T("Amaran")</NavLink>
                 <NavLink href="/notifikasi" class="utama"><Ikon Nama="loceng" />@B.T("Notifikasi")</NavLink>
@@ -244,6 +246,11 @@
 </footer>
 
 @code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    /// <summary>Visitors go to the public portal; "/" would send them to the staff sign-in page.</summary>
+    private string UtamaUntuk => HttpContext?.User.Identity?.IsAuthenticated == true ? "/" : "/awam";
+
     /// <summary>Human roles with an inbox (same list as the API's /api/notifikasi policy).</summary>
     private static bool AdaPeti(System.Security.Claims.ClaimsPrincipal u) => Label.PerananPeti.Any(u.IsInRole);
 

@@ -51,6 +51,12 @@ builder.Services
         o.Cookie.Name = "pmhs.auth";
         o.Cookie.SameSite = SameSiteMode.Lax;
         o.Cookie.HttpOnly = true;
+        // Signed in but without the role: 403 at the same address (see NotFound.razor), not a redirect to a page that does not exist.
+        o.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
         o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         o.ExpireTimeSpan = TimeSpan.FromMinutes(30); // matches Keycloak ssoSessionIdleTimeout
         o.SlidingExpiration = true;

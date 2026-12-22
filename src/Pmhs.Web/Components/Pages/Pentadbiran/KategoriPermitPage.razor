@@ -14,7 +14,7 @@
 
 <section class="panel">
     <h2>@B.F("Kategori permit ({0})", kategori.Count)</h2>
-    <form method="post" @formname="kategori" @onsubmit="SimpanKategoriAsync" data-enhance="false">
+    <form method="post" @formname="kategori" data-enter-baris @onsubmit="SimpanKategoriAsync" data-enhance="false">
         <AntiforgeryToken />
         <div class="jadual-skrol">
             <table data-testid="senarai-kategori">

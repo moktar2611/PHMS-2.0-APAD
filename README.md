@@ -58,6 +58,8 @@ scripts/ujian_asap_api.sh                                     # API smoke test a
 python3 scripts/ujian_log_masuk.py operator1 'Pmhs#Dev2026!' WXY1234 BKK9   # browser login with 2FA (fresh realm only)
 python3 scripts/ujian_e2e_penuh.py                            # after the 5 data_demo_* scripts: every portal page per role,
                                                               # company isolation, driver-app token scope (resets TOTP itself)
+npm install --no-save playwright@1 && npx playwright install chromium   # once
+node scripts/pelayar/ujian_pelayar.mjs                        # real browser: maps after clicking, phone menu and width, script errors
 ```
 
 `docker compose down -v` resets Keycloak and the database, which the login test needs because it enrols TOTP.

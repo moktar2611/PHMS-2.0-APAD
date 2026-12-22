@@ -17,7 +17,7 @@
     }
 </nav>
 
-<form method="post" @formname="parameter" @onsubmit="SimpanAsync" data-enhance="false">
+<form method="post" @formname="parameter" data-enter-baris @onsubmit="SimpanAsync" data-enhance="false">
     <AntiforgeryToken />
     @foreach (var k in kumpulan)
     {

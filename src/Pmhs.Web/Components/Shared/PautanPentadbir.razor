@@ -1,0 +1,13 @@
+@* Link to an administrator-only page. Everyone else sees the same words without a link they could not open. *@
+<AuthorizeView Roles="@Label.PentadbirSistem" Context="adm">
+    <Authorized><a href="@Href" class="@Class">@ChildContent</a></Authorized>
+    <NotAuthorized>@if (!SembunyiJikaTiada) { @ChildContent }</NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    /// <summary>For action links ("Kemas kini") that mean nothing without the link.</summary>
+    [Parameter] public bool SembunyiJikaTiada { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
