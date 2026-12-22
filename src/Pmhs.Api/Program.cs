@@ -257,9 +257,16 @@ builder.Services.AddRateLimiter(o =>
         ctx.User.FindFirstValue("azp") ?? ctx.User.Identity?.Name ?? "tiada",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = hadLuaran, Window = TimeSpan.FromMinutes(1) }));
 });
-builder.Services.AddOpenApi(LuaranEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == LuaranEndpoints.NamaDokumen);
-builder.Services.AddOpenApi(JpEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == JpEndpoints.NamaDokumen);
-builder.Services.AddOpenApi(EhailingEndpoints.NamaDokumen, o => o.ShouldInclude = d => d.GroupName == EhailingEndpoints.NamaDokumen);
+// The documents are read by partners' tools (operators, e-hailing platforms), so the format stays OpenAPI 3.1; .NET 11
+// would otherwise switch them to 3.2, which many code generators do not read yet.
+static void TetapanOpenApi(Microsoft.AspNetCore.OpenApi.OpenApiOptions o, string dokumen)
+{
+    o.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_1;
+    o.ShouldInclude = d => d.GroupName == dokumen;
+}
+builder.Services.AddOpenApi(LuaranEndpoints.NamaDokumen, o => TetapanOpenApi(o, LuaranEndpoints.NamaDokumen));
+builder.Services.AddOpenApi(JpEndpoints.NamaDokumen, o => TetapanOpenApi(o, JpEndpoints.NamaDokumen));
+builder.Services.AddOpenApi(EhailingEndpoints.NamaDokumen, o => TetapanOpenApi(o, EhailingEndpoints.NamaDokumen));
 
 var app = builder.Build();
 

@@ -20,7 +20,8 @@ public sealed class MaklumatAwamTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.True(m.Pejabat.Count() >= 9);
         Assert.Contains(m.Talian, t => t.Nilai == "1-800-88-7723" && t.DiKaki);
         Assert.Contains(m.SoalanLazim, s => s.Soalan.Contains("iSPKP") || s.Jawapan.Contains("iSPKP"));
-        Assert.All(m.Pejabat, p => Assert.StartsWith("https://www.apad.gov.my/", p.SumberUrl));
+        // Other tests in this class add offices of their own ("Pejabat ujian ...").
+        Assert.All(m.Pejabat.Where(p => !p.Nama.StartsWith("Pejabat ujian", StringComparison.Ordinal)), p => Assert.StartsWith("https://www.apad.gov.my/", p.SumberUrl));
     }
 
     [Fact]

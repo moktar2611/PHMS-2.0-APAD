@@ -17,7 +17,7 @@ namespace Pmhs.Api.Tests;
 /// <summary>The API plus a real Mosquitto broker.</summary>
 public sealed class ApiFactoryMqtt : ApiFactory
 {
-    private readonly IContainer _broker = new ContainerBuilder("eclipse-mosquitto:2")
+    private readonly IContainer _broker = new ContainerBuilder("eclipse-mosquitto:2.0.23")
         .WithPortBinding(1883, true)
         .WithCommand("mosquitto", "-c", "/mosquitto-no-auth.conf")
         .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(1883))
@@ -26,9 +26,9 @@ public sealed class ApiFactoryMqtt : ApiFactory
     public string HosBroker => _broker.Hostname;
     public int PortBroker => _broker.GetMappedPublicPort(1883);
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(base.InitializeAsync(), _broker.StartAsync());
+        await Task.WhenAll(base.InitializeAsync().AsTask(), _broker.StartAsync());
     }
 
     public override async Task DisposeAsyncTambahan() => await _broker.DisposeAsync();

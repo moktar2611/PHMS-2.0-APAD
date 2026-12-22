@@ -13,13 +13,13 @@ public sealed class PembantuAiTests(ApiFactory factory) : IClassFixture<ApiFacto
 {
     private static readonly string[] Bppp = [Peranan.PegawaiBppp];
 
-    public Task InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         factory.Llm.SetSemula();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private HttpClient Admin() => factory.ClientAs("pentadbir-ai", [Peranan.PentadbirSistem]);
 
