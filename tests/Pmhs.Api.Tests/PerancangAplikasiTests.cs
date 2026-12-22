@@ -448,11 +448,13 @@ public sealed class PerancangAplikasiTests(ApiFactory factory) : IClassFixture<A
         var h = new[] { await HentianAsync(4.70, 101.50), await HentianAsync(4.70, 101.51) };
         await LaluanAsync(syarikat, h, MinitPenuh(Kini().AddMinutes(40)), bas: bas);
 
-        // The trip starts (as the evaluator would record it) before the driver did any checklist.
+        // The trip starts (as the evaluator would record it) before the driver did any checklist. It is dated today explicitly:
+        // from 23:20 Malaysian time a trip planned 40 minutes ahead belongs to tomorrow.
+        var hariIni = PenilaiOperasi.TarikhTempatan(Kini());
         await using var conn = new NpgsqlConnection(factory.ConnectionString);
         await conn.ExecuteAsync("""
-            UPDATE bas.perjalanan SET status = 'BERJALAN', sebenar_bertolak = now(), pemandu_id = @id WHERE no_pendaftaran = @bas
-            """, new { id, bas });
+            UPDATE bas.perjalanan SET tarikh = @hariIni, status = 'BERJALAN', sebenar_bertolak = now(), pemandu_id = @id WHERE no_pendaftaran = @bas
+            """, new { hariIni, id, bas });
         Assert.True(await penilai.SemakTanpaSemakanAsync(Kini(), CancellationToken.None) >= 1);
         Assert.Equal(0, await penilai.SemakTanpaSemakanAsync(Kini(), CancellationToken.None));   // once per driver per day
         var amaran = await Pegawai().GetFromJsonAsync<List<JsonElement>>($"/api/amaran?syarikat={syarikat}&semua=true");
