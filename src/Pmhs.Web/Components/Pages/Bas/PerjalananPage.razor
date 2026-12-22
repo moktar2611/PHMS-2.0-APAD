@@ -3,32 +3,32 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Perjalanan bas · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Perjalanan bas · PMHS 2.0")</PageTitle>
 
-<h1>Perjalanan bas harian</h1>
+<h1>@B.T("Perjalanan bas harian")</h1>
 
-<ButangEksport Sumber="@("api/bas/perjalanan" + PmhsApiClient.Pertanyaan(("tarikh", TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), ("syarikat", Syarikat), ("laluan", Laluan?.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("status", Status)))" Tajuk="Perjalanan bas" />
+<ButangEksport Sumber="@("api/bas/perjalanan" + PmhsApiClient.Pertanyaan(("tarikh", TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), ("syarikat", Syarikat), ("laluan", Laluan?.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("status", Status)))" Tajuk="@B.T("Perjalanan bas")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <div class="kad-kpi">
-    <div class="kad"><span>Jumlah perjalanan</span><span class="nilai">@senarai.Count</span></div>
-    <div class="kad bergerak"><span>Sedang berjalan</span><span class="nilai">@senarai.Count(p => p.Status == "BERJALAN")</span></div>
-    <div class="kad"><span>Selesai</span><span class="nilai">@senarai.Count(p => p.Status == "SELESAI")</span></div>
-    <div class="kad amaran"><span>Tidak dijalankan</span><span class="nilai">@senarai.Count(p => p.Status == "TIDAK_DIJALANKAN")</span></div>
-    <div class="kad berhenti"><span>Tepat masa</span><span class="nilai">@PeratusTepat</span></div>
+    <div class="kad"><span>@B.T("Jumlah perjalanan")</span><span class="nilai">@senarai.Count</span></div>
+    <div class="kad bergerak"><span>@B.T("Sedang berjalan")</span><span class="nilai">@senarai.Count(p => p.Status == "BERJALAN")</span></div>
+    <div class="kad"><span>@B.T("Selesai")</span><span class="nilai">@senarai.Count(p => p.Status == "SELESAI")</span></div>
+    <div class="kad amaran"><span>@B.T("Tidak dijalankan")</span><span class="nilai">@senarai.Count(p => p.Status == "TIDAK_DIJALANKAN")</span></div>
+    <div class="kad berhenti"><span>@B.T("Tepat masa")</span><span class="nilai">@PeratusTepat</span></div>
 </div>
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Tarikh <input type="date" name="tarikh" value="@TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" /></label>
+        <label>@B.T("Tarikh") <input type="date" name="tarikh" value="@TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" /></label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
         <label>
-            Laluan
+            @B.T("Laluan")
             <select name="laluan">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var l in laluan)
                 {
                     <option value="@l.Id" selected="@(l.Id == Laluan)">@l.Kod · @l.Nama</option>
@@ -36,37 +36,37 @@
             </select>
         </label>
         <label>
-            Status
+            @B.T("Status")
             <select name="status">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var s in new[] { "DIJADUALKAN", "BERJALAN", "SELESAI", "TIDAK_DIJALANKAN", "DIBATALKAN" })
                 {
                     <option value="@s" selected="@(s == Status)">@Label.StatusPerjalanan(s)</option>
                 }
             </select>
         </label>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
 
     <AuthorizeView Roles="@Label.UrusOperasi" Context="urus">
         <EditForm Model="Jana" FormName="jana" OnSubmit="JanaAsync" Enhance="false" class="borang sebaris">
             <input type="hidden" name="Jana.Tarikh" value="@TarikhDipilih.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
-            <button type="submit">Jana perjalanan @Label.Tarikh(TarikhDipilih) daripada BOP</button>
-            <span class="bantuan">Sistem menjana hari ini dan esok secara automatik setiap minit. Gunakan butang ini untuk tarikh lain.</span>
+            <button type="submit">@B.F("Jana perjalanan {0} daripada BOP", Label.Tarikh(TarikhDipilih))</button>
+            <span class="bantuan">@B.T("Sistem menjana hari ini dan esok secara automatik setiap minit. Gunakan butang ini untuk tarikh lain.")</span>
         </EditForm>
     </AuthorizeView>
 
     @if (senarai.Count == 0)
     {
-        <p>Tiada perjalanan pada tarikh ini.</p>
+        <p>@B.T("Tiada perjalanan pada tarikh ini.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
                 <thead>
-                    <tr><th>Rancang</th><th>Laluan</th><th>BOP</th><th>Kenderaan</th><th>Pemandu</th><th>Status</th><th>Bertolak</th><th>Lewat</th>
-                        <th>Hentian</th><th>Jarak (km)</th><th>Patuh</th><th>Penumpang</th></tr>
+                    <tr><th>@B.T("Rancang")</th><th>@B.T("Laluan")</th><th>BOP</th><th>@B.T("Kenderaan")</th><th>@B.T("Pemandu")</th><th>@B.T("Status")</th><th>@B.T("Bertolak")</th><th>@B.T("Lewat")</th>
+                        <th>@B.T("Hentian")</th><th>@B.T("Jarak (km)")</th><th>@B.T("Patuh")</th><th>@B.T("Penumpang")</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var p in senarai)
@@ -90,9 +90,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Perjalanan dinilai setiap minit daripada data telematik: bertolak apabila bas meninggalkan hentian pertama, hentian dikira
-        dilawati apabila bas masuk radius hentian. GUESS: tepat masa = bertolak antara 1 minit awal hingga 5 minit lewat; patuh = sekurang-kurangnya
-        90% hentian dilawati (parameter <code>bas.*</code>).</p>
+    <p class="bantuan">@B.T("Perjalanan dinilai setiap minit daripada data telematik: bertolak apabila bas meninggalkan hentian pertama, hentian dikira dilawati apabila bas masuk radius hentian. GUESS: tepat masa = bertolak antara 1 minit awal hingga 5 minit lewat; patuh = sekurang-kurangnya 90% hentian dilawati (parameter") <code>bas.*</code>).</p>
 </section>
 
 @code {
@@ -134,7 +132,7 @@
         {
             var bil = h.Nilai.TryGetProperty("dijana", out var d) ? d.GetInt32() : 0;
             var t = tarikh.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            Nav.NavigateTo($"/bas/perjalanan?tarikh={t}&mesej={Uri.EscapeDataString($"{bil} perjalanan baharu dijana.")}");
+            Nav.NavigateTo($"/bas/perjalanan?tarikh={t}&mesej={Uri.EscapeDataString(B.F("{0} perjalanan baharu dijana.", bil))}");
             return;
         }
         ralat = h.Ralat;

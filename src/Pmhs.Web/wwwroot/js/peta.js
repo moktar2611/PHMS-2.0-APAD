@@ -5,7 +5,7 @@
     if (!el || typeof maplibregl === "undefined") return;
 
     var selang = Math.max(10, parseInt(el.dataset.selang || "30", 10)) * 1000;
-    var label = { BERGERAK: "Bergerak", BERHENTI: "Berhenti", TIADA_ISYARAT: "Tiada isyarat" };
+    var label = { BERGERAK: pmhsT("Bergerak"), BERHENTI: pmhsT("Berhenti"), TIADA_ISYARAT: pmhsT("Tiada isyarat") };
 
     var map = new maplibregl.Map({
         container: el,
@@ -79,11 +79,11 @@
             var div = document.createElement("div");
             [
                 ["strong", p.no],
-                ["div", "Syarikat: " + p.syarikat],
+                ["div", pmhsT("Syarikat") + ": " + p.syarikat],
                 ["div", "Status: " + (label[p.status] || p.status)],
-                ["div", "Kelajuan: " + (p.laju === null || p.laju === "null" ? "-" : Math.round(p.laju) + " km/j")],
-                ["div", "Isyarat: " + (p.masa ? new Date(p.masa).toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur" }) : "-")],
-                ["div", p.amaran > 0 ? p.amaran + " amaran belum diakui" : ""]
+                ["div", pmhsT("Kelajuan") + ": " + (p.laju === null || p.laju === "null" ? "-" : Math.round(p.laju) + " " + pmhsT("km/j"))],
+                ["div", pmhsT("Isyarat") + ": " + (p.masa ? new Date(p.masa).toLocaleString(pmhsT.lokal, { timeZone: "Asia/Kuala_Lumpur" }) : "-")],
+                ["div", p.amaran > 0 ? pmhsT("{0} amaran belum diakui", p.amaran) : ""]
             ].forEach(function (x) {
                 var n = document.createElement(x[0]);
                 n.textContent = x[1];

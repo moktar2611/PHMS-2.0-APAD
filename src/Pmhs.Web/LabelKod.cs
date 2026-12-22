@@ -4,7 +4,8 @@ namespace Pmhs.Web;
 
 /// <summary>
 /// Labels from the admin-editable code lists (tadbir.senarai_kod), cached for a minute so a page with
-/// many rows costs one API call. Falls back to the built-in label when a code has no row yet.
+/// many rows costs one API call. Falls back to the built-in label when a code has no row yet. A
+/// label still worded as installed is shown in English when the person chose English; one an administrator reworded is not.
 /// </summary>
 public sealed class LabelKod(PmhsApiClient api, IMemoryCache cache)
 {
@@ -13,7 +14,7 @@ public sealed class LabelKod(PmhsApiClient api, IMemoryCache cache)
     public async Task<string> NamaAsync(string kategori, string kod, string? lalai = null)
     {
         var semua = await SemuaAsync();
-        return semua.TryGetValue((kategori, kod), out var nama) ? nama : lalai ?? kod;
+        return semua.TryGetValue((kategori, kod), out var nama) ? Bahasa.KiniKod(kategori, nama) : lalai ?? kod;
     }
 
     public async Task<IReadOnlyList<ItemKod>> SenaraiAsync(string kategori, bool aktifSahaja = true) =>

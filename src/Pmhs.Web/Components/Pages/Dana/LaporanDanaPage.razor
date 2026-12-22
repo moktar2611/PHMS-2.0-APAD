@@ -3,37 +3,37 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 
-<PageTitle>Laporan dana ISBSF/SBST · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Laporan dana ISBSF/SBST · PMHS 2.0")</PageTitle>
 
-<h1>Laporan dana ISBSF/SBST</h1>
+<h1>@B.T("Laporan dana ISBSF/SBST")</h1>
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Tahun <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
+        <label>@B.T("Tahun") <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Papar</button>
+        <button type="submit">@B.T("Papar")</button>
     </form>
 
     @if (laporan is null || laporan.Baris.Count == 0)
     {
-        <p>Tiada tuntutan bagi tahun @tahun.</p>
+        <p>@B.F("Tiada tuntutan bagi tahun {0}.", tahun)</p>
     }
     else
     {
         var b = laporan.Baris;
         <div class="kad-kpi">
-            <div class="kad"><span>Tuntutan</span><span class="nilai">@b.Sum(x => x.Tuntutan)</span></div>
-            <div class="kad"><span>Amaun asas</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.AmaunAsasSen))</span></div>
-            <div class="kad amaran"><span>Penalti</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.PenaltiSen))</span></div>
-            <div class="kad bergerak"><span>Diluluskan / dibayar</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.AmaunDiluluskanSen))</span></div>
-            <div class="kad"><span>Penumpang</span><span class="nilai">@b.Sum(x => x.Penumpang).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+            <div class="kad"><span>@B.T("Tuntutan")</span><span class="nilai">@b.Sum(x => x.Tuntutan)</span></div>
+            <div class="kad"><span>@B.T("Amaun asas")</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.AmaunAsasSen))</span></div>
+            <div class="kad amaran"><span>@B.T("Penalti")</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.PenaltiSen))</span></div>
+            <div class="kad bergerak"><span>@B.T("Diluluskan / dibayar")</span><span class="nilai">@Label.Ringgit(b.Sum(x => x.AmaunDiluluskanSen))</span></div>
+            <div class="kad"><span>@B.T("Penumpang")</span><span class="nilai">@b.Sum(x => x.Penumpang).ToString("N0", CultureInfo.InvariantCulture)</span></div>
         </div>
         <div class="jadual-skrol">
             <table data-testid="laporan-dana">
-                <thead><tr><th>Bulan</th><th>Skim</th><th>Tuntutan</th><th>Dibayar</th><th>Km layak</th><th>Amaun asas</th><th>Penalti</th><th>Potongan tambang</th>
-                    <th>Amaun layak</th><th>Diluluskan / dibayar</th><th>Penumpang</th><th>Kutipan tambang</th></tr></thead>
+                <thead><tr><th>@B.T("Bulan")</th><th>@B.T("Skim")</th><th>@B.T("Tuntutan")</th><th>@B.T("Dibayar")</th><th>@B.T("Km layak")</th><th>@B.T("Amaun asas")</th><th>@B.T("Penalti")</th><th>@B.T("Potongan tambang")</th>
+                    <th>@B.T("Amaun layak")</th><th>@B.T("Diluluskan / dibayar")</th><th>@B.T("Penumpang")</th><th>@B.T("Kutipan tambang")</th></tr></thead>
                 <tbody>
                     @foreach (var x in b)
                     {
@@ -56,7 +56,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Laporan dana (SF-REP) mengikut bulan dan skim, merangkumi semua status tuntutan. "Diluluskan / dibayar" hanya mengira tuntutan yang telah diluluskan.</p>
+    <p class="bantuan">@B.T("Laporan dana (SF-REP) mengikut bulan dan skim, merangkumi semua status tuntutan. \"Diluluskan / dibayar\" hanya mengira tuntutan yang telah diluluskan.")</p>
 </section>
 
 @code {

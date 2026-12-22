@@ -4,44 +4,44 @@
 @inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
-<PageTitle>Aduan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Aduan · PMHS 2.0")</PageTitle>
 
 @if (a is null)
 {
-    <h1>Aduan tidak dijumpai</h1>
+    <h1>@B.T("Aduan tidak dijumpai")</h1>
 }
 else
 {
-    <div class="tajuk"><h1>Aduan @a.NoRujukan</h1><a href="/aduan">Senarai aduan</a></div>
+    <div class="tajuk"><h1>@B.F("Aduan {0}", a.NoRujukan)</h1><a href="/aduan">@B.T("Senarai aduan")</a></div>
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
     <div class="dua-lajur">
         <section class="panel">
             <dl>
-                <dt>Status</dt><dd><span class="status">@Label.StatusAduan(a.Status)</span> @(a.Berasas switch { true => "· berasas", false => "· tidak berasas", _ => "" })</dd>
-                <dt>Kategori</dt><dd>@Label.Kategori(a.Kategori)</dd>
-                <dt>Pemandu</dt><dd>@if (a.PemanduId is { } pid) { <a href="/pemandu/@pid">@a.NamaPemandu</a> } else { <span>Tidak dikenal pasti</span> }</dd>
-                <dt>Syarikat</dt><dd>@(a.NamaSyarikat ?? "-")</dd>
-                <dt>Kenderaan</dt><dd>@(a.NoPendaftaran ?? "-")</dd>
-                <dt>Masa kejadian</dt><dd>@Label.Masa(a.MasaKejadian)</dd>
-                <dt>Lokasi</dt><dd>@(a.LokasiKejadian ?? "-")</dd>
-                <dt>Diterima</dt><dd>@Label.Masa(a.DiciptaPada)</dd>
-                <dt>Dikemas kini</dt><dd>@Label.Masa(a.DikemasKiniPada) @(a.DikemasKiniOleh is null ? "" : $"oleh {a.DikemasKiniOleh}")</dd>
+                <dt>@B.T("Status")</dt><dd><span class="status">@Label.StatusAduan(a.Status)</span> @(a.Berasas switch { true => B.T("· berasas"), false => B.T("· tidak berasas"), _ => "" })</dd>
+                <dt>@B.T("Kategori")</dt><dd>@Label.Kategori(a.Kategori)</dd>
+                <dt>@B.T("Pemandu")</dt><dd>@if (a.PemanduId is { } pid) { <a href="/pemandu/@pid">@a.NamaPemandu</a> } else { <span>@B.T("Tidak dikenal pasti")</span> }</dd>
+                <dt>@B.T("Syarikat")</dt><dd>@(a.NamaSyarikat ?? "-")</dd>
+                <dt>@B.T("Kenderaan")</dt><dd>@(a.NoPendaftaran ?? "-")</dd>
+                <dt>@B.T("Masa kejadian")</dt><dd>@Label.Masa(a.MasaKejadian)</dd>
+                <dt>@B.T("Lokasi")</dt><dd>@(a.LokasiKejadian ?? "-")</dd>
+                <dt>@B.T("Diterima")</dt><dd>@Label.Masa(a.DiciptaPada)</dd>
+                <dt>@B.T("Dikemas kini")</dt><dd>@Label.Masa(a.DikemasKiniPada) @(a.DikemasKiniOleh is null ? "" : B.F("oleh {0}", a.DikemasKiniOleh))</dd>
             </dl>
-            <h2>Keterangan</h2>
+            <h2>@B.T("Keterangan")</h2>
             <p style="white-space: pre-line">@a.Keterangan</p>
-            <h2>Pengadu</h2>
+            <h2>@B.T("Pengadu")</h2>
             <dl>
-                <dt>Nama</dt><dd>@(a.NamaPengadu ?? "Tanpa nama")</dd>
-                <dt>Telefon</dt><dd>@(a.TelefonPengadu ?? "-")</dd>
-                <dt>E-mel</dt><dd>@(a.EmelPengadu ?? "-")</dd>
+                <dt>@B.T("Nama")</dt><dd>@(a.NamaPengadu ?? B.T("Tanpa nama"))</dd>
+                <dt>@B.T("Telefon")</dt><dd>@(a.TelefonPengadu ?? "-")</dd>
+                <dt>@B.T("E-mel")</dt><dd>@(a.EmelPengadu ?? "-")</dd>
             </dl>
         </section>
         <section class="panel">
-            <h2>Tindakan</h2>
+            <h2>@B.T("Tindakan")</h2>
             <EditForm Model="Borang" FormName="aduan" OnSubmit="SimpanAsync" Enhance="false" class="borang">
                 <label>
-                    Status
+                    @B.T("Status")
                     <InputSelect @bind-Value="Borang.Status">
                         @foreach (var s in new[] { "BARU", "DALAM_SIASATAN", "SELESAI", "DITOLAK" })
                         {
@@ -50,55 +50,55 @@ else
                     </InputSelect>
                 </label>
                 <label>
-                    Aduan berasas? (wajib semasa menutup)
+                    @B.T("Aduan berasas? (wajib semasa menutup)")
                     <InputSelect @bind-Value="Borang.Berasas">
                         <option value="">-</option>
-                        <option value="ya">Ya: dikira dalam skor pemandu</option>
-                        <option value="tidak">Tidak</option>
+                        <option value="ya">@B.T("Ya: dikira dalam skor pemandu")</option>
+                        <option value="tidak">@B.T("Tidak")</option>
                     </InputSelect>
                 </label>
-                <label>Ditugaskan kepada <InputText @bind-Value="Borang.DitugaskanKepada" /></label>
-                <label>Maklum balas kepada pengadu <InputTextArea class="teks" @bind-Value="Borang.Catatan" maxlength="2000" /></label>
-                <div class="tindakan"><button type="submit">Simpan</button></div>
+                <label>@B.T("Ditugaskan kepada") <InputText @bind-Value="Borang.DitugaskanKepada" /></label>
+                <label>@B.T("Maklum balas kepada pengadu") <InputTextArea class="teks" @bind-Value="Borang.Catatan" maxlength="2000" /></label>
+                <div class="tindakan"><button type="submit">@B.T("Simpan")</button></div>
             </EditForm>
-            <p class="bantuan">Maklum balas dipaparkan kepada pengadu di halaman semakan status. Aduan yang ditutup boleh dibuka semula ke "Dalam siasatan".</p>
+            <p class="bantuan">@B.T("Maklum balas dipaparkan kepada pengadu di halaman semakan status. Aduan yang ditutup boleh dibuka semula ke \"Dalam siasatan\".")</p>
         </section>
     </div>
     @if (aiBoleh || triaj is not null)
     {
         <section class="panel ai-triaj">
-            <h2><Ikon Nama="ai" /> Cadangan Pembantu AI</h2>
+            <h2><Ikon Nama="ai" /> @B.T("Cadangan Pembantu AI")</h2>
             @if (triaj is { } t)
             {
                 @if (t.Sah)
                 {
                     <dl>
-                        <dt>Kategori dicadangkan</dt><dd>@Label.Kategori(t.Kategori!) @if (t.Kategori != a.Kategori) { <span class="label-kecil">berbeza daripada pilihan pengadu</span> }</dd>
-                        <dt>Keutamaan</dt><dd><span class="ai-keutamaan @t.Keutamaan!.ToLowerInvariant()">@Label.KeutamaanAi(t.Keutamaan)</span></dd>
-                        <dt>Ringkasan</dt><dd>@t.Ringkasan</dd>
-                        <dt>Cadangan tindakan</dt><dd>@t.CadanganTindakan</dd>
-                        <dt>Sebab</dt><dd>@t.Sebab</dd>
+                        <dt>@B.T("Kategori dicadangkan")</dt><dd>@Label.Kategori(t.Kategori!) @if (t.Kategori != a.Kategori) { <span class="label-kecil">@B.T("berbeza daripada pilihan pengadu")</span> }</dd>
+                        <dt>@B.T("Keutamaan")</dt><dd><span class="ai-keutamaan @t.Keutamaan!.ToLowerInvariant()">@Label.KeutamaanAi(t.Keutamaan)</span></dd>
+                        <dt>@B.T("Ringkasan")</dt><dd>@t.Ringkasan</dd>
+                        <dt>@B.T("Cadangan tindakan")</dt><dd>@t.CadanganTindakan</dd>
+                        <dt>@B.T("Sebab")</dt><dd>@t.Sebab</dd>
                     </dl>
                 }
                 else
                 {
-                    <p class="notis">Jawapan model tidak dalam format yang dijangka. Jawapan asal:</p>
+                    <p class="notis">@B.T("Jawapan model tidak dalam format yang dijangka. Jawapan asal:")</p>
                     <pre class="ai-mentah">@t.Mentah</pre>
                 }
-                <p class="kecil">Dijana @Label.Masa(t.DiciptaPada) · model @t.Model</p>
+                <p class="kecil">@B.F("Dijana {0} · model {1}", Label.Masa(t.DiciptaPada), t.Model)</p>
             }
             else
             {
-                <p>AI boleh mencadangkan kategori, keutamaan dan tindakan awal berdasarkan keterangan aduan.</p>
+                <p>@B.T("AI boleh mencadangkan kategori, keutamaan dan tindakan awal berdasarkan keterangan aduan.")</p>
             }
             @if (aiBoleh)
             {
                 <form method="post" @formname="triaj" @onsubmit="TriajAsync" data-enhance="false" data-ai-jana>
                     <AntiforgeryToken />
-                    <button type="submit" class="sekunder">@(triaj is null ? "Dapatkan cadangan AI" : "Jana semula")</button>
+                    <button type="submit" class="sekunder">@(triaj is null ? B.T("Dapatkan cadangan AI") : B.T("Jana semula"))</button>
                 </form>
             }
-            <p class="bantuan">Cadangan sahaja: AI tidak mengubah aduan. Nama, telefon dan e-mel pengadu tidak dihantar kepada model.</p>
+            <p class="bantuan">@B.T("Cadangan sahaja: AI tidak mengubah aduan. Nama, telefon dan e-mel pengadu tidak dihantar kepada model.")</p>
         </section>
     }
 }
@@ -138,14 +138,14 @@ else
     private async Task TriajAsync()
     {
         var h = await Ai.JanaTriajAsync(Id);
-        if (h.Berjaya) Nav.NavigateTo($"/aduan/{Id}?mesej={Uri.EscapeDataString("Cadangan AI dijana.")}"); else ralat = h.Ralat;
+        if (h.Berjaya) Nav.NavigateTo($"/aduan/{Id}?mesej={Uri.EscapeDataString(B.T("Cadangan AI dijana."))}"); else ralat = h.Ralat;
     }
 
     private async Task SimpanAsync()
     {
         bool? berasas = Borang.Berasas switch { "ya" => true, "tidak" => false, _ => null };
         var h = await Api.KemasKiniAduanAsync(Id, new KemasKiniAduanMasuk(Borang.Status ?? "", berasas, Borang.Catatan, Borang.DitugaskanKepada));
-        if (h.Berjaya) Nav.NavigateTo($"/aduan/{Id}?mesej={Uri.EscapeDataString("Aduan dikemas kini.")}"); else ralat = h.Ralat;
+        if (h.Berjaya) Nav.NavigateTo($"/aduan/{Id}?mesej={Uri.EscapeDataString(B.T("Aduan dikemas kini."))}"); else ralat = h.Ralat;
     }
 
     public sealed class BorangAduan

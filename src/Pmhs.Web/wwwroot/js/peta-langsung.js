@@ -16,21 +16,21 @@
         if (teks !== undefined && teks !== null) n.textContent = teks;
         return n;
     }
-    var fmtMasa = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-    var fmtPenuh = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-    var LABEL_STATUS = { BERGERAK: "Bergerak", BERHENTI: "Berhenti", TIADA_ISYARAT: "Tiada isyarat" };
+    var fmtMasa = new Intl.DateTimeFormat(pmhsT.lokal, { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    var fmtPenuh = new Intl.DateTimeFormat(pmhsT.lokal, { timeZone: "Asia/Kuala_Lumpur", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    var LABEL_STATUS = { BERGERAK: pmhsT("Bergerak"), BERHENTI: pmhsT("Berhenti"), TIADA_ISYARAT: pmhsT("Tiada isyarat") };
     var WARNA = { BERGERAK: "#2e7d32", BERHENTI: "#f9a825", TIADA_ISYARAT: "#78909c" };
-    var ARAH = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"];
+    var ARAH = pmhsT("U TL T TG S BD B BL").split(" ");
 
     function lalu(ms) {
         if (!ms) return "-";
         var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-        if (s < 60) return s + " s lalu";
-        if (s < 3600) return Math.floor(s / 60) + " min lalu";
-        if (s < 86400) return Math.floor(s / 3600) + " jam lalu";
-        return Math.floor(s / 86400) + " hari lalu";
+        if (s < 60) return pmhsT("{0} s lalu", s);
+        if (s < 3600) return pmhsT("{0} min lalu", Math.floor(s / 60));
+        if (s < 86400) return pmhsT("{0} jam lalu", Math.floor(s / 3600));
+        return pmhsT("{0} hari lalu", Math.floor(s / 86400));
     }
-    function laju(v) { return v === null || v === undefined ? "-" : Math.round(v) + " km/j"; }
+    function laju(v) { return v === null || v === undefined ? "-" : Math.round(v) + " " + pmhsT("km/j"); }
     function arahTeks(d) { return d === null || d === undefined ? "-" : Math.round(d) + "° (" + ARAH[Math.round(d / 45) % 8] + ")"; }
 
     // datetime-local values are Malaysia time (UTC+8, no daylight saving).
@@ -48,9 +48,9 @@
     function ambilAktif(url) {
         return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
             if (r.status === 401) { window.location.reload(); throw new Error("sesi tamat"); }
-            if (r.status === 404) throw new Error("Kenderaan tidak dijumpai atau di luar skop syarikat anda.");
+            if (r.status === 404) throw new Error(pmhsT("Kenderaan tidak dijumpai atau di luar skop syarikat anda."));
             if (r.status === 400) return r.json().then(function (p) {
-                var m = p && p.errors ? Object.keys(p.errors).map(function (k) { return p.errors[k].join(" "); }).join(" ") : "Permintaan tidak sah.";
+                var m = p && p.errors ? Object.keys(p.errors).map(function (k) { return p.errors[k].join(" "); }).join(" ") : pmhsT("Permintaan tidak sah.");
                 throw new Error(m);
             });
             if (!r.ok) throw new Error("HTTP " + r.status);
@@ -267,7 +267,7 @@
                 m.setLngLat(f.geometry.coordinates);
             }
             m.getElement().textContent = p.point_count_abbreviated;
-            m.getElement().setAttribute("aria-label", p.point_count_abbreviated + " kenderaan");
+            m.getElement().setAttribute("aria-label", pmhsT("{0} kenderaan", p.point_count_abbreviated));
             m.setLngLat(f.geometry.coordinates).addTo(map);
             baru[id] = m;
         });
@@ -486,7 +486,7 @@
         semua.sort(function (a, b) { return (b.amaran > 0) - (a.amaran > 0) || (a.no < b.no ? -1 : a.no > b.no ? 1 : 0); });
         var tunjuk = semua.slice(0, 300);
         var frag = document.createDocumentFragment();
-        if (tunjuk.length === 0) frag.appendChild(buat("li", "kosong", "Tiada kenderaan sepadan dengan penapis."));
+        if (tunjuk.length === 0) frag.appendChild(buat("li", "kosong", pmhsT("Tiada kenderaan sepadan dengan penapis.")));
         tunjuk.forEach(function (v) {
             var st = status(v);
             var li = buat("li", v.no === pilihan ? "dipilih" : "");
@@ -496,7 +496,7 @@
             var titik = buat("span", "titik " + (v.amaran > 0 ? "amaran" : st === "BERGERAK" ? "bergerak" : st === "BERHENTI" ? "berhenti" : "tiada"));
             var utama = buat("span", "pl-baris-utama");
             utama.appendChild(buat("strong", null, v.no));
-            utama.appendChild(buat("span", "kecil", [nama.mod[v.mod] || (v.berdaftar ? v.mod : "Belum didaftar"), v.syarikat].filter(Boolean).join(" · ")));
+            utama.appendChild(buat("span", "kecil", [nama.mod[v.mod] || (v.berdaftar ? v.mod : pmhsT("Belum didaftar")), v.syarikat].filter(Boolean).join(" · ")));
             var kanan = buat("span", "pl-baris-kanan");
             kanan.appendChild(buat("span", null, st === "TIADA_ISYARAT" ? LABEL_STATUS[st] : laju(v.laju)));
             kanan.appendChild(buat("span", "kecil", lalu(v.masa)));
@@ -505,7 +505,7 @@
             li.appendChild(b);
             frag.appendChild(li);
         });
-        if (semua.length > tunjuk.length) frag.appendChild(buat("li", "kosong", "… dan " + (semua.length - tunjuk.length) + " lagi. Gunakan penapis atau carian."));
+        if (semua.length > tunjuk.length) frag.appendChild(buat("li", "kosong", pmhsT("… dan {0} lagi. Gunakan penapis atau carian.", semua.length - tunjuk.length)));
         ul.replaceChildren(frag);
     }
 
@@ -526,7 +526,7 @@
 
         var ul = $("pl-amaran");
         var frag = document.createDocumentFragment();
-        if (dipapar.length === 0) frag.appendChild(buat("li", "kosong", "Tiada amaran belum diakui dalam 24 jam lepas."));
+        if (dipapar.length === 0) frag.appendChild(buat("li", "kosong", pmhsT("Tiada amaran belum diakui dalam 24 jam lepas.")));
         dipapar.slice(0, 100).forEach(function (a) {
             var li = buat("li", "tahap-" + String(a.tahap).toLowerCase());
             var d1 = buat("div");
@@ -538,7 +538,7 @@
             d1.appendChild(buat("span", "label-tahap", a.tahap));
             li.appendChild(d1);
             var d2 = buat("div", "kecil", a.mesej + " · " + fmtPenuh.format(new Date(a.masa)) + " ");
-            var p = buat("a", null, a.rakamanId ? "Playback" : "Jejak");
+            var p = buat("a", null, pmhsT(a.rakamanId ? "Playback" : "Jejak"));
             p.href = a.rakamanId ? "/telematik/main-semula?rakaman=" + a.rakamanId
                 : "/telematik/main-semula?no=" + encodeURIComponent(a.noPendaftaran) + "&dari=" + encodeURIComponent(new Date(Date.parse(a.masa) - 300000).toISOString())
                   + "&hingga=" + encodeURIComponent(new Date(Date.parse(a.masa) + 300000).toISOString());
@@ -559,9 +559,9 @@
         $("pl-butiran-kosong").hidden = true;
         $("pl-butiran").hidden = false;
         $("pl-b-no").textContent = no;
-        $("pl-b-dl").replaceChildren(buat("dt", null, "Memuatkan…"));
+        $("pl-b-dl").replaceChildren(buat("dt", null, pmhsT("Memuatkan…")));
         $("pl-b-amaran").replaceChildren();
-        $("pl-ms-bantuan").textContent = "Maksimum " + tetapan.julatMainSemulaMaksJam + " jam.";
+        $("pl-ms-bantuan").textContent = pmhsT("Maksimum {0} jam.", tetapan.julatMainSemulaMaksJam);
         var kini = Date.now();
         $("pl-ms-dari").value = keInputMyt(kini - 3600000);
         $("pl-ms-hingga").value = keInputMyt(kini);
@@ -607,10 +607,10 @@
             lukisButiranLangsung();
             var ul = $("pl-b-amaran");
             ul.replaceChildren();
-            if (d.amaran.length === 0) ul.appendChild(buat("li", "kosong", "Tiada amaran."));
+            if (d.amaran.length === 0) ul.appendChild(buat("li", "kosong", pmhsT("Tiada amaran.")));
             d.amaran.forEach(function (a) {
                 var li = buat("li", "tahap-" + String(a.tahap).toLowerCase());
-                li.appendChild(buat("div", null, fmtPenuh.format(new Date(a.masa)) + " · " + a.jenis.replace(/_/g, " ").toLowerCase() + (a.diakuiPada ? " (diakui)" : "")));
+                li.appendChild(buat("div", null, fmtPenuh.format(new Date(a.masa)) + " · " + pmhsT(a.jenis.replace(/_/g, " ").toLowerCase()) + (a.diakuiPada ? " " + pmhsT("(diakui)") : "")));
                 li.appendChild(buat("div", "kecil", a.mesej));
                 ul.appendChild(li);
             });
@@ -653,23 +653,23 @@
         s.textContent = LABEL_STATUS[st];
         var dl = $("pl-b-dl");
         dl.replaceChildren();
-        baris(dl, "Syarikat", (d.namaSyarikat || "-") + " (" + d.syarikat + ")");
-        baris(dl, "Mod", d.namaMod || (d.berdaftar ? d.mod : "Belum didaftarkan dalam Modul Pentadbiran"));
+        baris(dl, pmhsT("Syarikat"), (d.namaSyarikat || "-") + " (" + d.syarikat + ")");
+        baris(dl, pmhsT("Mod"), d.namaMod || (d.berdaftar ? d.mod : pmhsT("Belum didaftarkan dalam Modul Pentadbiran")));
         var lebih = d.hadLajuKmj && v.laju > d.hadLajuKmj;
-        baris(dl, "Kelajuan", laju(v.laju) + (d.hadLajuKmj ? " (had " + d.hadLajuKmj + ")" : "") + (lebih ? " ⚠ melebihi had" : ""));
-        baris(dl, "Arah", arahTeks(v.arah));
-        baris(dl, "Isyarat terakhir", v.masa ? fmtPenuh.format(new Date(v.masa)) + " (" + lalu(v.masa) + ")" : "-");
-        baris(dl, "Lokasi", v.lat !== null && v.lat !== undefined ? v.lat.toFixed(5) + ", " + v.lon.toFixed(5) : "-");
-        baris(dl, "Negeri / daerah", [d.negeri, d.daerah].filter(Boolean).join(" / ") || (v.negeri ? nama.negeri[v.negeri] : null));
-        baris(dl, "Pemandu", d.pemandu ? d.pemandu.nama + " (sejak " + fmtPenuh.format(new Date(d.pemandu.sejak)) + ")" : "Tiada pemandu ditugaskan");
+        baris(dl, pmhsT("Kelajuan"), laju(v.laju) + (d.hadLajuKmj ? " " + pmhsT("(had {0})", d.hadLajuKmj) : "") + (lebih ? " ⚠ " + pmhsT("melebihi had") : ""));
+        baris(dl, pmhsT("Arah"), arahTeks(v.arah));
+        baris(dl, pmhsT("Isyarat terakhir"), v.masa ? fmtPenuh.format(new Date(v.masa)) + " (" + lalu(v.masa) + ")" : "-");
+        baris(dl, pmhsT("Lokasi"), v.lat !== null && v.lat !== undefined ? v.lat.toFixed(5) + ", " + v.lon.toFixed(5) : "-");
+        baris(dl, pmhsT("Negeri / daerah"), [d.negeri, d.daerah].filter(Boolean).join(" / ") || (v.negeri ? nama.negeri[v.negeri] : null));
+        baris(dl, pmhsT("Pemandu"), d.pemandu ? d.pemandu.nama + " " + pmhsT("(sejak {0})", fmtPenuh.format(new Date(d.pemandu.sejak))) : pmhsT("Tiada pemandu ditugaskan"));
         if (d.perjalanan) {
             var p = d.perjalanan;
-            baris(dl, "Laluan", p.laluanKod + " · " + p.laluanNama);
-            baris(dl, "Perjalanan", fmtMasa.format(new Date(p.rancangBertolak)).slice(0, 5) + "–" + fmtMasa.format(new Date(p.rancangTiba)).slice(0, 5)
-                + " · hentian " + p.hentianDilawati + "/" + p.hentianJumlah);
+            baris(dl, pmhsT("Laluan"), p.laluanKod + " · " + p.laluanNama);
+            baris(dl, pmhsT("Perjalanan"), fmtMasa.format(new Date(p.rancangBertolak)).slice(0, 5) + "–" + fmtMasa.format(new Date(p.rancangTiba)).slice(0, 5)
+                + " · " + pmhsT("hentian {0}/{1}", p.hentianDilawati, p.hentianJumlah));
         }
         if (d.kategoriPermit || d.noPermit) baris(dl, "Permit", [d.kategoriPermit, d.noPermit].filter(Boolean).join(" · "));
-        baris(dl, "Sumber data", d.sumber);
+        baris(dl, pmhsT("Sumber data"), d.sumber);
     }
 
     function ikutKenderaan() {
@@ -682,7 +682,7 @@
         ikut = ya;
         var b = $("pl-ikut");
         b.setAttribute("aria-pressed", ya ? "true" : "false");
-        b.textContent = ya ? "Berhenti ikut" : "Ikut kenderaan";
+        b.textContent = ya ? pmhsT("Berhenti ikut") : pmhsT("Ikut kenderaan");
         if (ya) ikutKenderaan();
     }
 
@@ -695,15 +695,15 @@
     function muatMainSemula() {
         var dari = dariInputMyt($("pl-ms-dari").value), hingga = dariInputMyt($("pl-ms-hingga").value);
         var bantuan = $("pl-ms-bantuan");
-        if (isNaN(dari) || isNaN(hingga) || dari >= hingga) { bantuan.textContent = "Masa mula mesti sebelum masa tamat."; return; }
-        if (hingga - dari > tetapan.julatMainSemulaMaksJam * 3600000) { bantuan.textContent = "Julat maksimum " + tetapan.julatMainSemulaMaksJam + " jam."; return; }
+        if (isNaN(dari) || isNaN(hingga) || dari >= hingga) { bantuan.textContent = pmhsT("Masa mula mesti sebelum masa tamat."); return; }
+        if (hingga - dari > tetapan.julatMainSemulaMaksJam * 3600000) { bantuan.textContent = pmhsT("Julat maksimum {0} jam.", tetapan.julatMainSemulaMaksJam); return; }
         var no = pilihan;
-        bantuan.textContent = "Memuatkan jejak…";
+        bantuan.textContent = pmhsT("Memuatkan jejak…");
         ambilAktif(el.dataset.jejak + "?no=" + encodeURIComponent(no) + "&dari=" + encodeURIComponent(new Date(dari).toISOString()) + "&hingga=" + encodeURIComponent(new Date(hingga).toISOString()))
             .then(function (d) {
                 if (pilihan !== no) return;
-                if (!d.sampel.length) { bantuan.textContent = "Tiada data GPS dalam tempoh ini."; return; }
-                bantuan.textContent = d.sampel.length + " titik, " + d.amaran.length + " amaran.";
+                if (!d.sampel.length) { bantuan.textContent = pmhsT("Tiada data GPS dalam tempoh ini."); return; }
+                bantuan.textContent = pmhsT("{0} titik, {1} amaran.", d.sampel.length, d.amaran.length);
                 mulaMainSemula(no, d);
             })
             .catch(function (e) { bantuan.textContent = e.message; });
@@ -727,7 +727,7 @@
         d.sampel.forEach(function (s) { b.extend([s.longitud, s.latitud]); });
         map.fitBounds(b, { padding: 60, maxZoom: 16 });
         $("pl-main-semula-bar").hidden = false;
-        $("pl-ms-tajuk").textContent = "Main semula " + no;
+        $("pl-ms-tajuk").textContent = pmhsT("Main semula {0}", no);
         $("pl-ms-gelangsar").max = String(d.sampel.length - 1);
         paparMain(masa[0]);
     }
@@ -769,13 +769,13 @@
         if (m.berjalan) { hentiMain(); return; }
         if (m.jam >= m.masa[m.masa.length - 1]) paparMain(m.masa[0]);
         m.berjalan = true; m.akhir = null;
-        $("pl-ms-main").textContent = "⏸ Jeda";
+        $("pl-ms-main").textContent = pmhsT("⏸ Jeda");
         requestAnimationFrame(langkahMain);
     }
 
     function hentiMain() {
         if (mainSemula) mainSemula.berjalan = false;
-        $("pl-ms-main").textContent = "▶ Main";
+        $("pl-ms-main").textContent = pmhsT("▶ Main");
     }
 
     function tamatMainSemula() {
@@ -815,11 +815,11 @@
         sumber.addEventListener("snapshot", function (e) {
             hentiTinjau();
             terimaSnapshot(JSON.parse(e.data));
-            keadaan("langsung", "Langsung · dikemas kini setiap " + tetapan.selangTolakSaat + " saat");
+            keadaan("langsung", pmhsT("Langsung · dikemas kini setiap {0} saat", tetapan.selangTolakSaat));
         });
         sumber.addEventListener("kedudukan", function (e) { if (tetapan) terimaKedudukan(JSON.parse(e.data)); });
         sumber.addEventListener("amaran", function (e) { if (tetapan) terimaAmaran(JSON.parse(e.data)); });
-        sumber.onopen = function () { if (tetapan) keadaan("langsung", "Langsung · dikemas kini setiap " + tetapan.selangTolakSaat + " saat"); };
+        sumber.onopen = function () { if (tetapan) keadaan("langsung", pmhsT("Langsung · dikemas kini setiap {0} saat", tetapan.selangTolakSaat)); };
         sumber.onerror = function () {
             // CONNECTING: EventSource retries by itself (normal when the stream ends at token expiry).
             // CLOSED: the portal refused (session ended, proxy without streaming): fall back to polling and try again later.
@@ -829,7 +829,7 @@
                 clearTimeout(cubaStrim);
                 cubaStrim = setTimeout(sambung, 60000);
             } else {
-                keadaan("menyambung", "Menyambung semula…");
+                keadaan("menyambung", pmhsT("Menyambung semula…"));
             }
         };
     }
@@ -839,7 +839,7 @@
         var sekali = function () {
             ambil(el.dataset.sumber).then(function (d) {
                 terimaSnapshot(d);
-                keadaan("tinjau", "Tinjauan setiap " + tetapan.selangTinjauSaat + " saat (tolakan langsung tidak tersedia)");
+                keadaan("tinjau", pmhsT("Tinjauan setiap {0} saat (tolakan langsung tidak tersedia)", tetapan.selangTinjauSaat));
             }).catch(function (e) { keadaan("terputus", "Terputus: " + e.message); });
         };
         sekali();
@@ -850,7 +850,7 @@
         if (tinjau) { clearInterval(tinjau); tinjau = null; }
     }
 
-    // Status goes stale without new data ("Tiada isyarat" after minit_aktif): recount every 15 s.
+    // Status goes stale without new data (pmhsT("Tiada isyarat") after minit_aktif): recount every 15 s.
     setInterval(function () { if (tetapan) jadual(true); }, 15000);
 
     // ------------------------------------------------------------------ controls
@@ -919,15 +919,15 @@
         ambil(el.dataset.haba + (jenis ? "?jenis=" + encodeURIComponent(jenis) : "")).then(function (d) {
             haba.data = d;
             var pilih = $("pl-haba-jenis"), semasa = pilih.value;
-            pilih.replaceChildren(buat("option", null, "Semua jenis"));
+            pilih.replaceChildren(buat("option", null, pmhsT("Semua jenis")));
             pilih.firstChild.value = "";
             d.jenis.forEach(function (j) { var o = buat("option", null, j.nama + " (" + j.bilangan + ")"); o.value = j.kod; pilih.appendChild(o); });
             pilih.value = semasa;
             map.getSource("haba").setData({ type: "FeatureCollection", features: d.titik.map(function (t) {
                 return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [t[0], t[1]] } };
             }) });
-            $("pl-haba-ringkasan").textContent = "(" + d.titik.length + (d.terpotong ? "+" : "") + " insiden, " + d.jam + " jam lepas)";
-        }).catch(function (e) { $("pl-haba-ringkasan").textContent = "(gagal dimuatkan: " + e.message + ")"; });
+            $("pl-haba-ringkasan").textContent = pmhsT("({0} insiden, {1} jam lepas)", d.titik.length + (d.terpotong ? "+" : ""), d.jam);
+        }).catch(function (e) { $("pl-haba-ringkasan").textContent = pmhsT("(gagal dimuatkan: {0})", e.message); });
     }
     $("pl-lapis-haba").addEventListener("change", function () {
         var ya = this.checked;
@@ -956,12 +956,12 @@
         for (var i = 1; i < ukur.titik.length; i++) jumlah += jarakM(ukur.titik[i - 1], ukur.titik[i]);
         if (ukur.label) { ukur.label.remove(); ukur.label = null; }
         if (ukur.titik.length) {
-            var d = buat("div", "pl-ukur-label", ukur.titik.length > 1 ? teksJarak(jumlah) : "Klik titik seterusnya");
+            var d = buat("div", "pl-ukur-label", ukur.titik.length > 1 ? teksJarak(jumlah) : pmhsT("Klik titik seterusnya"));
             d.dataset.testid = "pl-ukur-jarak";
             ukur.label = new maplibregl.Marker({ element: d, anchor: "bottom-left", offset: [8, -6] }).setLngLat(ukur.titik[ukur.titik.length - 1]).addTo(map);
         }
         butangUkur.setAttribute("aria-pressed", ukur.aktif ? "true" : "false");
-        butangUkur.title = ukur.aktif ? "Selesai mengukur (Esc)" : ukur.titik.length ? "Padam ukuran" : "Ukur jarak";
+        butangUkur.title = ukur.aktif ? "Selesai mengukur (Esc)" : ukur.titik.length ? "Padam ukuran" : pmhsT("Ukur jarak");
         butangUkur.textContent = ukur.aktif ? "✓" : ukur.titik.length ? "×" : "";
     }
     function tamatUkur() {
@@ -973,7 +973,7 @@
     var butangUkur = buat("button", "pl-ukur-butang");
     butangUkur.type = "button";
     butangUkur.id = "pl-ukur";
-    butangUkur.setAttribute("aria-label", "Ukur jarak");
+    butangUkur.setAttribute("aria-label", pmhsT("Ukur jarak"));
     butangUkur.addEventListener("click", function () {
         if (ukur.aktif) { tamatUkur(); return; }
         if (ukur.titik.length) { ukur.titik = []; lukisUkur(); return; }
@@ -1001,14 +1001,14 @@
         var dari = dariInputMyt($("pl-ms-dari").value), hingga = dariInputMyt($("pl-ms-hingga").value);
         var bantuan = $("pl-ms-bantuan");
         if (!pilihan) return;
-        if (isNaN(dari) || isNaN(hingga) || dari >= hingga) { bantuan.textContent = "Masa mula mesti sebelum masa tamat."; return; }
-        if (hingga - dari > tetapan.julatMainSemulaMaksJam * 3600000) { bantuan.textContent = "Julat maksimum " + tetapan.julatMainSemulaMaksJam + " jam."; return; }
+        if (isNaN(dari) || isNaN(hingga) || dari >= hingga) { bantuan.textContent = pmhsT("Masa mula mesti sebelum masa tamat."); return; }
+        if (hingga - dari > tetapan.julatMainSemulaMaksJam * 3600000) { bantuan.textContent = pmhsT("Julat maksimum {0} jam.", tetapan.julatMainSemulaMaksJam); return; }
         var a = document.createElement("a");
         a.href = el.dataset.eksport + "?no=" + encodeURIComponent(pilihan) + "&dari=" + encodeURIComponent(new Date(dari).toISOString())
             + "&hingga=" + encodeURIComponent(new Date(hingga).toISOString()) + "&format=" + format;
         a.download = "";
         document.body.appendChild(a); a.click(); a.remove();
-        bantuan.textContent = "Fail " + format.toUpperCase() + " dimuat turun (direkod dalam jejak audit).";
+        bantuan.textContent = pmhsT("Fail {0} dimuat turun (direkod dalam jejak audit).", format.toUpperCase());
     }
     $("pl-eksport-gpx").addEventListener("click", function () { eksport("gpx"); });
     $("pl-eksport-kml").addEventListener("click", function () { eksport("kml"); });
@@ -1026,15 +1026,15 @@
         var kod = senarai[kiosk.indeks];
         penapis.negeri = kod;
         $("pl-negeri").value = kod;
-        $("pl-kiosk-paparan").textContent = kod ? (nama.negeri[kod] || kod) : "Seluruh negara";
+        $("pl-kiosk-paparan").textContent = kod ? (nama.negeri[kod] || kod) : pmhsT("Seluruh negara");
         jadual(true);
         muatKeSemua();
     }
     function jamKiosk() {
-        $("pl-kiosk-jam").textContent = new Date().toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $("pl-kiosk-jam").textContent = new Date().toLocaleString(pmhsT.lokal, { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
         var belum = amaran.filter(function (a) { return !a.diakuiPada; });
         var t = $("pl-kiosk-amaran");
-        t.textContent = belum.length ? belum.length + " amaran belum diakui · terkini: " + belum[0].noPendaftaran + " " + belum[0].mesej : "Tiada amaran belum diakui";
+        t.textContent = belum.length ? pmhsT("{0} amaran belum diakui · terkini: {1}", belum.length, belum[0].noPendaftaran + " " + belum[0].mesej) : pmhsT("Tiada amaran belum diakui");
         t.dataset.ada = belum.length ? "1" : "";
     }
     function mulaKiosk(skrinPenuh) {
@@ -1044,7 +1044,7 @@
         document.documentElement.classList.add("pl-kiosk");
         $("pl-kiosk-bar").hidden = false;
         $("pl-kiosk-jeda").setAttribute("aria-pressed", "false");
-        $("pl-kiosk-jeda").textContent = "Jeda putaran";
+        $("pl-kiosk-jeda").textContent = pmhsT("Jeda putaran");
         if (skrinPenuh && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { /* not allowed */ });
         setTimeout(function () { map.resize(); tunjukPaparanKiosk(); }, 150);
         jamKiosk();
@@ -1071,7 +1071,7 @@
     $("pl-kiosk-jeda").addEventListener("click", function () {
         kiosk.jeda = !kiosk.jeda;
         this.setAttribute("aria-pressed", kiosk.jeda ? "true" : "false");
-        this.textContent = kiosk.jeda ? "Sambung putaran" : "Jeda putaran";
+        this.textContent = kiosk.jeda ? pmhsT("Sambung putaran") : pmhsT("Jeda putaran");
     });
 
     map.on("load", sambung);

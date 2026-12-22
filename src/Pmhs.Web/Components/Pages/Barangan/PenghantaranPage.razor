@@ -4,85 +4,83 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Penghantaran barangan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Penghantaran barangan · PMHS 2.0")</PageTitle>
 
-<h1>Penghantaran barangan</h1>
+<h1>@B.T("Penghantaran barangan")</h1>
 
-<ButangEksport Sumber="@("api/barangan/penghantaran" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("semua", Status is "TIBA" or "DIBATALKAN" ? "true" : null)))" Tajuk="Penghantaran barangan" />
+<ButangEksport Sumber="@("api/barangan/penghantaran" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("semua", Status is "TIBA" or "DIBATALKAN" ? "true" : null)))" Tajuk="@B.T("Penghantaran barangan")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <div class="kad-kpi">
-    <div class="kad bergerak"><span>Dalam perjalanan</span><span class="nilai">@senarai.Count(p => p.Status == "DALAM_PERJALANAN")</span></div>
-    <div class="kad"><span>Dirancang</span><span class="nilai">@senarai.Count(p => p.Status == "DIRANCANG")</span></div>
-    <div class="kad amaran"><span>Lebih muatan</span><span class="nilai">@senarai.Count(p => p.LebihMuatan)</span></div>
-    <div class="kad berhenti"><span>Muatan berbahaya</span><span class="nilai">@senarai.Count(p => p.JenisMuatan == "BERBAHAYA" && p.Status == "DALAM_PERJALANAN")</span></div>
+    <div class="kad bergerak"><span>@B.T("Dalam perjalanan")</span><span class="nilai">@senarai.Count(p => p.Status == "DALAM_PERJALANAN")</span></div>
+    <div class="kad"><span>@B.T("Dirancang")</span><span class="nilai">@senarai.Count(p => p.Status == "DIRANCANG")</span></div>
+    <div class="kad amaran"><span>@B.T("Lebih muatan")</span><span class="nilai">@senarai.Count(p => p.LebihMuatan)</span></div>
+    <div class="kad berhenti"><span>@B.T("Muatan berbahaya")</span><span class="nilai">@senarai.Count(p => p.JenisMuatan == "BERBAHAYA" && p.Status == "DALAM_PERJALANAN")</span></div>
 </div>
 
-<div id="peta-penghantaran" class="peta" role="region" aria-label="Peta penghantaran: klik untuk memilih destinasi" data-geojson="@geo"
+<div id="peta-penghantaran" class="peta" role="region" aria-label="@B.T("Peta penghantaran: klik untuk memilih destinasi")" data-geojson="@geo"
      data-klik="dest-lat,dest-lon"></div>
 
 <AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
     <section class="panel">
-        <h2>Penghantaran baharu</h2>
+        <h2>@B.T("Penghantaran baharu")</h2>
         <EditForm Model="Borang" FormName="penghantaran" OnSubmit="CiptaAsync" Enhance="false" class="borang sebaris">
-            <label>No. pendaftaran <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. BKT1234" /></label>
+            <label>@B.T("No. pendaftaran") <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="@B.T("cth. BKT1234")" /></label>
             <label>
-                Jenis muatan
+                @B.T("Jenis muatan")
                 <InputSelect @bind-Value="Borang.JenisMuatan">
                     @foreach (var m in Label.JenisMuatan)
                     {
-                        <option value="@m.Kod">@m.Nama</option>
+                        <option value="@m.Kod">@B.D(m.Nama)</option>
                     }
                 </InputSelect>
             </label>
-            <label>No. UN <InputText @bind-Value="Borang.NoUn" placeholder="cth. UN1203" class="pendek" /></label>
-            <label>Berat muatan (kg) <InputNumber @bind-Value="Borang.BeratMuatanKg" min="0" max="100000" required /></label>
-            <label>Keterangan <InputText @bind-Value="Borang.KeteranganMuatan" placeholder="cth. petrol RON95" /></label>
-            <label>Asal <InputText @bind-Value="Borang.AsalNama" required placeholder="cth. Depot Port Klang" /></label>
-            <label>Lat. asal <InputNumber @bind-Value="Borang.AsalLatitud" step="any" class="pendek" /></label>
-            <label>Lon. asal <InputNumber @bind-Value="Borang.AsalLongitud" step="any" class="pendek" /></label>
-            <label>Destinasi <InputText @bind-Value="Borang.DestinasiNama" required placeholder="cth. Stesen minyak Bentong" /></label>
-            <label>Lat. destinasi <InputNumber id="dest-lat" @bind-Value="Borang.DestinasiLatitud" step="any" required class="pendek" /></label>
-            <label>Lon. destinasi <InputNumber id="dest-lon" @bind-Value="Borang.DestinasiLongitud" step="any" required class="pendek" /></label>
-            <label>Rancang bertolak <InputText type="datetime-local" @bind-Value="Borang.RancangBertolak" /></label>
-            <label>ETA dirancang <InputText type="datetime-local" @bind-Value="Borang.EtaRancang" /></label>
-            <div class="tindakan"><button type="submit">Cipta</button></div>
+            <label>@B.T("No. UN") <InputText @bind-Value="Borang.NoUn" placeholder="@B.T("cth. UN1203")" class="pendek" /></label>
+            <label>@B.T("Berat muatan (kg)") <InputNumber @bind-Value="Borang.BeratMuatanKg" min="0" max="100000" required /></label>
+            <label>@B.T("Keterangan") <InputText @bind-Value="Borang.KeteranganMuatan" placeholder="@B.T("cth. petrol RON95")" /></label>
+            <label>@B.T("Asal") <InputText @bind-Value="Borang.AsalNama" required placeholder="@B.T("cth. Depot Port Klang")" /></label>
+            <label>@B.T("Lat. asal") <InputNumber @bind-Value="Borang.AsalLatitud" step="any" class="pendek" /></label>
+            <label>@B.T("Lon. asal") <InputNumber @bind-Value="Borang.AsalLongitud" step="any" class="pendek" /></label>
+            <label>@B.T("Destinasi") <InputText @bind-Value="Borang.DestinasiNama" required placeholder="@B.T("cth. Stesen minyak Bentong")" /></label>
+            <label>@B.T("Lat. destinasi") <InputNumber id="dest-lat" @bind-Value="Borang.DestinasiLatitud" step="any" required class="pendek" /></label>
+            <label>@B.T("Lon. destinasi") <InputNumber id="dest-lon" @bind-Value="Borang.DestinasiLongitud" step="any" required class="pendek" /></label>
+            <label>@B.T("Rancang bertolak") <InputText type="datetime-local" @bind-Value="Borang.RancangBertolak" /></label>
+            <label>@B.T("ETA dirancang") <InputText type="datetime-local" @bind-Value="Borang.EtaRancang" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Cipta")</button></div>
         </EditForm>
-        <p class="bantuan">Klik peta untuk destinasi. Muatan berbahaya mesti ada no. UN; semasa dalam perjalanan, kenderaan ini tertakluk kepada zon larangan
-            "muatan berbahaya sahaja". Lebih muatan dikira jika BTM + muatan melebihi BDM kenderaan (daftar BTM/BDM pada
-            <a href="/barangan/pematuhan">pematuhan kenderaan</a>). Penghantaran bermula dan tamat secara automatik apabila kenderaan meninggalkan asal
-            dan memasuki radius destinasi. GUESS: ETA = jarak lurus x 1.3 / purata laju 30 minit terakhir, sehingga enjin laluan (OSRM) dipasang.</p>
+        <p class="bantuan">@B.T("Klik peta untuk destinasi. Muatan berbahaya mesti ada no. UN; semasa dalam perjalanan, kenderaan ini tertakluk kepada zon larangan \"muatan berbahaya sahaja\". Lebih muatan dikira jika BTM + muatan melebihi BDM kenderaan (daftar BTM/BDM pada")
+            <a href="/barangan/pematuhan">@B.T("pematuhan kenderaan")</a>@B.T("). Penghantaran bermula dan tamat secara automatik apabila kenderaan meninggalkan asal dan memasuki radius destinasi. GUESS: ETA = jarak lurus x 1.3 / purata laju 30 minit terakhir, sehingga enjin laluan (OSRM) dipasang.")</p>
     </section>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Senarai penghantaran</h2>
+    <h2>@B.T("Senarai penghantaran")</h2>
     <form method="get" class="penapis" data-enhance="false">
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
         <label>
-            Status
+            @B.T("Status")
             <select name="status">
-                <option value="">Aktif</option>
+                <option value="">@B.T("Aktif")</option>
                 @foreach (var s in new[] { "DIRANCANG", "DALAM_PERJALANAN", "TIBA", "DIBATALKAN" })
                 {
                     <option value="@s" selected="@(s == Status)">@Label.StatusPenghantaran(s)</option>
                 }
             </select>
         </label>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (senarai.Count == 0)
     {
-        <p>Tiada penghantaran.</p>
+        <p>@B.T("Tiada penghantaran.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>Rujukan</th><th>Kenderaan</th><th>Muatan</th><th>Berat</th><th>Asal → destinasi</th><th>Status</th><th>ETA</th><th>Baki</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Rujukan")</th><th>@B.T("Kenderaan")</th><th>@B.T("Muatan")</th><th>@B.T("Berat")</th><th>@B.T("Asal → destinasi")</th><th>@B.T("Status")</th><th>ETA</th><th>@B.T("Baki")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var p in senarai)
                     {
@@ -94,7 +92,7 @@
                                 @p.BeratMuatanKg.ToString("N0", CultureInfo.InvariantCulture) kg
                                 @if (p.LebihMuatan)
                                 {
-                                    <span class="status buruk">Lebih muatan</span>
+                                    <span class="status buruk">@B.T("Lebih muatan")</span>
                                 }
                             </td>
                             <td>@p.AsalNama → @p.DestinasiNama</td>
@@ -102,18 +100,18 @@
                             <td>
                                 @if (p.Status == "TIBA")
                                 {
-                                    <span>Tiba @Label.Masa(p.SebenarTiba)</span>
+                                    <span>@B.F("Tiba {0}", Label.Masa(p.SebenarTiba))</span>
                                 }
                                 else
                                 {
                                     <span>@Label.Masa(p.EtaSemasa ?? p.EtaRancang)</span>
                                     @if (p.EtaRancang is { } r && p.EtaSemasa is { } s && s > r.AddMinutes(30))
                                     {
-                                        <span class="status buruk">Lewat</span>
+                                        <span class="status buruk">@B.T("Lewat")</span>
                                     }
                                 }
                             </td>
-                            <td>@(p.JarakBakiKm is { } km ? $"{km:0} km" : "-")</td>
+                            <td>@(p.JarakBakiKm is { } km ? B.F("{0:0} km", km) : "-")</td>
                             <td>
                                 <AuthorizeView Roles="@Label.UrusOperasi" Context="u2">
                                     @if (p.Status is "DIRANCANG" or "DALAM_PERJALANAN")
@@ -121,15 +119,15 @@
                                         <form method="post" @formname="@($"tindakan-{p.Id}")" @onsubmit="() => TindakanAsync(p.Id)" data-enhance="false" class="tindakan-baris">
                                             <AntiforgeryToken />
                                             <input type="hidden" name="Tindakan" value="@(p.Status == "DIRANCANG" ? "mula" : "tiba")" />
-                                            <button type="submit" class="kecil">@(p.Status == "DIRANCANG" ? "Mula" : "Tiba")</button>
+                                            <button type="submit" class="kecil">@(p.Status == "DIRANCANG" ? B.T("Mula") : B.T("Tiba"))</button>
                                         </form>
                                     }
                                     @if (p.Status == "DIRANCANG")
                                     {
                                         <form method="post" @formname="@($"batal-{p.Id}")" @onsubmit="() => BatalAsync(p.Id)" data-enhance="false" class="tindakan-baris">
                                             <AntiforgeryToken />
-                                            <input name="Sebab" required placeholder="sebab batal" class="pendek" />
-                                            <button type="submit" class="kecil bahaya">Batal</button>
+                                            <input name="Sebab" required placeholder="@B.T("sebab batal")" class="pendek" />
+                                            <button type="submit" class="kecil bahaya">@B.T("Batal")</button>
                                         </form>
                                     }
                                 </AuthorizeView>
@@ -182,7 +180,7 @@
                 g.Titik(la, lo, p.AsalNama, "asal", p.NoRujukan);
             }
             g.Titik(p.DestinasiLatitud, p.DestinasiLongitud, $"{p.NoPendaftaran} → {p.DestinasiNama}", "destinasi",
-                $"{p.NoRujukan} · {Label.Muatan(p.JenisMuatan)} · ETA {Label.Masa(p.EtaSemasa ?? p.EtaRancang)}");
+                B.F("{0} · {1} · ETA {2}", p.NoRujukan, Label.Muatan(p.JenisMuatan), Label.Masa(p.EtaSemasa ?? p.EtaRancang)));
         }
         geo = g.ToString();
     }
@@ -197,7 +195,7 @@
         {
             var rujukan = h.Nilai.TryGetProperty("noRujukan", out var r) ? r.GetString() : "";
             var lebih = h.Nilai.TryGetProperty("lebihMuatan", out var l) && l.GetBoolean();
-            var mesej = $"Penghantaran {rujukan} dicipta." + (lebih ? " AMARAN: muatan melebihi BDM kenderaan." : "");
+            var mesej = B.F("Penghantaran {0} dicipta.", rujukan) + (lebih ? B.T(" AMARAN: muatan melebihi BDM kenderaan.") : "");
             Nav.NavigateTo($"/barangan/penghantaran?mesej={Uri.EscapeDataString(mesej)}");
             return;
         }
@@ -208,13 +206,13 @@
     {
         var t = Tindakan == "tiba" ? "tiba" : "mula";
         var h = await Api.TindakanPenghantaranAsync(id, t);
-        Selesai(h, t == "tiba" ? "Penghantaran ditanda tiba." : "Penghantaran dimulakan.");
+        Selesai(h, t == "tiba" ? B.T("Penghantaran ditanda tiba.") : B.T("Penghantaran dimulakan."));
     }
 
     private async Task BatalAsync(long id)
     {
         var h = await Api.TindakanPenghantaranAsync(id, "batal", Sebab);
-        Selesai(h, "Penghantaran dibatalkan.");
+        Selesai(h, B.T("Penghantaran dibatalkan."));
     }
 
     private void Selesai(Hasil<bool> h, string mesej)

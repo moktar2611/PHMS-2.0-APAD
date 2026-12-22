@@ -4,86 +4,83 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Kontrak dana ISBSF/SBST · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kontrak dana ISBSF/SBST · PMHS 2.0")</PageTitle>
 
-<h1>Kontrak dana ISBSF/SBST</h1>
+<h1>@B.T("Kontrak dana ISBSF/SBST")</h1>
 
-<ButangEksport Sumber="@("api/dana/kontrak" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat)))" Tajuk="Kontrak dana" />
+<ButangEksport Sumber="@("api/dana/kontrak" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat)))" Tajuk="@B.T("Kontrak dana")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.UrusDana" Context="urus">
     <section class="panel">
-        <h2>@(Sunting is null ? "Kontrak baharu" : $"Kemas kini kontrak {Borang.NoKontrak}")</h2>
+        <h2>@(Sunting is null ? B.T("Kontrak baharu") : B.F("Kemas kini kontrak {0}", Borang.NoKontrak))</h2>
         <EditForm Model="Borang" FormName="kontrak" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
             <input type="hidden" name="sunting" value="@Sunting" />
-            <label>No. kontrak <InputText @bind-Value="Borang.NoKontrak" required placeholder="cth. APAD/SBST/2027/001" /></label>
-            <label>Syarikat (ID) <InputText @bind-Value="Borang.SyarikatId" required readonly="@(Sunting is not null)" /></label>
+            <label>@B.T("No. kontrak") <InputText @bind-Value="Borang.NoKontrak" required placeholder="@B.T("cth. APAD/SBST/2027/001")" /></label>
+            <label>@B.T("Syarikat (ID)") <InputText @bind-Value="Borang.SyarikatId" required readonly="@(Sunting is not null)" /></label>
             <label>
-                Skim
+                @B.T("Skim")
                 <InputSelect @bind-Value="Borang.Skim">
-                    <option value="SBST">SBST (kontrak kos kasar)</option>
-                    <option value="ISBSF">ISBSF (dana sokongan interim)</option>
+                    <option value="SBST">@B.T("SBST (kontrak kos kasar)")</option>
+                    <option value="ISBSF">@B.T("ISBSF (dana sokongan interim)")</option>
                 </InputSelect>
             </label>
-            <label>Kadar (sen sekilometer) <InputNumber @bind-Value="Borang.KadarSenPerKm" min="1" required class="pendek" /></label>
-            <label>Laluan (kod, dipisah koma) <InputText @bind-Value="Borang.KodLaluan" required placeholder="cth. T100, T101" /></label>
-            <label>Sah dari <InputDate @bind-Value="Borang.SahDari" required /></label>
-            <label>Sah hingga <InputDate @bind-Value="Borang.SahHingga" /></label>
-            <label>Sasaran ketepatan masa (%) <InputNumber @bind-Value="Borang.SasaranTepatMasa" min="0" max="100" class="pendek" placeholder="lalai" /></label>
-            <label>Sasaran pematuhan perjalanan (%) <InputNumber @bind-Value="Borang.SasaranPatuh" min="0" max="100" class="pendek" placeholder="lalai" /></label>
+            <label>@B.T("Kadar (sen sekilometer)") <InputNumber @bind-Value="Borang.KadarSenPerKm" min="1" required class="pendek" /></label>
+            <label>@B.T("Laluan (kod, dipisah koma)") <InputText @bind-Value="Borang.KodLaluan" required placeholder="@B.T("cth. T100, T101")" /></label>
+            <label>@B.T("Sah dari") <InputDate @bind-Value="Borang.SahDari" required /></label>
+            <label>@B.T("Sah hingga") <InputDate @bind-Value="Borang.SahHingga" /></label>
+            <label>@B.T("Sasaran ketepatan masa (%)") <InputNumber @bind-Value="Borang.SasaranTepatMasa" min="0" max="100" class="pendek" placeholder="@B.T("lalai")" /></label>
+            <label>@B.T("Sasaran pematuhan perjalanan (%)") <InputNumber @bind-Value="Borang.SasaranPatuh" min="0" max="100" class="pendek" placeholder="@B.T("lalai")" /></label>
             <label>
-                Asas km dibayar
+                @B.T("Asas km dibayar")
                 <InputSelect @bind-Value="Borang.AsasKm">
-                    <option value="RANCANG">Km rancang (BOP)</option>
-                    <option value="SEBENAR">Km sebenar (telematik)</option>
-                    <option value="TERENDAH">Yang lebih rendah antara kedua-duanya</option>
+                    <option value="RANCANG">@B.T("Km rancang (BOP)")</option>
+                    <option value="SEBENAR">@B.T("Km sebenar (telematik)")</option>
+                    <option value="TERENDAH">@B.T("Yang lebih rendah antara kedua-duanya")</option>
                 </InputSelect>
             </label>
             <label>
-                Kutipan tambang
+                @B.T("Kutipan tambang")
                 <InputSelect @bind-Value="Borang.TolakTambang">
-                    <option value="">Ikut lalai skim (Parameter sistem)</option>
-                    <option value="ya">Ditolak daripada tuntutan</option>
-                    <option value="tidak">Disimpan pengendali</option>
+                    <option value="">@B.T("Ikut lalai skim (Parameter sistem)")</option>
+                    <option value="ya">@B.T("Ditolak daripada tuntutan")</option>
+                    <option value="tidak">@B.T("Disimpan pengendali")</option>
                 </InputSelect>
             </label>
-            <label>Had bulanan (RM, pilihan) <InputNumber @bind-Value="Borang.HadBulananRm" min="0" step="0.01" /></label>
-            <label>Penalti tepat masa (bp/mata) <InputNumber @bind-Value="Borang.PenaltiTepatMasaBp" min="0" max="1000" class="pendek" placeholder="sistem" /></label>
-            <label>Penalti pematuhan (bp/mata) <InputNumber @bind-Value="Borang.PenaltiPatuhBp" min="0" max="1000" class="pendek" placeholder="sistem" /></label>
-            <label>Had penalti KPI (%) <InputNumber @bind-Value="Borang.PenaltiKpiMaksPeratus" min="0" max="100" class="pendek" placeholder="sistem" /></label>
-            <label>Penalti tidak dijalankan (RM/perjalanan) <InputNumber @bind-Value="Borang.PenaltiTidakDijalankanRm" min="0" step="0.01" class="pendek" placeholder="sistem" /></label>
-            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            <label>@B.T("Had bulanan (RM, pilihan)") <InputNumber @bind-Value="Borang.HadBulananRm" min="0" step="0.01" /></label>
+            <label>@B.T("Penalti tepat masa (bp/mata)") <InputNumber @bind-Value="Borang.PenaltiTepatMasaBp" min="0" max="1000" class="pendek" placeholder="@B.T("sistem")" /></label>
+            <label>@B.T("Penalti pematuhan (bp/mata)") <InputNumber @bind-Value="Borang.PenaltiPatuhBp" min="0" max="1000" class="pendek" placeholder="@B.T("sistem")" /></label>
+            <label>@B.T("Had penalti KPI (%)") <InputNumber @bind-Value="Borang.PenaltiKpiMaksPeratus" min="0" max="100" class="pendek" placeholder="@B.T("sistem")" /></label>
+            <label>@B.T("Penalti tidak dijalankan (RM/perjalanan)") <InputNumber @bind-Value="Borang.PenaltiTidakDijalankanRm" min="0" step="0.01" class="pendek" placeholder="@B.T("sistem")" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
             <div class="tindakan">
-                <button type="submit">Simpan</button>
-                @if (Sunting is not null) { <a href="/dana/kontrak">Batal</a> }
+                <button type="submit">@B.T("Simpan")</button>
+                @if (Sunting is not null) { <a href="/dana/kontrak">@B.T("Batal")</a> }
             </div>
         </EditForm>
-        <p class="bantuan">Tuntutan dibayar mengikut asas km kontrak bagi perjalanan yang selesai dan patuh, ditolak penalti KPI jika ketepatan masa
-            atau pematuhan di bawah sasaran, penalti bagi perjalanan tidak dijalankan, dan kutipan tambang jika dipilih. Medan yang dibiarkan kosong
-            mengikut nilai lalai di <a href="/pentadbiran/parameter">Parameter sistem</a> (dana.*), jadi APAD boleh menukar peraturan tanpa
-            pengemaskinian sistem. Nilai lalai semasa ialah GUESS sehingga disahkan dengan perjanjian SBST/ISBSF.</p>
+        <p class="bantuan">@B.T("Tuntutan dibayar mengikut asas km kontrak bagi perjalanan yang selesai dan patuh, ditolak penalti KPI jika ketepatan masa atau pematuhan di bawah sasaran, penalti bagi perjalanan tidak dijalankan, dan kutipan tambang jika dipilih. Medan yang dibiarkan kosong mengikut nilai lalai di") <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("(dana.*), jadi APAD boleh menukar peraturan tanpa pengemaskinian sistem. Nilai lalai semasa ialah GUESS sehingga disahkan dengan perjanjian SBST/ISBSF.")</p>
     </section>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Senarai kontrak (@senarai.Count)</h2>
+    <h2>@B.F("Senarai kontrak ({0})", senarai.Count)</h2>
     <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
         <form method="get" class="penapis" data-enhance="false">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" /></label>
-            <button type="submit">Tapis</button>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" /></label>
+            <button type="submit">@B.T("Tapis")</button>
         </form>
     </AuthorizeView>
     @if (senarai.Count == 0)
     {
-        <p>Tiada kontrak.</p>
+        <p>@B.T("Tiada kontrak.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="senarai-kontrak">
-                <thead><tr><th>No. kontrak</th><th>Syarikat</th><th>Skim</th><th>Kadar/km</th><th>Laluan</th><th>Sasaran tepat masa / patuh</th>
-                    <th>Asas km</th><th>Penalti kontrak</th><th>Tambang</th><th>Had bulanan</th><th>Tempoh</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("No. kontrak")</th><th>@B.T("Syarikat")</th><th>@B.T("Skim")</th><th>@B.T("Kadar/km")</th><th>@B.T("Laluan")</th><th>@B.T("Sasaran tepat masa / patuh")</th>
+                    <th>@B.T("Asas km")</th><th>@B.T("Penalti kontrak")</th><th>@B.T("Tambang")</th><th>@B.T("Had bulanan")</th><th>@B.T("Tempoh")</th><th>@B.T("Status")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
@@ -96,13 +93,13 @@
                             <td>@k.SasaranTepatMasaPeratus% / @k.SasaranPatuhPeratus%</td>
                             <td>@Label.AsasKm(k.AsasKm)</td>
                             <td class="kecil">@PenaltiKontrak(k)</td>
-                            <td>@(k.TolakTambang ? "Ditolak" : "Pengendali")</td>
+                            <td>@(k.TolakTambang ? B.T("Ditolak") : B.T("Pengendali"))</td>
                             <td>@(k.HadBulananSen is { } h ? Label.Ringgit(h) : "-")</td>
-                            <td>@Label.Tarikh(k.SahDari) - @(k.SahHingga is null ? "terbuka" : Label.Tarikh(k.SahHingga))</td>
-                            <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td>@Label.Tarikh(k.SahDari) - @(k.SahHingga is null ? B.T("terbuka") : Label.Tarikh(k.SahHingga))</td>
+                            <td>@(k.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                             <td>
-                                <a href="/dana/tuntutan?kontrak=@k.Id">Tuntutan</a>
-                                <AuthorizeView Roles="@Label.UrusDana" Context="u"> · <a href="/dana/kontrak?sunting=@k.Id">Sunting</a></AuthorizeView>
+                                <a href="/dana/tuntutan?kontrak=@k.Id">@B.T("Tuntutan")</a>
+                                <AuthorizeView Roles="@Label.UrusDana" Context="u"> · <a href="/dana/kontrak?sunting=@k.Id">@B.T("Sunting")</a></AuthorizeView>
                             </td>
                         </tr>
                     }
@@ -151,18 +148,18 @@
             b.PenaltiTepatMasaBp, b.PenaltiPatuhBp, b.PenaltiKpiMaksPeratus,
             b.PenaltiTidakDijalankanRm is { } p ? (int)Math.Round(p * 100) : null);
         var h = await Api.SimpanKontrakAsync(Sunting, masuk);
-        if (h.Berjaya) Nav.NavigateTo($"/dana/kontrak?mesej={Uri.EscapeDataString($"Kontrak {masuk.NoKontrak} disimpan.")}");
+        if (h.Berjaya) Nav.NavigateTo($"/dana/kontrak?mesej={Uri.EscapeDataString(B.F("Kontrak {0} disimpan.", masuk.NoKontrak))}");
         else ralat = h.Ralat;
     }
 
-    private static string PenaltiKontrak(Kontrak k)
+    private string PenaltiKontrak(Kontrak k)
     {
         var x = new List<string>();
-        if (k.PenaltiTepatMasaBp is { } a) x.Add($"tepat masa {a} bp");
-        if (k.PenaltiPatuhBp is { } b) x.Add($"patuh {b} bp");
-        if (k.PenaltiKpiMaksPeratus is { } c) x.Add($"had KPI {c}%");
-        if (k.PenaltiTidakDijalankanSen is { } d) x.Add($"tidak dijalankan {Label.Ringgit((long)d)}");
-        return x.Count == 0 ? "Ikut sistem" : string.Join(", ", x);
+        if (k.PenaltiTepatMasaBp is { } a) x.Add(B.F("tepat masa {0} bp", a));
+        if (k.PenaltiPatuhBp is { } b) x.Add(B.F("patuh {0} bp", b));
+        if (k.PenaltiKpiMaksPeratus is { } c) x.Add(B.F("had KPI {0}%", c));
+        if (k.PenaltiTidakDijalankanSen is { } d) x.Add(B.F("tidak dijalankan {0}", Label.Ringgit((long)d)));
+        return x.Count == 0 ? B.T("Ikut sistem") : string.Join(", ", x);
     }
 
     public sealed class BorangKontrak

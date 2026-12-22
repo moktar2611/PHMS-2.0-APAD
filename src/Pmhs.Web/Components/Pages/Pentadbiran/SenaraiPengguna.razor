@@ -2,33 +2,33 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 
-<PageTitle>Pengguna &amp; akses · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pengguna & akses · PMHS 2.0")</PageTitle>
 
 <div class="tajuk">
-    <h1>Pengguna &amp; akses</h1>
-    <a class="butang" href="/pentadbiran/pengguna/baru">Tambah pengguna</a>
+    <h1>@B.T("Pengguna & akses")</h1>
+    <a class="butang" href="/pentadbiran/pengguna/baru">@B.T("Tambah pengguna")</a>
 </div>
 
 <Notis Mesej="@Mesej" />
 
 <form method="get" class="penapis" data-enhance="false">
-    <label>Carian <input type="search" name="carian" value="@Carian" placeholder="Nama pengguna, nama atau emel" /></label>
-    <button type="submit">Cari</button>
+    <label>@B.T("Carian") <input type="search" name="carian" value="@Carian" placeholder="@B.T("Nama pengguna, nama atau emel")" /></label>
+    <button type="submit">@B.T("Cari")</button>
 </form>
 
 @if (halaman is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else if (halaman.Pengguna.Count == 0)
 {
-    <p>Tiada pengguna dijumpai.</p>
+    <p>@B.T("Tiada pengguna dijumpai.")</p>
 }
 else
 {
     <div class="jadual-skrol">
         <table data-testid="senarai-pengguna">
-            <thead><tr><th>Nama pengguna</th><th>Nama</th><th>Emel</th><th>Peranan</th><th>Syarikat</th><th>2FA</th><th>Status</th></tr></thead>
+            <thead><tr><th>@B.T("Nama pengguna")</th><th>@B.T("Nama")</th><th>@B.T("Emel")</th><th>@B.T("Peranan")</th><th>@B.T("Syarikat")</th><th>2FA</th><th>@B.T("Status")</th></tr></thead>
             <tbody>
                 @foreach (var p in halaman.Pengguna)
                 {
@@ -38,22 +38,22 @@ else
                         <td>@p.Emel</td>
                         <td>@string.Join(", ", p.Peranan.Select(Label.NamaPeranan))</td>
                         <td>@(p.SyarikatId ?? "-")</td>
-                        <td>@(p.Ada2Fa ? "Didaftar" : "Belum")</td>
-                        <td><span class="status @(p.Aktif ? "status-bergerak" : "status-tiada_isyarat")">@(p.Aktif ? "Aktif" : "Tidak aktif")</span></td>
+                        <td>@(p.Ada2Fa ? B.T("Didaftar") : B.T("Belum"))</td>
+                        <td><span class="status @(p.Aktif ? "status-bergerak" : "status-tiada_isyarat")">@(p.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</span></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-    <nav class="halaman" aria-label="Halaman">
+    <nav class="halaman" aria-label="@B.T("Halaman")">
         @if (halaman.Halaman > 1)
         {
-            <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a>
+            <a href="@Pautan(halaman.Halaman - 1)">@B.T("« Sebelum")</a>
         }
-        <span>Halaman @halaman.Halaman</span>
+        <span>@B.F("Halaman {0}", halaman.Halaman)</span>
         @if (halaman.AdaSeterusnya)
         {
-            <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a>
+            <a href="@Pautan(halaman.Halaman + 1)">@B.T("Seterusnya »")</a>
         }
     </nav>
 }

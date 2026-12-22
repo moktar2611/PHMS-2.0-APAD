@@ -2,14 +2,27 @@ using System.Globalization;
 
 namespace Pmhs.Web;
 
-/// <summary>Malay display labels for codes returned by the API, and Malaysia-time formatting.</summary>
+/// <summary>Display labels for codes returned by the API, and Malaysia-time formatting.</summary>
 public static class Label
 {
+    // Labels are written in BM and shown in the language of the current request (see Bahasa).
+    // Status texts that differ from the same word on a page ("Tamat" is a column heading there, "Expired" here).
+    private static string D(string ms) => Bahasa.KiniD(ms);
+
+    private static string T(string ms) => Bahasa.Kini(ms);
+
+    private static string F(string ms, params object?[] nilai) => Bahasa.KiniF(ms, nilai);
+
     public const string PentadbirSistem = "pentadbir-sistem";
     public const string PengendaliSyarikat = "pengendali-syarikat";
 
+    private static string Nama(IReadOnlyList<(string Kod, string Nama)> senarai, string kod) =>
+        senarai.FirstOrDefault(x => x.Kod == kod).Nama is { } nama ? T(nama) : kod;
+
     /// <summary>Roles an administrator can grant, in display order. GUESS: names await APAD confirmation.</summary>
-    public static readonly IReadOnlyList<(string Kod, string Nama, string Keterangan)> Peranan =
+    public static IReadOnlyList<(string Kod, string Nama, string Keterangan)> Peranan => [.. PerananMs.Select(x => (x.Kod, T(x.Nama), T(x.Keterangan)))];
+
+    private static readonly IReadOnlyList<(string Kod, string Nama, string Keterangan)> PerananMs =
     [
         (PentadbirSistem, "Pentadbir Sistem", "Modul Pentadbiran: pengguna, rujukan, parameter, audit"),
         ("pegawai-bppp", "Pegawai BPPP", "Pemilik bisnes; pantau semua syarikat"),
@@ -27,16 +40,18 @@ public static class Label
 
     public static string KeutamaanAi(string? kod) => kod switch
     {
-        "TINGGI" => "Tinggi",
-        "SEDERHANA" => "Sederhana",
-        "RENDAH" => "Rendah",
+        "TINGGI" => T("Tinggi"),
+        "SEDERHANA" => T("Sederhana"),
+        "RENDAH" => T("Rendah"),
         _ => kod ?? "-",
     };
 
     /// <summary>Roles that handle public complaints (API policy UrusAduan). GUESS.</summary>
     public const string UrusAduan = "pentadbir-sistem,pegawai-bppp,pegawai-uppl";
 
-    public static readonly IReadOnlyList<(string Kod, string Nama)> KategoriAduan =
+    public static IReadOnlyList<(string Kod, string Nama)> KategoriAduan => [.. KategoriAduanMs.Select(x => (x.Kod, T(x.Nama)))];
+
+    private static readonly IReadOnlyList<(string Kod, string Nama)> KategoriAduanMs =
     [
         ("PEMANDUAN_BAHAYA", "Pemanduan berbahaya / laju"),
         ("KELAKUAN", "Kelakuan pemandu (biadab, gangguan)"),
@@ -46,65 +61,67 @@ public static class Label
         ("LAIN", "Lain-lain"),
     ];
 
-    public static string Kategori(string kod) => KategoriAduan.FirstOrDefault(k => k.Kod == kod).Nama ?? kod;
+    public static string Kategori(string kod) => Nama(KategoriAduanMs, kod);
 
     public static string StatusAduan(string kod) => kod switch
     {
-        "BARU" => "Baharu",
-        "DALAM_SIASATAN" => "Dalam siasatan",
-        "SELESAI" => "Selesai",
-        "DITOLAK" => "Ditolak",
+        "BARU" => T("Baharu"),
+        "DALAM_SIASATAN" => T("Dalam siasatan"),
+        "SELESAI" => T("Selesai"),
+        "DITOLAK" => T("Ditolak"),
         _ => kod,
     };
 
     public static string StatusPemandu(string kod) => kod switch
     {
-        "AKTIF" => "Aktif",
-        "DIGANTUNG" => "Digantung",
-        "TIDAK_AKTIF" => "Tidak aktif",
+        "AKTIF" => T("Aktif"),
+        "DIGANTUNG" => T("Digantung"),
+        "TIDAK_AKTIF" => T("Tidak aktif"),
         _ => kod,
     };
 
     public static string StatusLesen(string? kod) => kod switch
     {
-        null => "Tiada rekod",
-        "SAH" => "Sah",
-        "TAMAT" => "Tamat tempoh",
-        "DIGANTUNG" => "Digantung",
-        "DIBATALKAN" => "Dibatalkan",
+        null => T("Tiada rekod"),
+        "SAH" => T("Sah"),
+        "TAMAT" => T("Tamat tempoh"),
+        "DIGANTUNG" => T("Digantung"),
+        "DIBATALKAN" => T("Dibatalkan"),
         _ => kod,
     };
 
     public static string Saringan(string kod) => kod switch
     {
-        "LULUS" => "Lulus",
-        "GAGAL" => "Gagal",
-        "TIADA_REKOD" => "Tiada rekod",
+        "LULUS" => T("Lulus"),
+        "GAGAL" => T("Gagal"),
+        "TIADA_REKOD" => T("Tiada rekod"),
         _ => kod,
     };
 
     public static string Risiko(string kod) => kod switch
     {
-        "RENDAH" => "Risiko rendah",
-        "SEDERHANA" => "Risiko sederhana",
-        "TINGGI" => "Risiko tinggi",
+        "RENDAH" => T("Risiko rendah"),
+        "SEDERHANA" => T("Risiko sederhana"),
+        "TINGGI" => T("Risiko tinggi"),
         _ => kod,
     };
 
-    public static readonly IReadOnlyList<(string Kod, string Nama)> TujuanCarian =
+    public static IReadOnlyList<(string Kod, string Nama)> TujuanCarian => [.. TujuanCarianMs.Select(x => (x.Kod, T(x.Nama)))];
+
+    private static readonly IReadOnlyList<(string Kod, string Nama)> TujuanCarianMs =
     [
         ("PENGAMBILAN", "Pengambilan pemandu baharu"),
         ("SEMAKAN_BERKALA", "Semakan berkala pemandu sedia ada"),
         ("SIASATAN", "Siasatan dalaman / insiden"),
     ];
 
-    public static string Tujuan(string kod) => TujuanCarian.FirstOrDefault(k => k.Kod == kod).Nama ?? kod;
+    public static string Tujuan(string kod) => Nama(TujuanCarianMs, kod);
 
     public static string StatusBil(string kod) => kod switch
     {
-        "BELUM_DIBAYAR" => "Belum dibayar",
-        "DIBAYAR" => "Dibayar",
-        "DIBATALKAN" => "Dibatalkan",
+        "BELUM_DIBAYAR" => T("Belum dibayar"),
+        "DIBAYAR" => T("Dibayar"),
+        "DIBATALKAN" => T("Dibatalkan"),
         _ => kod,
     };
 
@@ -117,44 +134,44 @@ public static class Label
 
     public static string KelasRisiko(string kod) => kod switch { "RENDAH" => "status baik", "SEDERHANA" => "status amaran", _ => "status buruk" };
 
-    public static string NamaPeranan(string kod) => Peranan.FirstOrDefault(p => p.Kod == kod).Nama ?? kod;
+    public static string NamaPeranan(string kod) => PerananMs.FirstOrDefault(p => p.Kod == kod).Nama is { } nama ? T(nama) : kod;
 
     public static string Status(string kod) => kod switch
     {
-        "BERGERAK" => "Bergerak",
-        "BERHENTI" => "Berhenti",
-        "TIADA_ISYARAT" => "Tiada isyarat",
+        "BERGERAK" => T("Bergerak"),
+        "BERHENTI" => T("Berhenti"),
+        "TIADA_ISYARAT" => T("Tiada isyarat"),
         _ => kod,
     };
 
     public static string JenisAmaran(string kod) => kod switch
     {
-        "LAJU_BERLEBIHAN" => "Laju berlebihan",
-        "BREK_KASAR" => "Brek kasar",
-        "PECUTAN_KASAR" => "Pecutan kasar",
-        "BELOKAN_KASAR" => "Belokan kasar",
-        "HENTAMAN_DISYAKI" => "Hentaman disyaki",
-        "HENTAMAN" => "Hentaman",
-        "SOS" => "SOS kecemasan",
-        "MASUK_ZON_LARANGAN" => "Masuk zon larangan",
-        "KELUAR_ZON_PERMIT" => "Luar zon permit",
-        "KELETIHAN" => "Keletihan pemandu",
-        "GANGGUAN_PERANTI" => "Gangguan peranti",
-        "LEWAT_BERTOLAK" => "Bas lewat bertolak",
-        "PERJALANAN_TIDAK_DIJALANKAN" => "Perjalanan tidak dijalankan",
-        "SISIHAN_LALUAN" => "Sisihan laluan",
-        "HENTIAN_DILANGKAU" => "Hentian dilangkau",
-        "LEBIH_MUATAN" => "Lebih muatan (BDM)",
-        "LEWAT_TIBA" => "Penghantaran lewat tiba",
-        "PUSPAKOM_TAMAT" => "PUSPAKOM tamat / gagal",
-        "PERMIT_TAMAT" => "Permit tamat",
-        "TOBTAB_TIDAK_SAH" => "Lesen TOBTAB tidak sah",
-        "TAMBANG_BERLEBIHAN" => "Tambang melebihi tarif",
-        "JARAK_TIDAK_SEPADAN" => "Jarak tidak sepadan GPS",
-        "PEMANDU_TIDAK_SAH" => "Pemandu tanpa PSV sah",
-        "EVP_TIDAK_SAH" => "eVP tidak sah",
-        "SEMAKAN_KENDERAAN_GAGAL" => "Senarai semak kenderaan tidak lulus",
-        "TANPA_SEMAKAN_HARIAN" => "Perjalanan tanpa senarai semak harian",
+        "LAJU_BERLEBIHAN" => T("Laju berlebihan"),
+        "BREK_KASAR" => T("Brek kasar"),
+        "PECUTAN_KASAR" => T("Pecutan kasar"),
+        "BELOKAN_KASAR" => T("Belokan kasar"),
+        "HENTAMAN_DISYAKI" => T("Hentaman disyaki"),
+        "HENTAMAN" => T("Hentaman"),
+        "SOS" => T("SOS kecemasan"),
+        "MASUK_ZON_LARANGAN" => T("Masuk zon larangan"),
+        "KELUAR_ZON_PERMIT" => T("Luar zon permit"),
+        "KELETIHAN" => T("Keletihan pemandu"),
+        "GANGGUAN_PERANTI" => T("Gangguan peranti"),
+        "LEWAT_BERTOLAK" => T("Bas lewat bertolak"),
+        "PERJALANAN_TIDAK_DIJALANKAN" => T("Perjalanan tidak dijalankan"),
+        "SISIHAN_LALUAN" => T("Sisihan laluan"),
+        "HENTIAN_DILANGKAU" => T("Hentian dilangkau"),
+        "LEBIH_MUATAN" => T("Lebih muatan (BDM)"),
+        "LEWAT_TIBA" => T("Penghantaran lewat tiba"),
+        "PUSPAKOM_TAMAT" => T("PUSPAKOM tamat / gagal"),
+        "PERMIT_TAMAT" => T("Permit tamat"),
+        "TOBTAB_TIDAK_SAH" => T("Lesen TOBTAB tidak sah"),
+        "TAMBANG_BERLEBIHAN" => T("Tambang melebihi tarif"),
+        "JARAK_TIDAK_SEPADAN" => T("Jarak tidak sepadan GPS"),
+        "PEMANDU_TIDAK_SAH" => T("Pemandu tanpa PSV sah"),
+        "EVP_TIDAK_SAH" => T("eVP tidak sah"),
+        "SEMAKAN_KENDERAAN_GAGAL" => T("Senarai semak kenderaan tidak lulus"),
+        "TANPA_SEMAKAN_HARIAN" => T("Perjalanan tanpa senarai semak harian"),
         _ => kod,
     };
 
@@ -166,11 +183,11 @@ public static class Label
 
     public static string StatusPerjalanan(string kod) => kod switch
     {
-        "DIJADUALKAN" => "Dijadualkan",
-        "BERJALAN" => "Sedang berjalan",
-        "SELESAI" => "Selesai",
-        "TIDAK_DIJALANKAN" => "Tidak dijalankan",
-        "DIBATALKAN" => "Dibatalkan",
+        "DIJADUALKAN" => T("Dijadualkan"),
+        "BERJALAN" => T("Sedang berjalan"),
+        "SELESAI" => T("Selesai"),
+        "TIDAK_DIJALANKAN" => T("Tidak dijalankan"),
+        "DIBATALKAN" => T("Dibatalkan"),
         _ => kod,
     };
 
@@ -185,14 +202,16 @@ public static class Label
 
     public static string StatusPenghantaran(string kod) => kod switch
     {
-        "DIRANCANG" => "Dirancang",
-        "DALAM_PERJALANAN" => "Dalam perjalanan",
-        "TIBA" => "Tiba",
-        "DIBATALKAN" => "Dibatalkan",
+        "DIRANCANG" => T("Dirancang"),
+        "DALAM_PERJALANAN" => T("Dalam perjalanan"),
+        "TIBA" => T("Tiba"),
+        "DIBATALKAN" => T("Dibatalkan"),
         _ => kod,
     };
 
-    public static readonly IReadOnlyList<(string Kod, string Nama)> JenisMuatan =
+    public static IReadOnlyList<(string Kod, string Nama)> JenisMuatan => [.. JenisMuatanMs.Select(x => (x.Kod, T(x.Nama)))];
+
+    private static readonly IReadOnlyList<(string Kod, string Nama)> JenisMuatanMs =
     [
         ("AM", "Am"),
         ("BERBAHAYA", "Berbahaya"),
@@ -203,15 +222,15 @@ public static class Label
         ("LAIN", "Lain-lain"),
     ];
 
-    public static string Muatan(string kod) => JenisMuatan.FirstOrDefault(m => m.Kod == kod).Nama ?? kod;
+    public static string Muatan(string kod) => Nama(JenisMuatanMs, kod);
 
     public static string StatusDokumen(string kod) => kod switch
     {
-        "SAH" => "Sah",
-        "HAMPIR_TAMAT" => "Hampir tamat",
-        "TAMAT" => "Tamat",
-        "GAGAL" => "Gagal pemeriksaan",
-        "TIADA_REKOD" => "Tiada rekod",
+        "SAH" => T("Sah"),
+        "HAMPIR_TAMAT" => T("Hampir tamat"),
+        "TAMAT" => D("Tamat"),
+        "GAGAL" => T("Gagal pemeriksaan"),
+        "TIADA_REKOD" => T("Tiada rekod"),
         _ => kod,
     };
 
@@ -223,16 +242,18 @@ public static class Label
         _ => "status buruk",
     };
 
-    public static readonly string[] NamaHari = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"];
+    public static string[] NamaHari => [.. NamaHariMs.Select(T)];
+
+    private static readonly string[] NamaHariMs = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"];
 
     /// <summary>"Isn-Jum", "Setiap hari" or a list, for ISO weekdays 1..7.</summary>
     public static string Hari(IReadOnlyCollection<short>? hari)
     {
-        if (hari is null || hari.Count == 0) return "Setiap hari";
-        if (hari.Count == 7) return "Setiap hari";
+        if (hari is null || hari.Count == 0) return T("Setiap hari");
+        if (hari.Count == 7) return T("Setiap hari");
         var s = hari.Order().ToArray();
-        if (s.SequenceEqual(new short[] { 1, 2, 3, 4, 5 })) return "Isnin - Jumaat";
-        if (s.SequenceEqual(new short[] { 6, 7 })) return "Hujung minggu";
+        if (s.SequenceEqual(new short[] { 1, 2, 3, 4, 5 })) return T("Isnin - Jumaat");
+        if (s.SequenceEqual(new short[] { 6, 7 })) return T("Hujung minggu");
         return string.Join(", ", s.Select(h => NamaHari[h - 1][..3]));
     }
 
@@ -240,7 +261,7 @@ public static class Label
     public static string Beza(int? saat) => saat switch
     {
         null => "-",
-        var s when Math.Abs(s.Value) < 60 => "tepat",
+        var s when Math.Abs(s.Value) < 60 => T("tepat"),
         var s => string.Create(CultureInfo.InvariantCulture, $"{(s > 0 ? "+" : "-")}{Math.Abs(s.Value) / 60} min"),
     };
 
@@ -252,12 +273,12 @@ public static class Label
 
     public static string StatusTuntutan(string kod) => kod switch
     {
-        "DRAF" => "Draf",
-        "DIHANTAR" => "Dihantar",
-        "DISAHKAN" => "Disahkan",
-        "DILULUSKAN" => "Diluluskan",
-        "DIBAYAR" => "Dibayar",
-        "DIKEMBALIKAN" => "Dikembalikan",
+        "DRAF" => T("Draf"),
+        "DIHANTAR" => T("Dihantar"),
+        "DISAHKAN" => T("Disahkan"),
+        "DILULUSKAN" => T("Diluluskan"),
+        "DIBAYAR" => T("Dibayar"),
+        "DIKEMBALIKAN" => T("Dikembalikan"),
         _ => kod,
     };
 
@@ -271,31 +292,31 @@ public static class Label
 
     public static string SebabBaris(string kod) => kod switch
     {
-        "LAYAK" => "Layak",
-        "TIDAK_PATUH" => "Tidak patuh (hentian)",
-        "TIDAK_DIJALANKAN" => "Tidak dijalankan",
-        "DIBATALKAN" => "Dibatalkan",
-        "BELUM_DINILAI" => "Belum dinilai",
-        "PERTIKAIAN_DITERIMA" => "Layak (pertikaian diterima)",
+        "LAYAK" => T("Layak"),
+        "TIDAK_PATUH" => T("Tidak patuh (hentian)"),
+        "TIDAK_DIJALANKAN" => T("Tidak dijalankan"),
+        "DIBATALKAN" => T("Dibatalkan"),
+        "BELUM_DINILAI" => T("Belum dinilai"),
+        "PERTIKAIAN_DITERIMA" => T("Layak (pertikaian diterima)"),
         _ => kod,
     };
 
     public static string StatusPertikaian(string kod) => kod switch
     {
-        "TERBUKA" => "Terbuka",
-        "DITERIMA" => "Diterima",
-        "DITOLAK" => "Ditolak",
+        "TERBUKA" => T("Terbuka"),
+        "DITERIMA" => T("Diterima"),
+        "DITOLAK" => T("Ditolak"),
         _ => kod,
     };
 
     public static string StatusTobtab(string kod) => kod switch
     {
-        "SAH" => "Sah",
-        "TAMAT" => "Tamat tempoh",
-        "DIGANTUNG" => "Digantung",
-        "TIADA_REKOD" => "Tiada rekod MOTAC",
-        "BELUM_DISEMAK" => "Belum disemak",
-        "BELUM_DIDAFTAR" => "Belum didaftar",
+        "SAH" => T("Sah"),
+        "TAMAT" => T("Tamat tempoh"),
+        "DIGANTUNG" => T("Digantung"),
+        "TIADA_REKOD" => T("Tiada rekod MOTAC"),
+        "BELUM_DISEMAK" => T("Belum disemak"),
+        "BELUM_DIDAFTAR" => T("Belum didaftar"),
         _ => kod,
     };
 
@@ -308,9 +329,9 @@ public static class Label
 
     public static string StatusGps(string kod) => kod switch
     {
-        "AKTIF" => "Aktif",
-        "TIDAK_AKTIF" => "Tidak aktif",
-        "TIADA" => "Tiada data",
+        "AKTIF" => T("Aktif"),
+        "TIDAK_AKTIF" => T("Tidak aktif"),
+        "TIADA" => T("Tiada data"),
         _ => kod,
     };
 
@@ -319,15 +340,15 @@ public static class Label
 
     public static string AsasKm(string kod) => kod switch
     {
-        "RANCANG" => "Km rancang (BOP)",
-        "SEBENAR" => "Km sebenar",
-        "TERENDAH" => "Terendah (rancang/sebenar)",
+        "RANCANG" => T("Km rancang (BOP)"),
+        "SEBENAR" => T("Km sebenar"),
+        "TERENDAH" => T("Terendah (rancang/sebenar)"),
         _ => kod,
     };
 
     public static string Km(decimal km) => km.ToString("N2", CultureInfo.InvariantCulture);
 
-    public static string YaTidak(bool? b) => b switch { true => "Ya", false => "Tidak", null => "-" };
+    public static string YaTidak(bool? b) => b switch { true => T("Ya"), false => T("Tidak"), null => "-" };
 
     public static string Ringgit(long sen) => string.Create(CultureInfo.InvariantCulture, $"RM {sen / 100m:N2}");
 
@@ -339,17 +360,18 @@ public static class Label
 
     public static string JenisZon(string kod) => kod switch
     {
-        "LARANGAN" => "Larangan (amaran bila masuk)",
-        "PERMIT" => "Permit (amaran bila keluar)",
-        "PEMANTAUAN" => "Pemantauan (tiada amaran masuk/keluar)",
+        "LARANGAN" => T("Larangan (amaran bila masuk)"),
+        "PERMIT" => T("Permit (amaran bila keluar)"),
+        "PEMANTAUAN" => T("Pemantauan (tiada amaran masuk/keluar)"),
         _ => kod,
     };
 
     public static string Punca(string kod) => kod switch
     {
-        "PENYEDIA" => "Peranti (penyedia)",
-        "PMHS" => "Enjin PMHS",
-        "MANUAL" => "Manual (pegawai)",
+        "PENYEDIA" => T("Peranti (penyedia)"),
+        "PMHS" => T("Enjin PMHS"),
+        "MANUAL" => T("Manual (pegawai)"),
+        "APLIKASI" => T("Aplikasi pemandu"),
         _ => kod,
     };
 
@@ -363,15 +385,17 @@ public static class Label
 
     public static string Tahap(string kod) => kod switch
     {
-        "MAKLUMAN" => "Makluman",
-        "RENDAH" => "Rendah",
-        "SEDERHANA" => "Sederhana",
-        "TINGGI" => "Tinggi",
-        "KRITIKAL" => "Kritikal",
+        "MAKLUMAN" => T("Makluman"),
+        "RENDAH" => T("Rendah"),
+        "SEDERHANA" => T("Sederhana"),
+        "TINGGI" => T("Tinggi"),
+        "KRITIKAL" => T("Kritikal"),
         _ => kod,
     };
 
-    public static readonly IReadOnlyList<(string Kod, string Nama)> TindakanAudit =
+    public static IReadOnlyList<(string Kod, string Nama)> TindakanAudit => [.. TindakanAuditMs.Select(x => (x.Kod, T(x.Nama)))];
+
+    private static readonly IReadOnlyList<(string Kod, string Nama)> TindakanAuditMs =
     [
         ("PENGGUNA_DICIPTA", "Pengguna dicipta"),
         ("PENGGUNA_DIKEMAS_KINI", "Pengguna dikemas kini"),
@@ -472,26 +496,26 @@ public static class Label
     /// <summary>Short role names for the notification rules grid.</summary>
     public static string PerananRingkas(string kod) => kod switch
     {
-        PentadbirSistem => "Pentadbir",
+        PentadbirSistem => T("Pentadbir"),
         "pegawai-bppp" => "BPPP",
         "pegawai-bat" => "BAT",
         "pegawai-uppl" => "UPPL",
-        PengendaliSyarikat => "Pengendali",
-        "pemandu" => "Pemandu",
+        PengendaliSyarikat => T("Pengendali"),
+        "pemandu" => T("Pemandu"),
         _ => kod,
     };
 
-    public static string Tindakan(string kod) => TindakanAudit.FirstOrDefault(t => t.Kod == kod).Nama ?? kod;
+    public static string Tindakan(string kod) => Nama(TindakanAuditMs, kod);
 
     public static string PeristiwaKeycloak(string kod) => kod switch
     {
-        "LOGIN" => "Log masuk berjaya",
-        "LOGIN_ERROR" => "Log masuk gagal",
-        "LOGOUT" => "Log keluar",
-        "UPDATE_TOTP" => "Daftar aplikasi pengesah (2FA)",
-        "REMOVE_TOTP" => "Buang aplikasi pengesah (2FA)",
-        "UPDATE_PASSWORD" => "Tukar kata laluan",
-        "CODE_TO_TOKEN_ERROR" => "Ralat token",
+        "LOGIN" => T("Log masuk berjaya"),
+        "LOGIN_ERROR" => T("Log masuk gagal"),
+        "LOGOUT" => T("Log keluar"),
+        "UPDATE_TOTP" => T("Daftar aplikasi pengesah (2FA)"),
+        "REMOVE_TOTP" => T("Buang aplikasi pengesah (2FA)"),
+        "UPDATE_PASSWORD" => T("Tukar kata laluan"),
+        "CODE_TO_TOKEN_ERROR" => T("Ralat token"),
         _ => kod,
     };
 
@@ -504,7 +528,7 @@ public static class Label
     public static string TarikhPenuhHariIni()
     {
         var t = DateTimeOffset.UtcNow.ToOffset(Myt);
-        return string.Create(CultureInfo.InvariantCulture, $"{NamaHari[((int)t.DayOfWeek + 6) % 7]}, {t.Day} {NamaBulan[t.Month - 1]} {t.Year}");
+        return string.Create(CultureInfo.InvariantCulture, $"{NamaHariMs[((int)t.DayOfWeek + 6) % 7]}, {t.Day} {NamaBulan[t.Month - 1]} {t.Year}");
     }
 
     /// <summary>Reads a datetime-local value typed in Malaysia time (or a full ISO 8601 value).</summary>
@@ -527,12 +551,12 @@ public static class Label
 
     public static string Lalu(DateTimeOffset? t, DateTimeOffset kini)
     {
-        if (t is null) return "tiada data";
+        if (t is null) return T("tiada data");
         var d = kini - t.Value;
-        if (d < TimeSpan.FromMinutes(1)) return "baru sahaja";
-        if (d < TimeSpan.FromHours(1)) return $"{(int)d.TotalMinutes} minit lalu";
-        if (d < TimeSpan.FromDays(1)) return $"{(int)d.TotalHours} jam lalu";
-        return $"{(int)d.TotalDays} hari lalu";
+        if (d < TimeSpan.FromMinutes(1)) return T("baru sahaja");
+        if (d < TimeSpan.FromHours(1)) return F("{0} minit lalu", (int)d.TotalMinutes);
+        if (d < TimeSpan.FromDays(1)) return F("{0} jam lalu", (int)d.TotalHours);
+        return F("{0} hari lalu", (int)d.TotalDays);
     }
 
     // ---- Mod Teksi & Kereta Sewa, Mod E-Hailing ----
@@ -542,26 +566,26 @@ public static class Label
 
     public static string StatusEvp(string kod) => kod switch
     {
-        "SAH" => "Sah",
-        "HAMPIR_TAMAT" => "Hampir tamat",
-        "TAMAT" => "Tamat",
-        "DIGANTUNG" => "Digantung",
-        "DIBATALKAN" => "Dibatalkan",
-        "TIADA" => "Tiada eVP",
+        "SAH" => T("Sah"),
+        "HAMPIR_TAMAT" => T("Hampir tamat"),
+        "TAMAT" => D("Tamat"),
+        "DIGANTUNG" => T("Digantung"),
+        "DIBATALKAN" => T("Dibatalkan"),
+        "TIADA" => T("Tiada eVP"),
         _ => kod,
     };
 
     public static string KelasEvp(string kod) => kod switch { "SAH" => "status baik", "HAMPIR_TAMAT" => "status amaran", _ => "status buruk" };
 
-    public static string StatusPendaftaranEh(string kod) => kod switch { "AKTIF" => "Aktif", "DIGANTUNG" => "Digantung", "TAMAT" => "Tamat", _ => kod };
+    public static string StatusPendaftaranEh(string kod) => kod switch { "AKTIF" => T("Aktif"), "DIGANTUNG" => T("Digantung"), "TAMAT" => D("Tamat"), _ => kod };
 
     public static string Bayaran(string? kod) => kod switch
     {
-        "TUNAI" => "Tunai",
-        "KAD" => "Kad",
-        "EWALLET" => "e-Dompet",
-        "KUPON" => "Kupon",
-        "LAIN" => "Lain-lain",
+        "TUNAI" => T("Tunai"),
+        "KAD" => T("Kad"),
+        "EWALLET" => T("e-Dompet"),
+        "KUPON" => T("Kupon"),
+        "LAIN" => T("Lain-lain"),
         _ => "-",
     };
 
@@ -577,10 +601,10 @@ public static class Label
 
     public static string StatusPenyata(string kod) => kod switch
     {
-        "DRAF" => "Draf",
-        "DISAHKAN" => "Disahkan",
-        "DITERBITKAN" => "Diterbitkan",
-        "DIBATALKAN" => "Dibatalkan",
+        "DRAF" => T("Draf"),
+        "DISAHKAN" => T("Disahkan"),
+        "DITERBITKAN" => T("Diterbitkan"),
+        "DIBATALKAN" => T("Dibatalkan"),
         _ => kod,
     };
 
@@ -594,11 +618,11 @@ public static class Label
 
     public static string JenisTransaksiKarbon(string kod) => kod switch
     {
-        "TERBIT" => "Diterbitkan",
-        "PINDAH_MASUK" => "Pindahan masuk",
-        "PINDAH_KELUAR" => "Pindahan keluar",
-        "TEBUS" => "Ditebus",
-        "BATAL" => "Dibatalkan",
+        "TERBIT" => T("Diterbitkan"),
+        "PINDAH_MASUK" => T("Pindahan masuk"),
+        "PINDAH_KELUAR" => T("Pindahan keluar"),
+        "TEBUS" => T("Ditebus"),
+        "BATAL" => T("Dibatalkan"),
         _ => kod,
     };
 

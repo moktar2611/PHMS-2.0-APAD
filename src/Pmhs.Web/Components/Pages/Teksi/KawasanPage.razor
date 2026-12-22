@@ -4,45 +4,45 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Laporan negeri &amp; daerah · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Laporan negeri & daerah · PMHS 2.0")</PageTitle>
 
-<h1>Rekod GPS &amp; perjalanan mengikut negeri / daerah</h1>
+<h1>@B.T("Rekod GPS & perjalanan mengikut negeri / daerah")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
         <label>
-            Mod
+            @B.T("Mod")
             <select name="modul">
-                <option value="TEK" selected="@(Modul != "EH")">Teksi &amp; kereta sewa</option>
-                <option value="EH" selected="@(Modul == "EH")">E-hailing</option>
+                <option value="TEK" selected="@(Modul != "EH")">@B.T("Teksi & kereta sewa")</option>
+                <option value="EH" selected="@(Modul == "EH")">@B.T("E-hailing")</option>
             </select>
         </label>
-        <label>Dari <input type="date" name="dari" value="@HariQ(Dari)" /></label>
-        <label>Hingga <input type="date" name="hingga" value="@HariQ(Hingga)" /></label>
+        <label>@B.T("Dari") <input type="date" name="dari" value="@HariQ(Dari)" /></label>
+        <label>@B.T("Hingga") <input type="date" name="hingga" value="@HariQ(Hingga)" /></label>
         <label>
-            Paparan
+            @B.T("Paparan")
             <select name="negeri">
-                <option value="">Semua negeri</option>
+                <option value="">@B.T("Semua negeri")</option>
                 @foreach (var n in kawasan.Where(k => k.Jenis == "NEGERI"))
                 {
-                    <option value="@n.Kod" selected="@(Negeri == n.Kod)">Daerah di @n.Nama</option>
+                    <option value="@n.Kod" selected="@(Negeri == n.Kod)">@B.F("Daerah di {0}", n.Nama)</option>
                 }
             </select>
         </label>
-        <button type="submit">Papar</button>
+        <button type="submit">@B.T("Papar")</button>
     </form>
 
     @if (laporan is not null && !laporan.AdaKawasan)
     {
-        <p>Belum ada sempadan negeri/daerah. Pentadbir sistem perlu mengimport GeoJSON sempadan (lihat di bawah).</p>
+        <p>@B.T("Belum ada sempadan negeri/daerah. Pentadbir sistem perlu mengimport GeoJSON sempadan (lihat di bawah).")</p>
     }
     else if (laporan is not null)
     {
         <table data-testid="laporan-kawasan">
-            <thead><tr><th>@(laporan.Negeri is null ? "Negeri" : "Daerah")</th><th>Perjalanan bermula</th><th>Jarak (km)</th><th>Tambang</th><th>Kenderaan</th>
-                <th>Perjalanan berbendera</th><th>Titik GPS direkod</th><th>Kenderaan di kawasan kini</th></tr></thead>
+            <thead><tr><th>@(laporan.Negeri is null ? B.T("Negeri") : B.T("Daerah"))</th><th>@B.T("Perjalanan bermula")</th><th>@B.T("Jarak (km)")</th><th>@B.T("Tambang")</th><th>@B.T("Kenderaan")</th>
+                <th>@B.T("Perjalanan berbendera")</th><th>@B.T("Titik GPS direkod")</th><th>@B.T("Kenderaan di kawasan kini")</th></tr></thead>
             <tbody>
                 @foreach (var b in laporan.Baris)
                 {
@@ -68,33 +68,32 @@
                 }
             </tbody>
             <tfoot>
-                <tr><th>Jumlah</th><th>@laporan.Baris.Sum(b => b.Perjalanan)</th><th>@Label.Km(laporan.Baris.Sum(b => b.Km))</th><th>@Label.Ringgit(laporan.Baris.Sum(b => b.TambangSen))</th>
+                <tr><th>@B.T("Jumlah")</th><th>@laporan.Baris.Sum(b => b.Perjalanan)</th><th>@Label.Km(laporan.Baris.Sum(b => b.Km))</th><th>@Label.Ringgit(laporan.Baris.Sum(b => b.TambangSen))</th>
                     <th></th><th>@laporan.Baris.Sum(b => b.PerjalananBerbendera)</th><th>@laporan.Baris.Sum(b => b.TitikGps).ToString("N0", CultureInfo.InvariantCulture)</th>
                     <th>@laporan.Baris.Sum(b => b.KenderaanAktifKini)</th></tr>
             </tfoot>
         </table>
-        <p class="bantuan">Perjalanan dikira ikut lokasi mula. Titik GPS = kedudukan telematik kenderaan mod ini yang jatuh dalam kawasan dalam julat tarikh.
-            "Kenderaan di kawasan kini" = isyarat GPS dalam 15 minit terakhir. Maksimum 31 hari setiap laporan.</p>
+        <p class="bantuan">@B.T("Perjalanan dikira ikut lokasi mula. Titik GPS = kedudukan telematik kenderaan mod ini yang jatuh dalam kawasan dalam julat tarikh. \"Kenderaan di kawasan kini\" = isyarat GPS dalam 15 minit terakhir. Maksimum 31 hari setiap laporan.")</p>
     }
 </section>
 
 <section class="panel">
-    <h2>Sempadan negeri &amp; daerah (@kawasan.Count)</h2>
+    <h2>@B.F("Sempadan negeri & daerah ({0})", kawasan.Count)</h2>
     @if (kawasan.Count > 0)
     {
         <div class="jadual-skrol">
             <table data-testid="senarai-kawasan">
-                <thead><tr><th>Kod</th><th>Jenis</th><th>Nama</th><th>Negeri</th><th>Luas (km²)</th><th>Sumber</th><th>Dikemas kini</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Kod")</th><th>@B.T("Jenis")</th><th>@B.T("Nama")</th><th>@B.T("Negeri")</th><th>@B.T("Luas (km²)")</th><th>@B.T("Sumber")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in kawasan)
                     {
                         <tr>
-                            <td>@k.Kod</td><td>@(k.Jenis == "NEGERI" ? "Negeri" : "Daerah")</td><td>@k.Nama</td><td>@(k.NegeriKod ?? "-")</td>
+                            <td>@k.Kod</td><td>@(k.Jenis == "NEGERI" ? B.T("Negeri") : B.T("Daerah"))</td><td>@k.Nama</td><td>@(k.NegeriKod ?? "-")</td>
                             <td>@k.LuasKm2.ToString("N0", CultureInfo.InvariantCulture)</td><td>@k.Sumber</td><td>@Label.Masa(k.DikemasKiniPada)</td>
                             <td>
                                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
                                     <form method="post" @formname="@($"padam-{k.Kod}")" @onsubmit="() => PadamAsync(k.Kod)" data-enhance="false">
-                                        <AntiforgeryToken /><button type="submit" class="kecil">Padam</button>
+                                        <AntiforgeryToken /><button type="submit" class="kecil">@B.T("Padam")</button>
                                     </form>
                                 </AuthorizeView>
                             </td>
@@ -107,12 +106,12 @@
     <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
         <form method="post" action="/teksi/data/kawasan/import" enctype="multipart/form-data" class="borang" data-enhance="false">
             <AntiforgeryToken />
-            <label>Fail GeoJSON (FeatureCollection) <input type="file" name="fail" accept=".json,.geojson,application/geo+json" required /></label>
-            <label>Sumber data <input name="sumber" placeholder="cth. JUPEM 2026" maxlength="60" /></label>
-            <div class="tindakan"><button type="submit">Import sempadan</button></div>
+            <label>@B.T("Fail GeoJSON (FeatureCollection)") <input type="file" name="fail" accept=".json,.geojson,application/geo+json" required /></label>
+            <label>@B.T("Sumber data") <input name="sumber" placeholder="@B.T("cth. JUPEM 2026")" maxlength="60" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Import sempadan")</button></div>
         </form>
-        <p class="bantuan">Setiap ciri memerlukan properties <code>kod</code>, <code>jenis</code> (NEGERI / DAERAH), <code>nama</code> dan, bagi daerah, <code>negeri</code>
-            (kod negeri). Kod sedia ada diganti. GUESS: sumber rasmi sempadan ialah JUPEM / PLANMalaysia; APAD perlu mendapatkan data dan lesen penggunaannya.</p>
+        <p class="bantuan">@B.T("Setiap ciri memerlukan properties") <code>kod</code>, <code>jenis</code> @B.T("(NEGERI / DAERAH),") <code>nama</code> @B.T("dan, bagi daerah,") <code>negeri</code>
+            @B.T("(kod negeri). Kod sedia ada diganti. GUESS: sumber rasmi sempadan ialah JUPEM / PLANMalaysia; APAD perlu mendapatkan data dan lesen penggunaannya.")</p>
     </AuthorizeView>
 </section>
 
@@ -140,14 +139,14 @@
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.BadRequest)
         {
-            ralat = ["Julat tarikh tidak sah (maksimum 31 hari)."];
+            ralat = [B.T("Julat tarikh tidak sah (maksimum 31 hari).")];
         }
     }
 
     private async Task PadamAsync(string kod)
     {
         var h = await Api.PadamKawasanAsync(kod);
-        if (h.Berjaya) Nav.NavigateTo($"/teksi/kawasan?mesej={Uri.EscapeDataString($"Kawasan {kod} dipadam.")}");
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/kawasan?mesej={Uri.EscapeDataString(B.F("Kawasan {0} dipadam.", kod))}");
         else ralat = h.Ralat;
     }
 }

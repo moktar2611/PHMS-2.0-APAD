@@ -2,39 +2,39 @@
 <section class="panel" data-testid="ringkasan-pemandu">
     @if (R.AgensiGagal.Count > 0)
     {
-        <div class="notis ralat">Agensi tidak dapat dihubungi: @string.Join(", ", R.AgensiGagal). Data dipaparkan daripada semakan terakhir (@Label.Masa(R.AgensiDisemakPada)).</div>
+        <div class="notis ralat">@B.F("Agensi tidak dapat dihubungi: {0}. Data dipaparkan daripada semakan terakhir ({1}).", string.Join(", ", R.AgensiGagal), Label.Masa(R.AgensiDisemakPada))</div>
     }
     <div class="dua-lajur">
         <div>
             <h2>@R.Nama</h2>
             <dl>
-                <dt>No. KP</dt><dd>@R.NoKpBertopeng</dd>
-                <dt>Status</dt><dd>@Label.StatusPemandu(R.Status)</dd>
-                <dt>Syarikat</dt><dd>@(R.NamaSyarikat ?? "Tiada")</dd>
-                <dt>Lesen PSV</dt><dd><span class="@Label.KelasLesen(R.LesenPsv?.Status)">@Label.StatusLesen(R.LesenPsv?.Status)</span> <span class="kecil">@Label.Tarikh(R.LesenPsv?.TarikhLuput)</span></dd>
-                <dt>Lesen GDL</dt><dd><span class="@Label.KelasLesen(R.LesenGdl?.Status)">@Label.StatusLesen(R.LesenGdl?.Status)</span> <span class="kecil">@Label.Tarikh(R.LesenGdl?.TarikhLuput)</span></dd>
-                <dt>Saringan AADK</dt><dd><span class="@(R.StatusSaringan == "LULUS" ? "status baik" : R.StatusSaringan == "GAGAL" ? "status buruk" : "status")">@Label.Saringan(R.StatusSaringan)</span> <span class="kecil">@Label.Tarikh(R.TarikhSaringan)</span></dd>
-                <dt>Saman belum selesai</dt><dd>@R.Prestasi.SamanBelumSelesai</dd>
+                <dt>@B.T("No. KP")</dt><dd>@R.NoKpBertopeng</dd>
+                <dt>@B.T("Status")</dt><dd>@Label.StatusPemandu(R.Status)</dd>
+                <dt>@B.T("Syarikat")</dt><dd>@(R.NamaSyarikat ?? B.T("Tiada"))</dd>
+                <dt>@B.T("Lesen PSV")</dt><dd><span class="@Label.KelasLesen(R.LesenPsv?.Status)">@Label.StatusLesen(R.LesenPsv?.Status)</span> <span class="kecil">@Label.Tarikh(R.LesenPsv?.TarikhLuput)</span></dd>
+                <dt>@B.T("Lesen GDL")</dt><dd><span class="@Label.KelasLesen(R.LesenGdl?.Status)">@Label.StatusLesen(R.LesenGdl?.Status)</span> <span class="kecil">@Label.Tarikh(R.LesenGdl?.TarikhLuput)</span></dd>
+                <dt>@B.T("Saringan AADK")</dt><dd><span class="@(R.StatusSaringan == "LULUS" ? "status baik" : R.StatusSaringan == "GAGAL" ? "status buruk" : "status")">@Label.Saringan(R.StatusSaringan)</span> <span class="kecil">@Label.Tarikh(R.TarikhSaringan)</span></dd>
+                <dt>@B.T("Saman belum selesai")</dt><dd>@R.Prestasi.SamanBelumSelesai</dd>
             </dl>
         </div>
         <div>
-            <h2>Prestasi (@R.Prestasi.TetingkapHari hari)</h2>
+            <h2>@B.F("Prestasi ({0} hari)", R.Prestasi.TetingkapHari)</h2>
             <p><span class="skor">@R.Prestasi.Skor</span> / 100 <span class="@Label.KelasRisiko(R.Prestasi.KategoriRisiko)">@Label.Risiko(R.Prestasi.KategoriRisiko)</span></p>
             <dl>
                 @foreach (var a in R.Prestasi.AmaranMengikutJenis.OrderByDescending(a => a.Value))
                 {
                     <dt>@Label.JenisAmaran(a.Key)</dt><dd>@a.Value</dd>
                 }
-                <dt>Aduan berasas</dt><dd>@R.Prestasi.AduanBerasas</dd>
+                <dt>@B.T("Aduan berasas")</dt><dd>@R.Prestasi.AduanBerasas</dd>
             </dl>
             @if (R.Prestasi.AmaranMengikutJenis.Count == 0)
             {
-                <p class="kecil">Tiada amaran telematik semasa penugasan dalam tempoh ini.</p>
+                <p class="kecil">@B.T("Tiada amaran telematik semasa penugasan dalam tempoh ini.")</p>
             }
-            <p class="bantuan">GUESS: skor = 100 tolak pemberat setiap amaran, aduan berasas dan saman belum selesai. Pemberat ditetapkan di Parameter sistem.</p>
+            <p class="bantuan">@B.T("GUESS: skor = 100 tolak pemberat setiap amaran, aduan berasas dan saman belum selesai. Pemberat ditetapkan di Parameter sistem.")</p>
         </div>
     </div>
-    <p class="kecil">Data agensi disemak: @Label.Masa(R.AgensiDisemakPada)</p>
+    <p class="kecil">@B.F("Data agensi disemak: {0}", Label.Masa(R.AgensiDisemakPada))</p>
 </section>
 
 @code {

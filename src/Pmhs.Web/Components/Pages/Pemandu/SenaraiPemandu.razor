@@ -3,39 +3,39 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Pangkalan Data Pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pangkalan Data Pemandu · PMHS 2.0")</PageTitle>
 
-<h1>Pangkalan Data Pemandu</h1>
+<h1>@B.T("Pangkalan Data Pemandu")</h1>
 
-<ButangEksport Sumber="@("api/pemandu" + PmhsApiClient.Pertanyaan(("carian", Carian), ("syarikat", Syarikat), ("status", Status)))" Tajuk="Senarai pemandu" />
+<ButangEksport Sumber="@("api/pemandu" + PmhsApiClient.Pertanyaan(("carian", Carian), ("syarikat", Syarikat), ("status", Status)))" Tajuk="@B.T("Senarai pemandu")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <form method="get" class="penapis">
-    <label>Nama atau no. KP <input name="carian" value="@Carian" /></label>
-    <label>Syarikat <input name="syarikat" value="@Syarikat" class="pendek" /></label>
+    <label>@B.T("Nama atau no. KP") <input name="carian" value="@Carian" /></label>
+    <label>@B.T("Syarikat") <input name="syarikat" value="@Syarikat" class="pendek" /></label>
     <label>
-        Status
+        @B.T("Status")
         <select name="status">
-            <option value="">Semua</option>
+            <option value="">@B.T("Semua")</option>
             @foreach (var s in new[] { "AKTIF", "DIGANTUNG", "TIDAK_AKTIF" })
             {
                 <option value="@s" selected="@(Status == s)">@Label.StatusPemandu(s)</option>
             }
         </select>
     </label>
-    <button type="submit">Tapis</button>
+    <button type="submit">@B.T("Tapis")</button>
 </form>
 
 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
     <section class="panel">
-        <h2>Daftar pemandu</h2>
+        <h2>@B.T("Daftar pemandu")</h2>
         <EditForm Model="Borang" FormName="pemandu" OnSubmit="DaftarAsync" Enhance="false" class="borang sebaris">
-            <label>No. kad pengenalan <InputText @bind-Value="Borang.NoKp" required /></label>
-            <label>Nama penuh <InputText @bind-Value="Borang.Nama" required /></label>
-            <label>No. telefon <InputText @bind-Value="Borang.NoTelefon" /></label>
-            <label>ID syarikat (pilihan) <InputText @bind-Value="Borang.SyarikatId" /></label>
-            <div class="tindakan"><button type="submit">Daftar</button></div>
+            <label>@B.T("No. kad pengenalan") <InputText @bind-Value="Borang.NoKp" required /></label>
+            <label>@B.T("Nama penuh") <InputText @bind-Value="Borang.Nama" required /></label>
+            <label>@B.T("No. telefon") <InputText @bind-Value="Borang.NoTelefon" /></label>
+            <label>@B.T("ID syarikat (pilihan)") <InputText @bind-Value="Borang.SyarikatId" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Daftar")</button></div>
         </EditForm>
     </section>
 </AuthorizeView>
@@ -43,12 +43,12 @@
 <section class="panel">
     @if (halaman is null || halaman.Pemandu.Count == 0)
     {
-        <p>Tiada pemandu.</p>
+        <p>@B.T("Tiada pemandu.")</p>
     }
     else
     {
         <table data-testid="senarai-pemandu">
-            <thead><tr><th>Nama</th><th>No. KP</th><th>Syarikat</th><th>Status</th><th>Lesen PSV</th><th>Kenderaan semasa</th><th>Data agensi</th></tr></thead>
+            <thead><tr><th>@B.T("Nama")</th><th>@B.T("No. KP")</th><th>@B.T("Syarikat")</th><th>@B.T("Status")</th><th>@B.T("Lesen PSV")</th><th>@B.T("Kenderaan semasa")</th><th>@B.T("Data agensi")</th></tr></thead>
             <tbody>
                 @foreach (var p in halaman.Pemandu)
                 {
@@ -61,8 +61,8 @@
             </tbody>
         </table>
         <div class="halaman">
-            @if (halaman.Halaman > 1) { <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a> }
-            @if (halaman.AdaSeterusnya) { <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a> }
+            @if (halaman.Halaman > 1) { <a href="@Pautan(halaman.Halaman - 1)">@B.T("« Sebelum")</a> }
+            @if (halaman.AdaSeterusnya) { <a href="@Pautan(halaman.Halaman + 1)">@B.T("Seterusnya »")</a> }
         </div>
     }
 </section>
@@ -92,7 +92,7 @@
         var h = await Api.CiptaPemanduAsync(new PemanduMasuk(Borang.NoKp ?? "", Borang.Nama ?? "", Borang.NoTelefon, Borang.SyarikatId, "AKTIF"));
         if (h.Berjaya && h.Nilai.TryGetProperty("id", out var id))
         {
-            Nav.NavigateTo($"/pemandu/{id.GetGuid()}?mesej={Uri.EscapeDataString("Pemandu didaftarkan dan data agensi diambil.")}");
+            Nav.NavigateTo($"/pemandu/{id.GetGuid()}?mesej={Uri.EscapeDataString(B.T("Pemandu didaftarkan dan data agensi diambil."))}");
             return;
         }
         ralat = h.Ralat;

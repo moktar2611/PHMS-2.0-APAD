@@ -3,60 +3,59 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Laluan bas · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Laluan bas · PMHS 2.0")</PageTitle>
 
-<h1>Laluan bas</h1>
+<h1>@B.T("Laluan bas")</h1>
 
-<ButangEksport Sumber="@("api/bas/laluan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat)))" Tajuk="Laluan bas" />
+<ButangEksport Sumber="@("api/bas/laluan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat)))" Tajuk="@B.T("Laluan bas")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.UrusOperasi">
     <Authorized Context="pengguna">
         <section class="panel">
-            <h2>Laluan baharu</h2>
+            <h2>@B.T("Laluan baharu")</h2>
             <EditForm Model="Borang" FormName="laluan" OnSubmit="CiptaAsync" Enhance="false" class="borang sebaris">
                 @if (!pengguna.User.IsInRole(Label.PengendaliSyarikat))
                 {
-                    <label>Syarikat (ID) <InputText @bind-Value="Borang.SyarikatId" required placeholder="cth. SYK001" /></label>
+                    <label>@B.T("Syarikat (ID)") <InputText @bind-Value="Borang.SyarikatId" required placeholder="@B.T("cth. SYK001")" /></label>
                 }
-                <label>Kod laluan <InputText @bind-Value="Borang.Kod" required placeholder="cth. E1" class="pendek" /></label>
-                <label>Nama <InputText @bind-Value="Borang.Nama" required placeholder="cth. TBS - Ipoh (Ekspres)" /></label>
+                <label>@B.T("Kod laluan") <InputText @bind-Value="Borang.Kod" required placeholder="@B.T("cth. E1")" class="pendek" /></label>
+                <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required placeholder="@B.T("cth. TBS - Ipoh (Ekspres)")" /></label>
                 <label>
-                    Kategori permit
+                    @B.T("Kategori permit")
                     <InputSelect @bind-Value="Borang.KategoriPermit" required>
-                        <option value="">— Pilih —</option>
+                        <option value="">@B.T("— Pilih —")</option>
                         @foreach (var k in kategori.Where(k => k.Kumpulan == "BAS"))
                         {
-                            <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                            <option value="@k.Kod">@k.Kod · @B.D(k.Nama)</option>
                         }
                     </InputSelect>
                 </label>
-                <div class="tindakan"><button type="submit">Cipta</button></div>
+                <div class="tindakan"><button type="submit">@B.T("Cipta")</button></div>
             </EditForm>
-            <p class="bantuan">Selepas mencipta laluan, tambah urutan hentian dan Borang Operasi Perkhidmatan (BOP) pada halaman laluan.
-                Laluan juga boleh diimport daripada fail <a href="/bas/gtfs">GTFS</a>.</p>
+            <p class="bantuan">@B.T("Selepas mencipta laluan, tambah urutan hentian dan Borang Operasi Perkhidmatan (BOP) pada halaman laluan. Laluan juga boleh diimport daripada fail") <a href="/bas/gtfs">GTFS</a>.</p>
         </section>
     </Authorized>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Senarai laluan (@senarai.Count)</h2>
+    <h2>@B.F("Senarai laluan ({0})", senarai.Count)</h2>
     <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
         <form method="get" class="penapis" data-enhance="false">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" /></label>
-            <button type="submit">Tapis</button>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" /></label>
+            <button type="submit">@B.T("Tapis")</button>
         </form>
     </AuthorizeView>
     @if (senarai.Count == 0)
     {
-        <p>Tiada laluan.</p>
+        <p>@B.T("Tiada laluan.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>Kod</th><th>Nama</th><th>Syarikat</th><th>Kategori</th><th>Hentian</th><th>Jadual BOP</th><th>Jarak</th><th>Status</th></tr></thead>
+                <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Syarikat")</th><th>@B.T("Kategori")</th><th>@B.T("Hentian")</th><th>@B.T("Jadual BOP")</th><th>@B.T("Jarak")</th><th>@B.T("Status")</th></tr></thead>
                 <tbody>
                     @foreach (var l in senarai)
                     {
@@ -67,8 +66,8 @@
                             <td>@l.KategoriPermit</td>
                             <td>@l.BilanganHentian</td>
                             <td>@l.BilanganJadual</td>
-                            <td>@(l.JarakKm is { } j ? $"{j:0.0} km" : "-")</td>
-                            <td>@(l.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td>@(l.JarakKm is { } j ? B.F("{0:0.0} km", j) : "-")</td>
+                            <td>@(l.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                         </tr>
                     }
                 </tbody>
@@ -99,7 +98,7 @@
         var h = await Api.CiptaLaluanAsync(new LaluanMasuk(Borang.SyarikatId ?? "", Borang.Kod ?? "", Borang.Nama ?? "", Borang.KategoriPermit ?? "", null, true));
         if (h.Berjaya && h.Nilai.TryGetProperty("id", out var id))
         {
-            Nav.NavigateTo($"/bas/laluan/{id.GetInt32()}?mesej={Uri.EscapeDataString("Laluan dicipta. Tambah hentian dan jadual BOP.")}");
+            Nav.NavigateTo($"/bas/laluan/{id.GetInt32()}?mesej={Uri.EscapeDataString(B.T("Laluan dicipta. Tambah hentian dan jadual BOP."))}");
             return;
         }
         ralat = h.Ralat;

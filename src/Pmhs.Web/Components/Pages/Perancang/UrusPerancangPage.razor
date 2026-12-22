@@ -5,49 +5,48 @@
 @inject LabelKod Kod
 @inject NavigationManager Nav
 
-<PageTitle>Journey Planner: lokasi &amp; notis · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Journey Planner: lokasi & notis · PMHS 2.0")</PageTitle>
 
-<h1>Journey Planner: lokasi (POI) &amp; notis perjalanan</h1>
+<h1>@B.T("Journey Planner: lokasi (POI) & notis perjalanan")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
-<p class="bantuan">Lokasi (POI) muncul dalam carian <a href="/perancang">Perancang Perjalanan</a> awam; kategori dalam
-    <a href="/pentadbiran/senarai-kod">Senarai kod</a> "Kemudahan untuk pemandu" juga dipaparkan dalam aplikasi pemandu. Notis dipaparkan kepada orang
-    awam pada carian, papan ketibaan dan aplikasi mudah alih. Tetapan perancang (jarak jalan kaki, pertukaran, tetingkap masa) dalam
-    <a href="/pentadbiran/parameter">Parameter sistem</a> kumpulan Journey Planner.</p>
+<p class="bantuan">@B.T("Lokasi (POI) muncul dalam carian") <a href="/perancang">@B.T("Perancang Perjalanan")</a> @B.T("awam; kategori dalam")
+    <a href="/pentadbiran/senarai-kod">@B.T("Senarai kod")</a> @B.T("\"Kemudahan untuk pemandu\" juga dipaparkan dalam aplikasi pemandu. Notis dipaparkan kepada orang awam pada carian, papan ketibaan dan aplikasi mudah alih. Tetapan perancang (jarak jalan kaki, pertukaran, tetingkap masa) dalam")
+    <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("kumpulan Journey Planner.")</p>
 
 <section class="panel">
-    <h2>@(Poi.Id is null ? "Lokasi baharu" : $"Kemas kini: {Poi.Nama}")</h2>
-    <div class="peta" role="region" aria-label="Peta: klik untuk meletakkan lokasi" data-geojson="@geo" data-klik="poi-lat,poi-lon"></div>
+    <h2>@(Poi.Id is null ? B.T("Lokasi baharu") : B.F("Kemas kini: {0}", Poi.Nama))</h2>
+    <div class="peta" role="region" aria-label="@B.T("Peta: klik untuk meletakkan lokasi")" data-geojson="@geo" data-klik="poi-lat,poi-lon"></div>
     <EditForm Model="Poi" FormName="poi" OnSubmit="SimpanPoiAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Poi.Id" value="@Poi.Id" />
-        <label>Nama <InputText @bind-Value="Poi.Nama" required placeholder="cth. Hospital Kuala Lumpur" /></label>
-        <label>Kategori
+        <label>@B.T("Nama") <InputText @bind-Value="Poi.Nama" required placeholder="@B.T("cth. Hospital Kuala Lumpur")" /></label>
+        <label>@B.T("Kategori")
             <InputSelect @bind-Value="Poi.Kategori">
-                @foreach (var k in kategori) { <option value="@k.Kod">@k.Nama</option> }
+                @foreach (var k in kategori) { <option value="@k.Kod">@B.D(k.Nama)</option> }
             </InputSelect>
         </label>
-        <label>Latitud <InputNumber id="poi-lat" @bind-Value="Poi.Latitud" step="any" required /></label>
-        <label>Longitud <InputNumber id="poi-lon" @bind-Value="Poi.Longitud" step="any" required /></label>
-        <label>Alamat <InputText @bind-Value="Poi.Alamat" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Poi.Aktif" /> Aktif</label>
+        <label>@B.T("Latitud") <InputNumber id="poi-lat" @bind-Value="Poi.Latitud" step="any" required /></label>
+        <label>@B.T("Longitud") <InputNumber id="poi-lon" @bind-Value="Poi.Longitud" step="any" required /></label>
+        <label>@B.T("Alamat") <InputText @bind-Value="Poi.Alamat" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Poi.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Poi.Id is null ? "Cipta" : "Simpan")</button>
-            @if (Poi.Id is not null) { <a href="/perancang/urus">Batal</a> }
+            <button type="submit">@(Poi.Id is null ? B.T("Cipta") : B.T("Simpan"))</button>
+            @if (Poi.Id is not null) { <a href="/perancang/urus">@B.T("Batal")</a> }
         </div>
     </EditForm>
 </section>
 
 <section class="panel">
     <div class="tajuk">
-        <h2>Lokasi (@poi.Count)</h2>
+        <h2>@B.F("Lokasi ({0})", poi.Count)</h2>
         <form method="get" class="penapis" data-enhance="false">
-            <label>Cari <input type="search" name="carian" value="@Carian" /></label>
-            <button type="submit">Tapis</button>
+            <label>@B.T("Cari") <input type="search" name="carian" value="@Carian" /></label>
+            <button type="submit">@B.T("Tapis")</button>
         </form>
     </div>
     <div class="jadual-skrol">
         <table data-testid="senarai-poi">
-            <thead><tr><th>Nama</th><th>Kategori</th><th>Koordinat</th><th>Alamat</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Nama")</th><th>@B.T("Kategori")</th><th>@B.T("Koordinat")</th><th>@B.T("Alamat")</th><th>@B.T("Status")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var p in poi)
                 {
@@ -56,8 +55,8 @@
                         <td>@NamaKategori(p.Kategori)</td>
                         <td class="kecil">@p.Latitud.ToString("0.00000", CultureInfo.InvariantCulture), @p.Longitud.ToString("0.00000", CultureInfo.InvariantCulture)</td>
                         <td>@p.Alamat</td>
-                        <td>@(p.Aktif ? "Aktif" : "Tidak aktif")</td>
-                        <td><a href="/perancang/urus?poi=@p.Id">Kemas kini</a></td>
+                        <td>@(p.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                        <td><a href="/perancang/urus?poi=@p.Id">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
@@ -66,42 +65,41 @@
 </section>
 
 <section class="panel">
-    <h2>@(Notis.Id is null ? "Notis perjalanan baharu" : $"Kemas kini notis #{Notis.Id}")</h2>
+    <h2>@(Notis.Id is null ? B.T("Notis perjalanan baharu") : B.F("Kemas kini notis #{0}", Notis.Id))</h2>
     <EditForm Model="Notis" FormName="notis" OnSubmit="SimpanNotisAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Notis.Id" value="@Notis.Id" />
-        <label>Jenis
+        <label>@B.T("Jenis")
             <InputSelect @bind-Value="Notis.Jenis">
-                @foreach (var k in jenisNotis) { <option value="@k.Kod">@k.Nama</option> }
+                @foreach (var k in jenisNotis) { <option value="@k.Kod">@B.D(k.Nama)</option> }
             </InputSelect>
         </label>
-        <label>Tajuk <InputText @bind-Value="Notis.Tajuk" required /></label>
-        <label>Kod laluan (pilihan) <InputText @bind-Value="Notis.KodLaluan" placeholder="cth. T101" /></label>
-        <label>Kod hentian (pilihan) <InputText @bind-Value="Notis.KodHentian" /></label>
-        <label>Mula <input type="datetime-local" name="Notis.Mula" value="@Notis.Mula" required /></label>
-        <label>Tamat (pilihan) <input type="datetime-local" name="Notis.Tamat" value="@Notis.Tamat" /></label>
-        <label style="grid-column: 1 / -1">Isi <InputTextArea @bind-Value="Notis.Isi" rows="3" required /></label>
-        <label>Tajuk (English) <InputText @bind-Value="Notis.TajukEn" /></label>
-        <label style="grid-column: span 2">Isi (English) <InputTextArea @bind-Value="Notis.IsiEn" rows="2" /></label>
+        <label>@B.T("Tajuk") <InputText @bind-Value="Notis.Tajuk" required /></label>
+        <label>@B.T("Kod laluan (pilihan)") <InputText @bind-Value="Notis.KodLaluan" placeholder="@B.T("cth. T101")" /></label>
+        <label>@B.T("Kod hentian (pilihan)") <InputText @bind-Value="Notis.KodHentian" /></label>
+        <label>@B.T("Mula") <input type="datetime-local" name="Notis.Mula" value="@Notis.Mula" required /></label>
+        <label>@B.T("Tamat (pilihan)") <input type="datetime-local" name="Notis.Tamat" value="@Notis.Tamat" /></label>
+        <label style="grid-column: 1 / -1">@B.T("Isi") <InputTextArea @bind-Value="Notis.Isi" rows="3" required /></label>
+        <label>@B.T("Tajuk (English)") <InputText @bind-Value="Notis.TajukEn" /></label>
+        <label style="grid-column: span 2">@B.T("Isi (English)") <InputTextArea @bind-Value="Notis.IsiEn" rows="2" /></label>
         <div class="tindakan">
-            <button type="submit">@(Notis.Id is null ? "Terbitkan" : "Simpan")</button>
-            @if (Notis.Id is not null) { <a href="/perancang/urus">Batal</a> }
+            <button type="submit">@(Notis.Id is null ? B.T("Terbitkan") : B.T("Simpan"))</button>
+            @if (Notis.Id is not null) { <a href="/perancang/urus">@B.T("Batal")</a> }
         </div>
     </EditForm>
-    <p class="bantuan">Notis tanpa laluan atau hentian dipaparkan kepada semua. Notis berlaluan dipaparkan pada carian yang menggunakan laluan itu.
-        Untuk menamatkan notis lebih awal, isi masa tamat.</p>
+    <p class="bantuan">@B.T("Notis tanpa laluan atau hentian dipaparkan kepada semua. Notis berlaluan dipaparkan pada carian yang menggunakan laluan itu. Untuk menamatkan notis lebih awal, isi masa tamat.")</p>
 
     <table data-testid="senarai-notis">
-        <thead><tr><th>Jenis</th><th>Tajuk</th><th>Laluan / hentian</th><th>Tempoh</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Jenis")</th><th>@B.T("Tajuk")</th><th>@B.T("Laluan / hentian")</th><th>@B.T("Tempoh")</th><th></th></tr></thead>
         <tbody>
             @foreach (var n in notis)
             {
                 var aktif = n.Mula <= DateTimeOffset.UtcNow && (n.Tamat is null || n.Tamat > DateTimeOffset.UtcNow);
                 <tr>
-                    <td>@n.NamaJenis</td>
+                    <td>@B.D(n.NamaJenis)</td>
                     <td>@n.Tajuk<br /><span class="kecil">@n.Isi</span></td>
                     <td>@(n.KodLaluan ?? "-") / @(n.KodHentian ?? "-")</td>
-                    <td>@Label.Masa(n.Mula) – @(n.Tamat is { } t ? Label.Masa(t) : "…") <span class="@(aktif ? "status baik" : "status")">@(aktif ? "Aktif" : "Tidak aktif")</span></td>
-                    <td><a href="/perancang/urus?notis=@n.Id">Kemas kini</a></td>
+                    <td>@Label.Masa(n.Mula) – @(n.Tamat is { } t ? Label.Masa(t) : "…") <span class="@(aktif ? "status baik" : "status")">@(aktif ? B.T("Aktif") : B.T("Tidak aktif"))</span></td>
+                    <td><a href="/perancang/urus?notis=@n.Id">@B.T("Kemas kini")</a></td>
                 </tr>
             }
         </tbody>
@@ -132,7 +130,7 @@
     private string geo = """{"type":"FeatureCollection","features":[]}""";
     private static readonly TimeSpan Myt = TimeSpan.FromHours(8);
 
-    private string NamaKategori(string kod) => kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod;
+    private string NamaKategori(string kod) => B.D(kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod);
 
     protected override async Task OnInitializedAsync()
     {
@@ -164,7 +162,7 @@
     private async Task SimpanPoiAsync()
     {
         var h = await Api.SimpanPoiAsync(Poi.Id, new PoiMasuk(Poi.Nama ?? "", Poi.Kategori ?? "", Poi.Latitud ?? 0, Poi.Longitud ?? 0, Poi.Alamat, Poi.Aktif));
-        if (h.Berjaya) Nav.NavigateTo("/perancang/urus?mesej=" + Uri.EscapeDataString("Lokasi disimpan."));
+        if (h.Berjaya) Nav.NavigateTo("/perancang/urus?mesej=" + Uri.EscapeDataString(B.T("Lokasi disimpan.")));
         else ralat = h.Ralat;
     }
 
@@ -174,10 +172,10 @@
     private async Task SimpanNotisAsync()
     {
         var mula = Masa(Notis.Mula);
-        if (mula is null) { ralat = ["Masa mula tidak sah."]; return; }
+        if (mula is null) { ralat = [B.T("Masa mula tidak sah.")]; return; }
         var h = await Api.SimpanNotisAsync(Notis.Id, new NotisMasuk(Notis.Jenis ?? "", Notis.Tajuk ?? "", Notis.Isi ?? "", mula.Value, Masa(Notis.Tamat),
             Notis.KodLaluan, Notis.KodHentian, Notis.TajukEn, Notis.IsiEn));
-        if (h.Berjaya) Nav.NavigateTo("/perancang/urus?mesej=" + Uri.EscapeDataString("Notis disimpan."));
+        if (h.Berjaya) Nav.NavigateTo("/perancang/urus?mesej=" + Uri.EscapeDataString(B.T("Notis disimpan.")));
         else ralat = h.Ralat;
     }
 

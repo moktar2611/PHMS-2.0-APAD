@@ -11,7 +11,7 @@
     var labelMasa = document.getElementById("ms-masa");
     var labelLaju = document.getElementById("ms-laju");
     var carta = document.getElementById("ms-carta");
-    var fmt = new Intl.DateTimeFormat("ms-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    var fmt = new Intl.DateTimeFormat(pmhsT.lokal, { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
     var map = new maplibregl.Map({
         container: el,
@@ -58,7 +58,7 @@
         gelangsar.value = String(indeks);
         var relatif = hentaman === null ? "" : " (T" + (jam >= hentaman ? "+" : "−") + Math.abs(Math.round((jam - hentaman) / 1000)) + " s)";
         labelMasa.textContent = fmt.format(new Date(jam)) + relatif;
-        labelLaju.textContent = (k.laju === null ? "-" : Math.round(k.laju) + " km/j") + (k.brek ? " · BREK" : "");
+        labelLaju.textContent = (k.laju === null ? "-" : Math.round(k.laju) + " " + pmhsT("km/j")) + (k.brek ? " · " + pmhsT("BREK") : "");
         var kursor = document.getElementById("ms-kursor");
         if (kursor) {
             var x = skalaX(jam);
@@ -79,13 +79,13 @@
         if (jam >= masa[masa.length - 1]) papar(masa[0]);
         berjalan = true;
         akhir = null;
-        butang.textContent = "⏸ Jeda";
+        butang.textContent = pmhsT("⏸ Jeda");
         requestAnimationFrame(langkah);
     }
 
     function henti() {
         berjalan = false;
-        butang.textContent = "▶ Main";
+        butang.textContent = pmhsT("▶ Main");
     }
 
     // ---- speed graph (inline SVG) ----
@@ -98,7 +98,7 @@
         var svg = document.createElementNS(ns, "svg");
         svg.setAttribute("viewBox", "0 0 " + W + " " + H);
         svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", "Graf kelajuan melawan masa");
+        svg.setAttribute("aria-label", pmhsT("Graf kelajuan melawan masa"));
         maksLaju = Math.max(10, Math.ceil(Math.max.apply(null, sampel.map(function (s) { return s.kelajuanKmj || 0; })) / 20) * 20);
 
         function garis(x1, y1, x2, y2, kelas) {
@@ -137,7 +137,7 @@
         if (hentaman !== null) {
             garis(skalaX(hentaman), 0, skalaX(hentaman), H - P + 10, "hentaman");
             var xh = skalaX(hentaman);
-            teks(xh > W - 90 ? xh - 66 : xh + 4, 12, "Hentaman", "label-hentaman");
+            teks(xh > W - 90 ? xh - 66 : xh + 4, 12, pmhsT("Hentaman"), "label-hentaman");
         }
         var kursor = garis(P, 0, P, H - P + 10, "kursor");
         kursor.id = "ms-kursor";

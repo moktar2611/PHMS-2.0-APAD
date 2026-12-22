@@ -471,8 +471,14 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   operator its own) lists silent vehicles, missing or expiring permits/PUSPAKOM/PSV, drivers never checked with the
   agencies, drivers without a company and companies without vehicles. Job `RINGKASAN_MINGGUAN` sends a weekly summary
   notification to APAD roles and to each operator (bell and e-mail; `ringkasan.*`, `kualiti.*` parameters).
-- **English**: the layout and public pages have a BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default;
-  text in `src/Pmhs.Web/TerjemahanEn.cs`; the journey planner pages follow the same switch). Staff page contents, database content and API messages stay in BM.
+- **English**: the BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default) covers the public pages and every
+  signed-in page: page texts, API messages, notifications, code lists, parameters, the live map, exports and the browser
+  scripts. The BM text is the key; a text without an entry stays in BM. Text that people typed (names, notes, complaints)
+  and content the admin writes (FAQ, office details) is shown as written, and e-mails and push messages stay in BM.
+  - Entries: `src/Pmhs.Web/TerjemahanEn.cs` (public pages), `TerjemahanEnStaf.cs` (signed-in pages),
+    `TerjemahanEnMesej.cs` (API and database texts, `{0}` matches a value), `TerjemahanEnLajur.cs` (export headings).
+  - In a page use `@B.T("BM text")`, `@B.F("BM {0}", x)` or `@B.D(x)` for text from the API; in a script `pmhsT("BM text")`.
+  - `python3 scripts/semak_terjemahan.py` (also in CI) fails when a text has no English entry.
 - Review notes and open items: [docs/semakan-keselamatan.md](docs/semakan-keselamatan.md).
 
 ## Not done yet

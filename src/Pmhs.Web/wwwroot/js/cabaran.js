@@ -27,7 +27,7 @@
     const butang = borang.querySelector("button[type=submit]");
     const tulis = (t) => { if (status) status.textContent = t; };
     if (butang) butang.disabled = true;
-    tulis("Mengesahkan anda bukan robot...");
+    tulis(pmhsT("Mengesahkan anda bukan robot..."));
     try {
       const res = await fetch("/awam/cabaran", { cache: "no-store", headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(res.status);
@@ -45,7 +45,7 @@
       borang.requestSubmit ? borang.requestSubmit(butang || undefined) : borang.submit();
     } catch (err) {
       if (butang) butang.disabled = false;
-      tulis("Pengesahan anti-robot gagal. Semak sambungan internet dan cuba lagi.");
+      tulis(pmhsT("Pengesahan anti-robot gagal. Semak sambungan internet dan cuba lagi."));
     }
   });
 })();

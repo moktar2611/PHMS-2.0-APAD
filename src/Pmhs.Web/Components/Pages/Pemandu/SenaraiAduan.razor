@@ -2,36 +2,36 @@
 @attribute [Authorize(Roles = Label.UrusAduan)]
 @inject PmhsApiClient Api
 
-<PageTitle>Aduan awam · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Aduan awam · PMHS 2.0")</PageTitle>
 
-<h1>Aduan awam</h1>
+<h1>@B.T("Aduan awam")</h1>
 
-<ButangEksport Sumber="@("api/aduan" + PmhsApiClient.Pertanyaan(("status", Status), ("carian", Carian)))" Tajuk="Senarai aduan" />
+<ButangEksport Sumber="@("api/aduan" + PmhsApiClient.Pertanyaan(("status", Status), ("carian", Carian)))" Tajuk="@B.T("Senarai aduan")" />
 
 <form method="get" class="penapis">
-    <label>No. rujukan, kenderaan atau pemandu <input name="carian" value="@Carian" /></label>
+    <label>@B.T("No. rujukan, kenderaan atau pemandu") <input name="carian" value="@Carian" /></label>
     <label>
-        Status
+        @B.T("Status")
         <select name="status">
-            <option value="">Semua</option>
+            <option value="">@B.T("Semua")</option>
             @foreach (var s in new[] { "BARU", "DALAM_SIASATAN", "SELESAI", "DITOLAK" })
             {
                 <option value="@s" selected="@(Status == s)">@Label.StatusAduan(s)</option>
             }
         </select>
     </label>
-    <button type="submit">Tapis</button>
+    <button type="submit">@B.T("Tapis")</button>
 </form>
 
 <section class="panel">
     @if (halaman is null || halaman.Aduan.Count == 0)
     {
-        <p>Tiada aduan.</p>
+        <p>@B.T("Tiada aduan.")</p>
     }
     else
     {
         <table data-testid="senarai-aduan">
-            <thead><tr><th>No. rujukan</th><th>Diterima</th><th>Kategori</th><th>Pemandu</th><th>Syarikat</th><th>Kenderaan</th><th>Status</th></tr></thead>
+            <thead><tr><th>@B.T("No. rujukan")</th><th>@B.T("Diterima")</th><th>@B.T("Kategori")</th><th>@B.T("Pemandu")</th><th>@B.T("Syarikat")</th><th>@B.T("Kenderaan")</th><th>@B.T("Status")</th></tr></thead>
             <tbody>
                 @foreach (var a in halaman.Aduan)
                 {
@@ -44,8 +44,8 @@
             </tbody>
         </table>
         <div class="halaman">
-            @if (halaman.Halaman > 1) { <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a> }
-            @if (halaman.AdaSeterusnya) { <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a> }
+            @if (halaman.Halaman > 1) { <a href="@Pautan(halaman.Halaman - 1)">@B.T("« Sebelum")</a> }
+            @if (halaman.AdaSeterusnya) { <a href="@Pautan(halaman.Halaman + 1)">@B.T("Seterusnya »")</a> }
         </div>
     }
 </section>

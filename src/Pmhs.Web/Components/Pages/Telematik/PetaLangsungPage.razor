@@ -4,70 +4,70 @@
 @* Peta Penjejakan Langsung. The page is a shell: js/peta-langsung.js loads everything (snapshot and live stream) through
    the portal's /peta-langsung/* proxies, which add the signed-in user's token, so the company filter of the API applies. *@
 
-<PageTitle>Peta penjejakan langsung · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Peta penjejakan langsung · PMHS 2.0")</PageTitle>
 
 <div class="tajuk">
-    <h1>Peta penjejakan langsung</h1>
-    <span class="pl-sambungan" id="pl-sambungan" data-keadaan="menyambung" role="status" aria-live="polite">Menyambung…</span>
-    <button type="button" class="kedua pl-kiosk-butang" id="pl-kiosk-mula" title="Skrin penuh untuk bilik kawalan: bertukar antara negeri secara automatik">Mod skrin dinding</button>
+    <h1>@B.T("Peta penjejakan langsung")</h1>
+    <span class="pl-sambungan" id="pl-sambungan" data-keadaan="menyambung" role="status" aria-live="polite">@B.T("Menyambung…")</span>
+    <button type="button" class="kedua pl-kiosk-butang" id="pl-kiosk-mula" title="@B.T("Skrin penuh untuk bilik kawalan: bertukar antara negeri secara automatik")">@B.T("Mod skrin dinding")</button>
 </div>
 
 @* Wall-screen (kiosk) bar: shown only in wall-screen mode, above the counters. *@
 <div class="pl-kiosk-bar" id="pl-kiosk-bar" hidden>
-    <strong class="pl-kiosk-jenama">PMHS 2.0 · Peta penjejakan langsung</strong>
-    <span class="pl-kiosk-paparan" id="pl-kiosk-paparan" aria-live="polite">Seluruh negara</span>
+    <strong class="pl-kiosk-jenama">@B.T("PMHS 2.0 · Peta penjejakan langsung")</strong>
+    <span class="pl-kiosk-paparan" id="pl-kiosk-paparan" aria-live="polite">@B.T("Seluruh negara")</span>
     <span class="pl-kiosk-amaran" id="pl-kiosk-amaran"></span>
     <span class="pl-kiosk-jam" id="pl-kiosk-jam"></span>
-    <button type="button" class="kedua" id="pl-kiosk-jeda" aria-pressed="false">Jeda putaran</button>
-    <button type="button" class="kedua" id="pl-kiosk-keluar">Keluar</button>
+    <button type="button" class="kedua" id="pl-kiosk-jeda" aria-pressed="false">@B.T("Jeda putaran")</button>
+    <button type="button" class="kedua" id="pl-kiosk-keluar">@B.T("Keluar")</button>
 </div>
 
-<form class="penapis pl-alat" id="pl-penapis" data-tiada-hantar aria-label="Penapis peta">
-    <label>Cari no. pendaftaran
-        <input id="pl-cari" type="search" list="pl-cari-senarai" autocomplete="off" placeholder="cth. WXY1234" spellcheck="false" />
+<form class="penapis pl-alat" id="pl-penapis" data-tiada-hantar aria-label="@B.T("Penapis peta")">
+    <label>@B.T("Cari no. pendaftaran")
+        <input id="pl-cari" type="search" list="pl-cari-senarai" autocomplete="off" placeholder="@B.T("cth. WXY1234")" spellcheck="false" />
         <datalist id="pl-cari-senarai"></datalist>
     </label>
-    <label>Mod kenderaan
-        <select id="pl-mod"><option value="">Semua mod</option></select>
+    <label>@B.T("Mod kenderaan")
+        <select id="pl-mod"><option value="">@B.T("Semua mod")</option></select>
     </label>
-    <label id="pl-syarikat-label">Syarikat
-        <select id="pl-syarikat"><option value="">Semua syarikat</option></select>
+    <label id="pl-syarikat-label">@B.T("Syarikat")
+        <select id="pl-syarikat"><option value="">@B.T("Semua syarikat")</option></select>
     </label>
-    <label>Negeri
-        <select id="pl-negeri"><option value="">Semua negeri</option></select>
+    <label>@B.T("Negeri")
+        <select id="pl-negeri"><option value="">@B.T("Semua negeri")</option></select>
     </label>
-    <label>Status
+    <label>@B.T("Status")
         <select id="pl-status">
-            <option value="">Semua status</option>
-            <option value="BERGERAK">Bergerak</option>
-            <option value="BERHENTI">Berhenti</option>
-            <option value="TIADA_ISYARAT">Tiada isyarat</option>
-            <option value="AMARAN">Ada amaran</option>
+            <option value="">@B.T("Semua status")</option>
+            <option value="BERGERAK">@B.T("Bergerak")</option>
+            <option value="BERHENTI">@B.T("Berhenti")</option>
+            <option value="TIADA_ISYARAT">@B.T("Tiada isyarat")</option>
+            <option value="AMARAN">@B.T("Ada amaran")</option>
         </select>
     </label>
     <fieldset class="pl-lapisan">
-        <legend>Lapisan</legend>
-        <label><input type="checkbox" id="pl-lapis-zon" checked /> Zon geofence</label>
-        <label><input type="checkbox" id="pl-lapis-amaran" checked /> Amaran</label>
-        <label><input type="checkbox" id="pl-lapis-jejak" /> Jejak semua</label>
-        <label><input type="checkbox" id="pl-lapis-haba" /> Peta haba insiden</label>
-        <label id="pl-haba-jenis-label" hidden>Jenis insiden
-            <select id="pl-haba-jenis"><option value="">Semua jenis</option></select>
+        <legend>@B.T("Lapisan")</legend>
+        <label><input type="checkbox" id="pl-lapis-zon" checked /> @B.T("Zon geofence")</label>
+        <label><input type="checkbox" id="pl-lapis-amaran" checked /> @B.T("Amaran")</label>
+        <label><input type="checkbox" id="pl-lapis-jejak" /> @B.T("Jejak semua")</label>
+        <label><input type="checkbox" id="pl-lapis-haba" /> @B.T("Peta haba insiden")</label>
+        <label id="pl-haba-jenis-label" hidden>@B.T("Jenis insiden")
+            <select id="pl-haba-jenis"><option value="">@B.T("Semua jenis")</option></select>
         </label>
     </fieldset>
 </form>
 
-<section class="kad-kpi pl-kpi" aria-label="Ringkasan kenderaan dipaparkan">
-    <div class="kad"><span class="nilai" id="pl-bil-jumlah" data-testid="pl-jumlah">-</span><span>Dipaparkan</span></div>
-    <div class="kad bergerak"><span class="nilai" id="pl-bil-bergerak">-</span><span>Bergerak</span></div>
-    <div class="kad berhenti"><span class="nilai" id="pl-bil-berhenti">-</span><span>Berhenti</span></div>
-    <div class="kad tiada"><span class="nilai" id="pl-bil-tiada">-</span><span>Tiada isyarat</span></div>
-    <div class="kad amaran"><span class="nilai" id="pl-bil-amaran">-</span><span>Ada amaran</span></div>
+<section class="kad-kpi pl-kpi" aria-label="@B.T("Ringkasan kenderaan dipaparkan")">
+    <div class="kad"><span class="nilai" id="pl-bil-jumlah" data-testid="pl-jumlah">-</span><span>@B.T("Dipaparkan")</span></div>
+    <div class="kad bergerak"><span class="nilai" id="pl-bil-bergerak">-</span><span>@B.T("Bergerak")</span></div>
+    <div class="kad berhenti"><span class="nilai" id="pl-bil-berhenti">-</span><span>@B.T("Berhenti")</span></div>
+    <div class="kad tiada"><span class="nilai" id="pl-bil-tiada">-</span><span>@B.T("Tiada isyarat")</span></div>
+    <div class="kad amaran"><span class="nilai" id="pl-bil-amaran">-</span><span>@B.T("Ada amaran")</span></div>
 </section>
 
 <div class="pl-grid">
     <div class="panel pl-peta-panel">
-        <div id="peta-langsung" class="peta pl-peta" role="region" aria-label="Peta kedudukan kenderaan secara langsung"
+        <div id="peta-langsung" class="peta pl-peta" role="region" aria-label="@B.T("Peta kedudukan kenderaan secara langsung")"
              data-strim="peta-langsung/strim"
              data-sumber="peta-langsung/data"
              data-butiran="peta-langsung/kenderaan/"
@@ -79,10 +79,10 @@
              data-kiosk="@(Paparan == "dinding" ? "1" : "")"
              data-pilih="@No"></div>
         <div id="pl-main-semula-bar" class="pl-ms-bar" hidden>
-            <strong id="pl-ms-tajuk">Main semula</strong>
-            <button type="button" id="pl-ms-main">▶ Main</button>
-            <input type="range" id="pl-ms-gelangsar" min="0" max="1000" value="0" aria-label="Kedudukan masa main semula" />
-            <label>Kelajuan
+            <strong id="pl-ms-tajuk">@B.T("Main semula")</strong>
+            <button type="button" id="pl-ms-main">@B.T("▶ Main")</button>
+            <input type="range" id="pl-ms-gelangsar" min="0" max="1000" value="0" aria-label="@B.T("Kedudukan masa main semula")" />
+            <label>@B.T("Kelajuan")
                 <select id="pl-ms-kadar">
                     <option value="1">1×</option>
                     <option value="4">4×</option>
@@ -93,58 +93,58 @@
             </label>
             <span id="pl-ms-masa" class="nilai-main">-</span>
             <span id="pl-ms-laju" class="nilai-main">-</span>
-            <button type="button" class="kedua" id="pl-ms-tamat">Kembali ke langsung</button>
+            <button type="button" class="kedua" id="pl-ms-tamat">@B.T("Kembali ke langsung")</button>
         </div>
         <p class="petunjuk">
-            <span class="titik bergerak"></span> Bergerak (anak panah = arah)
-            <span class="titik berhenti"></span> Berhenti
-            <span class="titik tiada"></span> Tiada isyarat
-            <span class="titik amaran"></span> Ada amaran
-            <span class="kotak-zon larangan"></span> Zon larangan
-            <span class="kotak-zon permit"></span> Zon permit
-            <span class="pl-garis-jejak"></span> Jejak terkini
-            <span class="pl-haba-petunjuk" id="pl-haba-petunjuk" hidden><span class="pl-haba-skala"></span> Insiden: sedikit → banyak <span id="pl-haba-ringkasan"></span></span>
+            <span class="titik bergerak"></span> @B.T("Bergerak (anak panah = arah)")
+            <span class="titik berhenti"></span> @B.T("Berhenti")
+            <span class="titik tiada"></span> @B.T("Tiada isyarat")
+            <span class="titik amaran"></span> @B.T("Ada amaran")
+            <span class="kotak-zon larangan"></span> @B.T("Zon larangan")
+            <span class="kotak-zon permit"></span> @B.T("Zon permit")
+            <span class="pl-garis-jejak"></span> @B.T("Jejak terkini")
+            <span class="pl-haba-petunjuk" id="pl-haba-petunjuk" hidden><span class="pl-haba-skala"></span> @B.T("Insiden: sedikit → banyak") <span id="pl-haba-ringkasan"></span></span>
         </p>
     </div>
 
-    <aside class="panel pl-sisi" aria-label="Senarai dan butiran kenderaan">
+    <aside class="panel pl-sisi" aria-label="@B.T("Senarai dan butiran kenderaan")">
         <div class="pl-tab" role="tablist">
-            <button type="button" role="tab" id="pl-tab-senarai" aria-controls="pl-panel-senarai" aria-selected="true">Kenderaan</button>
-            <button type="button" role="tab" id="pl-tab-butiran" aria-controls="pl-panel-butiran" aria-selected="false">Butiran</button>
-            <button type="button" role="tab" id="pl-tab-amaran" aria-controls="pl-panel-amaran" aria-selected="false">Amaran <span class="pl-lencana" id="pl-lencana-amaran" hidden>0</span></button>
+            <button type="button" role="tab" id="pl-tab-senarai" aria-controls="pl-panel-senarai" aria-selected="true">@B.T("Kenderaan")</button>
+            <button type="button" role="tab" id="pl-tab-butiran" aria-controls="pl-panel-butiran" aria-selected="false">@B.T("Butiran")</button>
+            <button type="button" role="tab" id="pl-tab-amaran" aria-controls="pl-panel-amaran" aria-selected="false">@B.T("Amaran") <span class="pl-lencana" id="pl-lencana-amaran" hidden>0</span></button>
         </div>
 
         <div id="pl-panel-senarai" role="tabpanel" aria-labelledby="pl-tab-senarai">
-            <ul class="pl-senarai" id="pl-senarai" data-testid="pl-senarai"><li class="kosong">Memuatkan…</li></ul>
+            <ul class="pl-senarai" id="pl-senarai" data-testid="pl-senarai"><li class="kosong">@B.T("Memuatkan…")</li></ul>
         </div>
 
         <div id="pl-panel-butiran" role="tabpanel" aria-labelledby="pl-tab-butiran" hidden>
-            <p class="kosong" id="pl-butiran-kosong">Pilih kenderaan pada peta atau senarai untuk melihat butirannya.</p>
+            <p class="kosong" id="pl-butiran-kosong">@B.T("Pilih kenderaan pada peta atau senarai untuk melihat butirannya.")</p>
             <div id="pl-butiran" hidden>
                 <div class="pl-butiran-kepala">
                     <strong id="pl-b-no" data-testid="pl-butiran-no"></strong>
                     <span class="status" id="pl-b-status"></span>
                 </div>
                 <div class="pl-butang-baris">
-                    <button type="button" id="pl-ikut" aria-pressed="false">Ikut kenderaan</button>
-                    <button type="button" class="kedua" id="pl-zum">Zum</button>
-                    <button type="button" class="kedua" id="pl-tutup">Tutup</button>
+                    <button type="button" id="pl-ikut" aria-pressed="false">@B.T("Ikut kenderaan")</button>
+                    <button type="button" class="kedua" id="pl-zum">@B.T("Zum")</button>
+                    <button type="button" class="kedua" id="pl-tutup">@B.T("Tutup")</button>
                 </div>
                 <dl class="pl-dl" id="pl-b-dl"></dl>
-                <h3>Amaran 24 jam</h3>
+                <h3>@B.T("Amaran 24 jam")</h3>
                 <ul class="senarai-amaran pl-b-amaran" id="pl-b-amaran"></ul>
-                <h3>Main semula jejak sejarah</h3>
+                <h3>@B.T("Main semula jejak sejarah")</h3>
                 <div class="pl-ms-borang">
-                    <label>Dari (MYT) <input type="datetime-local" step="60" id="pl-ms-dari" /></label>
-                    <label>Hingga (MYT) <input type="datetime-local" step="60" id="pl-ms-hingga" /></label>
+                    <label>@B.T("Dari (MYT)") <input type="datetime-local" step="60" id="pl-ms-dari" /></label>
+                    <label>@B.T("Hingga (MYT)") <input type="datetime-local" step="60" id="pl-ms-hingga" /></label>
                     <div class="pl-butang-baris">
-                        <button type="button" id="pl-ms-muat">Main semula</button>
-                        <a id="pl-ms-penuh" href="/telematik/main-semula">Paparan penuh</a>
+                        <button type="button" id="pl-ms-muat">@B.T("Main semula")</button>
+                        <a id="pl-ms-penuh" href="/telematik/main-semula">@B.T("Paparan penuh")</a>
                     </div>
                     <div class="pl-butang-baris">
-                        <span class="bantuan">Muat turun jejak:</span>
-                        <button type="button" class="kedua" id="pl-eksport-gpx" title="GPX untuk GPS, QGIS dan aplikasi peta">GPX</button>
-                        <button type="button" class="kedua" id="pl-eksport-kml" title="KML untuk Google Earth">KML</button>
+                        <span class="bantuan">@B.T("Muat turun jejak:")</span>
+                        <button type="button" class="kedua" id="pl-eksport-gpx" title="@B.T("GPX untuk GPS, QGIS dan aplikasi peta")">GPX</button>
+                        <button type="button" class="kedua" id="pl-eksport-kml" title="@B.T("KML untuk Google Earth")">KML</button>
                     </div>
                     <span class="bantuan" id="pl-ms-bantuan"></span>
                 </div>
@@ -152,8 +152,8 @@
         </div>
 
         <div id="pl-panel-amaran" role="tabpanel" aria-labelledby="pl-tab-amaran" hidden>
-            <ul class="senarai-amaran pl-amaran" id="pl-amaran"><li class="kosong">Tiada amaran belum diakui dalam 24 jam lepas.</li></ul>
-            <p><a href="/amaran">Akui amaran di halaman Amaran</a></p>
+            <ul class="senarai-amaran pl-amaran" id="pl-amaran"><li class="kosong">@B.T("Tiada amaran belum diakui dalam 24 jam lepas.")</li></ul>
+            <p><a href="/amaran">@B.T("Akui amaran di halaman Amaran")</a></p>
         </div>
     </aside>
 </div>

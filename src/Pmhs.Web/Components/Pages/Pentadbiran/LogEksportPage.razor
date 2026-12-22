@@ -2,37 +2,37 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 
-<PageTitle>Log eksport laporan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Log eksport laporan · PMHS 2.0")</PageTitle>
 
-<h1>Log eksport laporan</h1>
+<h1>@B.T("Log eksport laporan")</h1>
 
-<p>Setiap fail laporan yang dimuat turun daripada PMHS (CSV, Excel, GPX, KML): siapa, apa, bila dan berapa baris. Rekod tidak boleh diubah atau dipadam.</p>
+<p>@B.T("Setiap fail laporan yang dimuat turun daripada PMHS (CSV, Excel, GPX, KML): siapa, apa, bila dan berapa baris. Rekod tidak boleh diubah atau dipadam.")</p>
 
 <form method="get" class="penapis" data-enhance="false">
-    <label>Pelaku <input name="pelaku" value="@Pelaku" /></label>
-    <button type="submit">Tapis</button>
+    <label>@B.T("Pelaku") <input name="pelaku" value="@Pelaku" /></label>
+    <button type="submit">@B.T("Tapis")</button>
 </form>
 
 @if (halaman is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else if (halaman.Rekod.Count == 0)
 {
-    <p>Tiada rekod.</p>
+    <p>@B.T("Tiada rekod.")</p>
 }
 else
 {
     <div class="jadual-skrol">
         <table data-testid="log-eksport">
-            <thead><tr><th>Masa (MYT)</th><th>Pelaku</th><th>Laporan</th><th>Format</th><th>Baris</th><th>Pertanyaan API</th><th>Alamat IP</th></tr></thead>
+            <thead><tr><th>@B.T("Masa (MYT)")</th><th>@B.T("Pelaku")</th><th>@B.T("Laporan")</th><th>Format</th><th>@B.T("Baris")</th><th>@B.T("Pertanyaan API")</th><th>@B.T("Alamat IP")</th></tr></thead>
             <tbody>
                 @foreach (var r in halaman.Rekod)
                 {
                     <tr>
                         <td>@Label.Masa(r.Masa)</td>
                         <td>@r.Pelaku</td>
-                        <td>@r.Tajuk</td>
+                        <td>@B.D(r.Tajuk)</td>
                         <td>@r.Format</td>
                         <td>@r.BilBaris.ToString("N0")</td>
                         <td><code class="kecil">@r.Sumber</code></td>
@@ -42,15 +42,15 @@ else
             </tbody>
         </table>
     </div>
-    <nav class="halaman" aria-label="Halaman">
+    <nav class="halaman" aria-label="@B.T("Halaman")">
         @if (halaman.Halaman > 1)
         {
-            <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a>
+            <a href="@Pautan(halaman.Halaman - 1)">@B.T("« Sebelum")</a>
         }
-        <span>Halaman @halaman.Halaman</span>
+        <span>@B.F("Halaman {0}", halaman.Halaman)</span>
         @if (halaman.AdaSeterusnya)
         {
-            <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a>
+            <a href="@Pautan(halaman.Halaman + 1)">@B.T("Seterusnya »")</a>
         }
     </nav>
 }

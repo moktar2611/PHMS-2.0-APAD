@@ -4,11 +4,11 @@
 @inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
-<PageTitle>Pembantu AI · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pembantu AI · PMHS 2.0")</PageTitle>
 
 <div class="tajuk">
-    <h1><Ikon Nama="ai" /> Pembantu AI</h1>
-    <span class="kecil">Model bahasa sumber terbuka yang dijalankan dalam pelayan APAD sendiri. Tiada data dihantar ke luar.</span>
+    <h1><Ikon Nama="ai" /> @B.T("Pembantu AI")</h1>
+    <span class="kecil">@B.T("Model bahasa sumber terbuka yang dijalankan dalam pelayan APAD sendiri. Tiada data dihantar ke luar.")</span>
 </div>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
@@ -16,19 +16,19 @@
 @if (!status.Boleh(PmhsAiClient.KodSembang))
 {
     <p class="notis">
-        @(!status.Aktif ? "Pembantu AI dimatikan oleh pentadbir sistem."
-          : !status.PelayanDikonfigurasi ? "Pelayan model AI belum dikonfigurasi. Sila hubungi pentadbir sistem."
-          : "Peranan anda tidak dibenarkan menggunakan pembantu sembang. Pentadbir sistem boleh mengubahnya dalam Pentadbiran > Pembantu AI.")
+        @(!status.Aktif ? B.T("Pembantu AI dimatikan oleh pentadbir sistem.")
+          : !status.PelayanDikonfigurasi ? B.T("Pelayan model AI belum dikonfigurasi. Sila hubungi pentadbir sistem.")
+          : B.T("Peranan anda tidak dibenarkan menggunakan pembantu sembang. Pentadbir sistem boleh mengubahnya dalam Pentadbiran > Pembantu AI."))
     </p>
 }
 else
 {
     <div class="ai-ruang">
-        <aside class="ai-senarai panel" aria-label="Perbualan">
-            <a class="butang ai-baharu" href="/pembantu-ai"><Ikon Nama="aduan" /> Perbualan baharu</a>
+        <aside class="ai-senarai panel" aria-label="@B.T("Perbualan")">
+            <a class="butang ai-baharu" href="/pembantu-ai"><Ikon Nama="aduan" /> @B.T("Perbualan baharu")</a>
             @if (senarai.Count == 0)
             {
-                <p class="kecil">Belum ada perbualan.</p>
+                <p class="kecil">@B.T("Belum ada perbualan.")</p>
             }
             <ul>
                 @foreach (var p in senarai)
@@ -39,17 +39,17 @@ else
                     </li>
                 }
             </ul>
-            <p class="kecil">Perbualan dipadam secara automatik selepas tempoh yang ditetapkan oleh pentadbir.</p>
+            <p class="kecil">@B.T("Perbualan dipadam secara automatik selepas tempoh yang ditetapkan oleh pentadbir.")</p>
         </aside>
 
         <section class="ai-sembang panel" id="ai-sembang" data-perbualan="@Id" data-maks="@status.PanjangMesejMaks">
             <div class="ai-kepala">
-                <strong>@(butiran?.Tajuk ?? "Perbualan baharu")</strong>
+                <strong>@(butiran?.Tajuk ?? B.T("Perbualan baharu"))</strong>
                 @if (butiran is not null)
                 {
                     <form method="post" @formname="padam" @onsubmit="PadamAsync" data-enhance="false">
                         <AntiforgeryToken />
-                        <button type="submit" class="butang-pautan" data-sahkan="Padam perbualan ini?">Padam perbualan</button>
+                        <button type="submit" class="butang-pautan" data-sahkan="@B.T("Padam perbualan ini?")">@B.T("Padam perbualan")</button>
                     </form>
                 }
             </div>
@@ -57,7 +57,7 @@ else
                 @if (butiran is null || butiran.Mesej.Count == 0)
                 {
                     <div class="ai-kosong">
-                        <p>Tanya apa-apa tentang PMHS 2.0, peraturan atau SOP APAD. Jawapan berdasarkan dokumen dalam pangkalan pengetahuan.</p>
+                        <p>@B.T("Tanya apa-apa tentang PMHS 2.0, peraturan atau SOP APAD. Jawapan berdasarkan dokumen dalam pangkalan pengetahuan.")</p>
                         <div class="ai-cadangan">
                             @foreach (var c in Cadangan)
                             {
@@ -83,14 +83,14 @@ else
                 }
             </div>
             <form class="ai-borang" autocomplete="off">
-                <label class="sr-only" for="ai-soalan">Soalan anda</label>
-                <textarea id="ai-soalan" rows="2" maxlength="@status.PanjangMesejMaks" placeholder="Taip soalan anda… (Enter untuk hantar, Shift+Enter untuk baris baharu)" required></textarea>
+                <label class="sr-only" for="ai-soalan">@B.T("Soalan anda")</label>
+                <textarea id="ai-soalan" rows="2" maxlength="@status.PanjangMesejMaks" placeholder="@B.T("Taip soalan anda… (Enter untuk hantar, Shift+Enter untuk baris baharu)")" required></textarea>
                 <div class="ai-butang">
-                    <button type="submit" data-hantar>Hantar</button>
-                    <button type="button" data-henti hidden>Henti</button>
+                    <button type="submit" data-hantar>@B.T("Hantar")</button>
+                    <button type="button" data-henti hidden>@B.T("Henti")</button>
                 </div>
             </form>
-            <p class="bantuan">Jawapan dijana oleh AI dan mungkin tidak tepat. Semak dengan sumber rasmi sebelum bertindak. No. KP, telefon dan e-mel disamarkan sebelum dihantar kepada model.</p>
+            <p class="bantuan">@B.T("Jawapan dijana oleh AI dan mungkin tidak tepat. Semak dengan sumber rasmi sebelum bertindak. No. KP, telefon dan e-mel disamarkan sebelum dihantar kepada model.")</p>
         </section>
     </div>
 }
@@ -99,12 +99,12 @@ else
     [Parameter] public Guid? Id { get; set; }
     [SupplyParameterFromQuery] public string? Mesej { get; set; }
 
-    private static readonly string[] Cadangan =
+    private string[] Cadangan =>
     [
-        "Bagaimanakah rakaman hentaman berfungsi?",
-        "Apakah lesen yang dikeluarkan oleh APAD?",
-        "Terangkan cara tuntutan dana ISBSF dikira.",
-        "Bagaimana orang awam membuat aduan tentang pemandu?",
+        B.T("Bagaimanakah rakaman hentaman berfungsi?"),
+        B.T("Apakah lesen yang dikeluarkan oleh APAD?"),
+        B.T("Terangkan cara tuntutan dana ISBSF dikira."),
+        B.T("Bagaimana orang awam membuat aduan tentang pemandu?"),
     ];
 
     private StatusPembantuAi status = StatusPembantuAi.Tiada;
@@ -120,7 +120,7 @@ else
         if (Id is { } id)
         {
             butiran = await Ai.PerbualanAsync(id);
-            if (butiran is null) ralat = ["Perbualan tidak dijumpai."];
+            if (butiran is null) ralat = [B.T("Perbualan tidak dijumpai.")];
         }
     }
 
@@ -128,6 +128,6 @@ else
     {
         if (Id is not { } id) return;
         var h = await Ai.PadamPerbualanAsync(id);
-        if (h.Berjaya) Nav.NavigateTo("/pembantu-ai?mesej=" + Uri.EscapeDataString("Perbualan dipadam.")); else ralat = h.Ralat;
+        if (h.Berjaya) Nav.NavigateTo("/pembantu-ai?mesej=" + Uri.EscapeDataString(B.T("Perbualan dipadam."))); else ralat = h.Ralat;
     }
 }

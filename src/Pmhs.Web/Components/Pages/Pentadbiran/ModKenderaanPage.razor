@@ -3,56 +3,56 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Mod kenderaan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Mod kenderaan · PMHS 2.0")</PageTitle>
 
-<h1>Mod kenderaan</h1>
-<p>Jenis kenderaan dan had laju lalai masing-masing. Had lalai digunakan oleh amaran laju berlebihan bagi kenderaan yang tidak mempunyai had khusus.</p>
+<h1>@B.T("Mod kenderaan")</h1>
+<p>@B.T("Jenis kenderaan dan had laju lalai masing-masing. Had lalai digunakan oleh amaran laju berlebihan bagi kenderaan yang tidak mempunyai had khusus.")</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>@(Borang.Baru ? "Tambah mod" : $"Kemas kini {Borang.Kod}")</h2>
+    <h2>@(Borang.Baru ? B.T("Tambah mod") : B.F("Kemas kini {0}", Borang.Kod))</h2>
     <EditForm Model="Borang" FormName="mod" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
         <label>
-            Kod
+            @B.T("Kod")
             @if (Borang.Baru)
             {
-                <InputText @bind-Value="Borang.Kod" required placeholder="cth. BAS_SEKOLAH" />
+                <InputText @bind-Value="Borang.Kod" required placeholder="@B.T("cth. BAS_SEKOLAH")" />
             }
             else
             {
                 <InputText @bind-Value="Borang.Kod" readonly />
             }
         </label>
-        <label>Nama <InputText @bind-Value="Borang.Nama" required /></label>
-        <label>Had laju lalai (km/j) <InputNumber @bind-Value="Borang.HadLajuLalaiKmj" min="20" max="200" required /></label>
-        <label>Susunan <InputNumber @bind-Value="Borang.Susunan" min="0" max="9999" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required /></label>
+        <label>@B.T("Had laju lalai (km/j)") <InputNumber @bind-Value="Borang.HadLajuLalaiKmj" min="20" max="200" required /></label>
+        <label>@B.T("Susunan") <InputNumber @bind-Value="Borang.Susunan" min="0" max="9999" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Borang.Baru ? "Tambah" : "Simpan")</button>
+            <button type="submit">@(Borang.Baru ? B.T("Tambah") : B.T("Simpan"))</button>
             @if (!Borang.Baru)
             {
-                <a href="/pentadbiran/mod-kenderaan">Batal</a>
+                <a href="/pentadbiran/mod-kenderaan">@B.T("Batal")</a>
             }
         </div>
     </EditForm>
-    <p class="bantuan">Mod tidak aktif tidak boleh dipilih untuk kenderaan baharu; kenderaan sedia ada kekal. GUESS: senarai mod dan had lalai awal belum disahkan oleh APAD.</p>
+    <p class="bantuan">@B.T("Mod tidak aktif tidak boleh dipilih untuk kenderaan baharu; kenderaan sedia ada kekal. GUESS: senarai mod dan had lalai awal belum disahkan oleh APAD.")</p>
 </section>
 
 <section class="panel">
     <table>
-        <thead><tr><th>Kod</th><th>Nama</th><th>Had laju lalai (km/j)</th><th>Susunan</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Had laju lalai (km/j)")</th><th>@B.T("Susunan")</th><th>@B.T("Status")</th><th></th></tr></thead>
         <tbody>
             @foreach (var m in senarai)
             {
                 <tr>
                     <td><code>@m.Kod</code></td>
-                    <td>@m.Nama</td>
+                    <td>@B.D(m.Nama)</td>
                     <td>@m.HadLajuLalaiKmj</td>
                     <td>@m.Susunan</td>
-                    <td>@(m.Aktif ? "Aktif" : "Tidak aktif")</td>
-                    <td><a href="/pentadbiran/mod-kenderaan?edit=@m.Kod">Kemas kini</a></td>
+                    <td>@(m.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                    <td><a href="/pentadbiran/mod-kenderaan?edit=@m.Kod">@B.T("Kemas kini")</a></td>
                 </tr>
             }
         </tbody>
@@ -84,7 +84,7 @@
             new ModKenderaanMasuk(Borang.Kod ?? "", Borang.Nama ?? "", Borang.HadLajuLalaiKmj ?? 0, Borang.Aktif, Borang.Susunan ?? 100));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/mod-kenderaan?mesej={Uri.EscapeDataString($"Mod {Borang.Kod?.Trim().ToUpperInvariant()} disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/mod-kenderaan?mesej={Uri.EscapeDataString(B.F("Mod {0} disimpan.", Borang.Kod?.Trim().ToUpperInvariant()))}");
             return;
         }
         ralat = h.Ralat;

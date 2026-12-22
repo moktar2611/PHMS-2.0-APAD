@@ -4,7 +4,7 @@
 
 @if (Titik.Count == 0)
 {
-    <p class="kosong">Tiada data.</p>
+    <p class="kosong">@B.T("Tiada data.")</p>
 }
 else
 {
@@ -21,11 +21,11 @@ else
         @if (Dasar)
         {
             <figcaption class="legenda">
-                <span><i class="sampel bar"></i>@LabelNilai</span>
-                <span><i class="sampel garis"></i>@LabelDasar</span>
+                <span><i class="sampel bar"></i>@(LabelNilai ?? B.T("Pelepasan sebenar"))</span>
+                <span><i class="sampel garis"></i>@(LabelDasar ?? B.T("Garis dasar"))</span>
             </figcaption>
         }
-        <svg viewBox="0 0 @F(Lebar) @F(Tinggi)" role="img" aria-label="@Tajuk" preserveAspectRatio="none" style="width:100%;height:@(F(Tinggi))px">
+        <svg viewBox="0 0 @F(Lebar) @F(Tinggi)" role="img" aria-label="@(Tajuk ?? B.T("Pelepasan karbon"))" preserveAspectRatio="none" style="width:100%;height:@(F(Tinggi))px">
             @for (var g = 0; g <= 4; g++)
             {
                 var v = skala * g / 4;
@@ -45,7 +45,7 @@ else
                     {
                         <path class="bar" d="@Bar(x, y, lebarBar, h, r)" />
                     }
-                    <title>@t.Label: @Tan(t.Nilai) CO2e@(Dasar ? $" · {LabelDasar.ToLowerInvariant()} {Tan(t.Dasar)}" : "")@(t.Tambahan is null ? "" : " · " + t.Tambahan)</title>
+                    <title>@B.F("{0}: {1} CO2e{2}{3}", t.Label, Tan(t.Nilai), Dasar ? $" · {(LabelDasar ?? B.T("Garis dasar")).ToLowerInvariant()} {Tan(t.Dasar)}" : "", t.Tambahan is null ? "" : " · " + t.Tambahan)</title>
                     @if (i % langkahLabel == 0)
                     {
                         <g><text class="paksi" x="@F(X(i))" y="@F(Tinggi - 10)" text-anchor="middle">@t.Label</text></g>
@@ -66,9 +66,9 @@ else
 
     [Parameter, EditorRequired] public IReadOnlyList<TitikCarta> Titik { get; set; } = [];
     [Parameter] public bool Dasar { get; set; }
-    [Parameter] public string Tajuk { get; set; } = "Pelepasan karbon";
-    [Parameter] public string LabelNilai { get; set; } = "Pelepasan sebenar";
-    [Parameter] public string LabelDasar { get; set; } = "Garis dasar";
+    [Parameter] public string? Tajuk { get; set; }
+    [Parameter] public string? LabelNilai { get; set; }
+    [Parameter] public string? LabelDasar { get; set; }
     [Parameter] public double Lebar { get; set; } = 720;
     [Parameter] public double Tinggi { get; set; } = 220;
 

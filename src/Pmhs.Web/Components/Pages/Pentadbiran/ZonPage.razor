@@ -3,28 +3,28 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Zon geofence · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Zon geofence · PMHS 2.0")</PageTitle>
 
-<h1>Zon geofence</h1>
+<h1>@B.T("Zon geofence")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>@(Borang.Id is null ? "Zon baharu" : $"Kemas kini zon #{Borang.Id}")</h2>
-    <div id="peta-zon" class="peta" role="region" aria-label="Peta untuk melukis sempadan zon"
+    <h2>@(Borang.Id is null ? B.T("Zon baharu") : B.F("Kemas kini zon #{0}", Borang.Id))</h2>
+    <div id="peta-zon" class="peta" role="region" aria-label="@B.T("Peta untuk melukis sempadan zon")"
          data-zon="telematik/data/zon" data-edit="@Borang.Id"></div>
     <div class="tindakan kawalan-lukis">
-        <button type="button" id="zon-mula">Lukis sempadan baharu</button>
-        <button type="button" id="zon-siap" disabled>Siap</button>
-        <button type="button" id="zon-buang" disabled>Buang titik terakhir</button>
-        <span class="bantuan" id="zon-arahan">Klik "Lukis sempadan baharu", kemudian klik pada peta untuk setiap bucu. Klik "Siap" untuk menutup poligon.</span>
+        <button type="button" id="zon-mula">@B.T("Lukis sempadan baharu")</button>
+        <button type="button" id="zon-siap" disabled>@B.T("Siap")</button>
+        <button type="button" id="zon-buang" disabled>@B.T("Buang titik terakhir")</button>
+        <span class="bantuan" id="zon-arahan">@B.T("Klik \"Lukis sempadan baharu\", kemudian klik pada peta untuk setiap bucu. Klik \"Siap\" untuk menutup poligon.")</span>
     </div>
 
     <EditForm Model="Borang" FormName="zon" OnSubmit="SimpanAsync" Enhance="false" class="borang">
         <input type="hidden" name="Borang.Id" value="@Borang.Id" />
-        <label>Nama zon <InputText @bind-Value="Borang.Nama" required placeholder="cth. Zon Larangan Kenderaan Berat Pusat Bandar KL" /></label>
+        <label>@B.T("Nama zon") <InputText @bind-Value="Borang.Nama" required placeholder="@B.T("cth. Zon Larangan Kenderaan Berat Pusat Bandar KL")" /></label>
         <label>
-            Jenis
+            @B.T("Jenis")
             <InputSelect @bind-Value="Borang.Jenis">
                 @foreach (var j in new[] { "LARANGAN", "PERMIT", "PEMANTAUAN" })
                 {
@@ -33,78 +33,75 @@
             </InputSelect>
         </label>
         <fieldset>
-            <legend>Terpakai kepada mod kenderaan <span class="bantuan">(tiada pilihan = semua mod)</span></legend>
+            <legend>@B.T("Terpakai kepada mod kenderaan") <span class="bantuan">@B.T("(tiada pilihan = semua mod)")</span></legend>
             @foreach (var m in mod)
             {
                 <label class="pilihan">
-                    <input type="checkbox" name="Borang.Mod[@m.Kod]" value="true" checked="@(Borang.Mod.GetValueOrDefault(m.Kod))" /> @m.Nama
+                    <input type="checkbox" name="Borang.Mod[@m.Kod]" value="true" checked="@(Borang.Mod.GetValueOrDefault(m.Kod))" /> @B.D(m.Nama)
                 </label>
             }
         </fieldset>
-        <label>Had laju dalam zon (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="10" max="200" class="pendek" />
-            <span class="bantuan">Pilihan. Jika lebih rendah daripada had kenderaan, had zon digunakan semasa di dalam zon.</span>
+        <label>@B.T("Had laju dalam zon (km/j)") <InputNumber @bind-Value="Borang.HadLajuKmj" min="10" max="200" class="pendek" />
+            <span class="bantuan">@B.T("Pilihan. Jika lebih rendah daripada had kenderaan, had zon digunakan semasa di dalam zon.")</span>
         </label>
         <fieldset>
-            <legend>Syarat tambahan (zon larangan barangan, pilihan)</legend>
-            <label>BDM minimum (kg) <InputNumber @bind-Value="Borang.BdmMinimumKg" min="0" class="pendek" placeholder="cth. 7500" /></label>
-            <label class="pilihan"><InputCheckbox @bind-Value="Borang.MuatanBerbahayaSahaja" /> Hanya kenderaan membawa muatan berbahaya</label>
-            <label>Waktu mula <InputText type="time" @bind-Value="Borang.WaktuMula" /></label>
-            <label>Waktu tamat <InputText type="time" @bind-Value="Borang.WaktuTamat" /></label>
+            <legend>@B.T("Syarat tambahan (zon larangan barangan, pilihan)")</legend>
+            <label>@B.T("BDM minimum (kg)") <InputNumber @bind-Value="Borang.BdmMinimumKg" min="0" class="pendek" placeholder="@B.T("cth. 7500")" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.MuatanBerbahayaSahaja" /> @B.T("Hanya kenderaan membawa muatan berbahaya")</label>
+            <label>@B.T("Waktu mula") <InputText type="time" @bind-Value="Borang.WaktuMula" /></label>
+            <label>@B.T("Waktu tamat") <InputText type="time" @bind-Value="Borang.WaktuTamat" /></label>
             <span class="pilihan-hari">
-                Hari:
+                @B.T("Hari:")
                 @for (var i = 1; i <= 7; i++)
                 {
                     var h = i;
                     <label class="pilihan"><input type="checkbox" name="Borang.Hari[@h]" value="true" checked="@(Borang.Hari.GetValueOrDefault(h))" /> @Label.NamaHari[h - 1][..3]</label>
                 }
             </span>
-            <label>Tarikh mula <InputDate @bind-Value="Borang.TarikhMula" /></label>
-            <label>Tarikh tamat <InputDate @bind-Value="Borang.TarikhTamat" /></label>
-            <span class="bantuan">Contoh: lori BDM 7,500 kg ke atas dilarang masuk pusat bandar 7:00-10:00 dan 16:00-20:00 Isnin-Jumaat (dua zon).
-                Waktu boleh merentas tengah malam (cth. 22:00-06:00). Waktu Malaysia. Kosongkan untuk sepanjang masa.</span>
+            <label>@B.T("Tarikh mula") <InputDate @bind-Value="Borang.TarikhMula" /></label>
+            <label>@B.T("Tarikh tamat") <InputDate @bind-Value="Borang.TarikhTamat" /></label>
+            <span class="bantuan">@B.T("Contoh: lori BDM 7,500 kg ke atas dilarang masuk pusat bandar 7:00-10:00 dan 16:00-20:00 Isnin-Jumaat (dua zon). Waktu boleh merentas tengah malam (cth. 22:00-06:00). Waktu Malaysia. Kosongkan untuk sepanjang masa.")</span>
         </fieldset>
-        <label>Sempadan (GeoJSON Polygon / MultiPolygon, susunan [longitud, latitud])
+        <label>@B.T("Sempadan (GeoJSON Polygon / MultiPolygon, susunan [longitud, latitud])")
             <InputTextArea id="zon-geojson" @bind-Value="Borang.GeoJson" rows="4" required />
         </label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Borang.Id is null ? "Cipta zon" : "Simpan")</button>
+            <button type="submit">@(Borang.Id is null ? B.T("Cipta zon") : B.T("Simpan"))</button>
             @if (Borang.Id is not null)
             {
-                <a href="/pentadbiran/zon">Batal</a>
+                <a href="/pentadbiran/zon">@B.T("Batal")</a>
             }
         </div>
     </EditForm>
     <p class="bantuan">
-        Larangan: amaran apabila kenderaan memasuki zon (cth. zon larangan kenderaan berat). Permit: amaran "Luar zon permit" apabila kenderaan
-        keluar (cth. kawasan permit bas persiaran). Pemantauan: tiada amaran masuk/keluar; untuk had laju zon dan carian kenderaan berdekatan.
-        GUESS: kenderaan yang pertama kali dikesan di dalam zon larangan tidak dicetuskan amaran.
+        @B.T("Larangan: amaran apabila kenderaan memasuki zon (cth. zon larangan kenderaan berat). Permit: amaran \"Luar zon permit\" apabila kenderaan keluar (cth. kawasan permit bas persiaran). Pemantauan: tiada amaran masuk/keluar; untuk had laju zon dan carian kenderaan berdekatan. GUESS: kenderaan yang pertama kali dikesan di dalam zon larangan tidak dicetuskan amaran.")
     </p>
 </section>
 
 <section class="panel">
-    <h2>Senarai zon</h2>
+    <h2>@B.T("Senarai zon")</h2>
     @if (senarai.Count == 0)
     {
-        <p>Belum ada zon.</p>
+        <p>@B.T("Belum ada zon.")</p>
     }
     else
     {
         <table>
-            <thead><tr><th>Nama</th><th>Jenis</th><th>Mod</th><th>Had laju</th><th>Syarat</th><th>Luas (km²)</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Nama")</th><th>@B.T("Jenis")</th><th>@B.T("Mod")</th><th>@B.T("Had laju")</th><th>@B.T("Syarat")</th><th>@B.T("Luas (km²)")</th><th>@B.T("Status")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var z in senarai)
                 {
                     <tr>
                         <td>@z.Nama</td>
                         <td>@Label.JenisZon(z.Jenis)</td>
-                        <td>@(z.ModKod is { Length: > 0 } ? string.Join(", ", z.ModKod) : "Semua")</td>
+                        <td>@(z.ModKod is { Length: > 0 } ? string.Join(", ", z.ModKod) : B.T("Semua"))</td>
                         <td>@(z.HadLajuKmj?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
                         <td class="kecil">@Syarat(z)</td>
                         <td>@z.LuasKm2.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)</td>
-                        <td>@(z.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@(z.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                         <td>@Label.Masa(z.DikemasKiniPada)</td>
-                        <td><a href="/pentadbiran/zon?edit=@z.Id">Kemas kini</a></td>
+                        <td><a href="/pentadbiran/zon?edit=@z.Id">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
@@ -155,20 +152,20 @@
             hari.Length is 0 or 7 ? null : hari, Borang.TarikhMula, Borang.TarikhTamat));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/zon?mesej={Uri.EscapeDataString($"Zon {Borang.Nama?.Trim()} disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/zon?mesej={Uri.EscapeDataString(B.F("Zon {0} disimpan.", Borang.Nama?.Trim()))}");
             return;
         }
         ralat = h.Ralat;
     }
 
-    private static string Syarat(Zon z)
+    private string Syarat(Zon z)
     {
         var s = new List<string>();
-        if (z.BdmMinimumKg is { } b) s.Add($"BDM ≥ {b:N0} kg");
-        if (z.MuatanBerbahayaSahaja) s.Add("muatan berbahaya");
+        if (z.BdmMinimumKg is { } b) s.Add(B.F("BDM ≥ {0:N0} kg", b));
+        if (z.MuatanBerbahayaSahaja) s.Add(B.T("muatan berbahaya"));
         if (z.WaktuMula is not null || z.WaktuTamat is not null) s.Add($"{z.WaktuMula ?? "00:00"}-{z.WaktuTamat ?? "24:00"}");
         if (z.Hari is { Length: > 0 }) s.Add(Label.Hari(z.Hari));
-        if (z.TarikhMula is not null || z.TarikhTamat is not null) s.Add($"{Label.Tarikh(z.TarikhMula)} hingga {Label.Tarikh(z.TarikhTamat)}");
+        if (z.TarikhMula is not null || z.TarikhTamat is not null) s.Add(B.F("{0} hingga {1}", Label.Tarikh(z.TarikhMula), Label.Tarikh(z.TarikhTamat)));
         return s.Count == 0 ? "-" : string.Join(" · ", s);
     }
 

@@ -5,38 +5,35 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Kredit karbon · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kredit karbon · PMHS 2.0")</PageTitle>
 
-<h1>Kredit karbon</h1>
+<h1>@B.T("Kredit karbon")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
-<p class="nota-karbon">Kredit karbon PMHS ialah unit dalaman APAD (1 unit = 1 tan CO2e yang dijimatkan berbanding garis dasar mod) untuk pemantauan dan insentif
-    pengendali. Ia bukan kredit karbon yang disahkan oleh pihak ketiga (Verra, Gold Standard) dan tidak boleh didagangkan di Bursa Carbon Exchange tanpa
-    metodologi dan pengesahan bertauliah.</p>
+<p class="nota-karbon">@B.T("Kredit karbon PMHS ialah unit dalaman APAD (1 unit = 1 tan CO2e yang dijimatkan berbanding garis dasar mod) untuk pemantauan dan insentif pengendali. Ia bukan kredit karbon yang disahkan oleh pihak ketiga (Verra, Gold Standard) dan tidak boleh didagangkan di Bursa Carbon Exchange tanpa metodologi dan pengesahan bertauliah.")</p>
 
 <AuthorizeView Roles="@Label.UrusKarbon">
     <section class="panel">
-        <h2>Jana penyata bulanan</h2>
+        <h2>@B.T("Jana penyata bulanan")</h2>
         <form method="post" @formname="jana" @onsubmit="JanaAsync" data-enhance="false" class="borang sebaris">
             <AntiforgeryToken />
-            <label>Bulan <input type="month" name="bulan" value="@BulanLalu" required /></label>
-            <label>Syarikat (ID) <input type="search" name="syarikatJana" class="pendek" placeholder="semua" /></label>
-            <div class="tindakan"><button type="submit">Jana dan kira</button></div>
+            <label>@B.T("Bulan") <input type="month" name="bulan" value="@BulanLalu" required /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikatJana" class="pendek" placeholder="@B.T("semua")" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Jana dan kira")</button></div>
         </form>
-        <p class="bantuan">Pelepasan setiap hari dalam bulan itu dikira semula daripada data GPS, kemudian satu penyata dijana bagi setiap pengendali yang mempunyai data.
-            Penjimatan bersih selepas penampan @penampan% menjadi unit kredit. Penyata disahkan oleh seorang pegawai dan diterbitkan oleh pegawai lain.</p>
+        <p class="bantuan">@B.F("Pelepasan setiap hari dalam bulan itu dikira semula daripada data GPS, kemudian satu penyata dijana bagi setiap pengendali yang mempunyai data. Penjimatan bersih selepas penampan {0}% menjadi unit kredit. Penyata disahkan oleh seorang pegawai dan diterbitkan oleh pegawai lain.", penampan)</p>
     </section>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Penyata (@penyata.Count)</h2>
+    <h2>@B.F("Penyata ({0})", penyata.Count)</h2>
     <form method="get" class="penapis" data-enhance="false">
-        <label>Tahun <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
+        <label>@B.T("Tahun") <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
         <label>
-            Status
+            @B.T("Status")
             <select name="status">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var s in new[] { "DRAF", "DISAHKAN", "DITERBITKAN", "DIBATALKAN" })
                 {
                     <option value="@s" selected="@(s == Status)">@Label.StatusPenyata(s)</option>
@@ -44,20 +41,20 @@
             </select>
         </label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (penyata.Count == 0)
     {
-        <p>Tiada penyata.</p>
+        <p>@B.T("Tiada penyata.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="senarai-penyata">
-                <thead><tr><th>No. penyata</th><th>Bulan</th><th>Syarikat</th><th>Kenderaan</th><th>Km</th><th>Pelepasan</th><th>Garis dasar</th>
-                    <th>Penjimatan</th><th>Unit kredit</th><th>Status</th></tr></thead>
+                <thead><tr><th>@B.T("No. penyata")</th><th>@B.T("Bulan")</th><th>@B.T("Syarikat")</th><th>@B.T("Kenderaan")</th><th>Km</th><th>@B.T("Pelepasan")</th><th>@B.T("Garis dasar")</th>
+                    <th>@B.T("Penjimatan")</th><th>@B.T("Unit kredit")</th><th>@B.T("Status")</th></tr></thead>
                 <tbody>
                     @foreach (var p in penyata)
                     {
@@ -81,16 +78,16 @@
 </section>
 
 <section class="panel">
-    <h2>Akaun kredit</h2>
+    <h2>@B.T("Akaun kredit")</h2>
     @if (akaun is null || akaun.Baki.Count == 0)
     {
-        <p>Belum ada kredit diterbitkan.</p>
+        <p>@B.T("Belum ada kredit diterbitkan.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="baki-kredit">
-                <thead><tr><th>Syarikat</th><th>Diterbitkan</th><th>Pindahan masuk</th><th>Pindahan keluar</th><th>Ditebus</th><th>Dibatalkan</th><th>Baki (unit)</th><th>Anggaran nilai</th></tr></thead>
+                <thead><tr><th>@B.T("Syarikat")</th><th>@B.T("Diterbitkan")</th><th>@B.T("Pindahan masuk")</th><th>@B.T("Pindahan keluar")</th><th>@B.T("Ditebus")</th><th>@B.T("Dibatalkan")</th><th>@B.T("Baki (unit)")</th><th>@B.T("Anggaran nilai")</th></tr></thead>
                 <tbody>
                     @foreach (var b in akaun.Baki)
                     {
@@ -104,44 +101,44 @@
                 </tbody>
             </table>
         </div>
-        <p class="bantuan">Anggaran nilai menggunakan harga rujukan @Label.Ringgit((long)(akaun.HargaRujukanRmPerTan * 100)) setan (Parameter sistem), untuk paparan sahaja.</p>
+        <p class="bantuan">@B.F("Anggaran nilai menggunakan harga rujukan {0} setan (Parameter sistem), untuk paparan sahaja.", Label.Ringgit((long)(akaun.HargaRujukanRmPerTan * 100)))</p>
     }
 
     <AuthorizeView Roles="@Label.UrusKreditKarbon" Context="kredit">
         <div class="dua-lajur">
             <form method="post" @formname="pindah" @onsubmit="PindahAsync" data-enhance="false" class="borang">
                 <AntiforgeryToken />
-                <h3>Pindah kredit</h3>
+                <h3>@B.T("Pindah kredit")</h3>
                 <AuthorizeView Roles="@Label.UrusKarbon" Context="apad2">
-                    <label>Daripada syarikat (ID) <input type="text" name="dari" required class="pendek" /></label>
+                    <label>@B.T("Daripada syarikat (ID)") <input type="text" name="dari" required class="pendek" /></label>
                 </AuthorizeView>
-                <label>Kepada syarikat (ID) <input type="text" name="kepada" required class="pendek" /></label>
-                <label>Unit <input type="number" name="unit" min="1" required class="pendek" /></label>
-                <label>Catatan <input type="text" name="catatan" maxlength="500" /></label>
-                <div class="tindakan"><button type="submit">Pindah</button></div>
+                <label>@B.T("Kepada syarikat (ID)") <input type="text" name="kepada" required class="pendek" /></label>
+                <label>@B.T("Unit") <input type="number" name="unit" min="1" required class="pendek" /></label>
+                <label>@B.T("Catatan") <input type="text" name="catatan" maxlength="500" /></label>
+                <div class="tindakan"><button type="submit">@B.T("Pindah")</button></div>
             </form>
             <form method="post" @formname="tebus" @onsubmit="TebusAsync" data-enhance="false" class="borang">
                 <AntiforgeryToken />
-                <h3>Tebus kredit</h3>
+                <h3>@B.T("Tebus kredit")</h3>
                 <AuthorizeView Roles="@Label.UrusKarbon" Context="apad3">
-                    <label>Syarikat (ID) <input type="text" name="syarikatTebus" required class="pendek" /></label>
+                    <label>@B.T("Syarikat (ID)") <input type="text" name="syarikatTebus" required class="pendek" /></label>
                 </AuthorizeView>
-                <label>Unit <input type="number" name="unit" min="1" required class="pendek" /></label>
-                <label>Tujuan <input type="text" name="tujuan" maxlength="500" required placeholder="cth. imbangan pelepasan armada 2026" /></label>
-                <div class="tindakan"><button type="submit">Tebus</button></div>
+                <label>@B.T("Unit") <input type="number" name="unit" min="1" required class="pendek" /></label>
+                <label>@B.T("Tujuan") <input type="text" name="tujuan" maxlength="500" required placeholder="@B.T("cth. imbangan pelepasan armada 2026")" /></label>
+                <div class="tindakan"><button type="submit">@B.T("Tebus")</button></div>
             </form>
         </div>
-        <p class="bantuan">Unit yang ditebus dikeluarkan daripada edaran secara kekal untuk mengimbangi pelepasan syarikat sendiri.</p>
+        <p class="bantuan">@B.T("Unit yang ditebus dikeluarkan daripada edaran secara kekal untuk mengimbangi pelepasan syarikat sendiri.")</p>
     </AuthorizeView>
 </section>
 
 @if (akaun is { Transaksi.Count: > 0 })
 {
     <section class="panel">
-        <h2>Transaksi terkini</h2>
+        <h2>@B.T("Transaksi terkini")</h2>
         <div class="jadual-skrol">
             <table data-testid="transaksi-kredit">
-                <thead><tr><th>Masa</th><th>Syarikat</th><th>Jenis</th><th>Unit</th><th>Rujukan</th><th>Pihak lain</th><th>Catatan</th><th>Oleh</th></tr></thead>
+                <thead><tr><th>@B.T("Masa")</th><th>@B.T("Syarikat")</th><th>@B.T("Jenis")</th><th>@B.T("Unit")</th><th>@B.T("Rujukan")</th><th>@B.T("Pihak lain")</th><th>@B.T("Catatan")</th><th>@B.T("Oleh")</th></tr></thead>
                 <tbody>
                     @foreach (var x in akaun.Transaksi)
                     {
@@ -152,7 +149,7 @@
                             <td class="@(x.Unit > 0 ? "positif" : "negatif")">@x.Unit.ToString("+#;-#", CultureInfo.InvariantCulture)</td>
                             <td>@if (x.PenyataId is { } pid) { <a href="/karbon/kredit/@pid">@x.Rujukan</a> } else { @x.Rujukan }</td>
                             <td>@(x.PihakLawan ?? "-")</td>
-                            <td>@x.Catatan</td>
+                            <td>@B.D(x.Catatan)</td>
                             <td>@x.Oleh</td>
                         </tr>
                     }
@@ -205,23 +202,23 @@
         var n = h.Nilai.TryGetProperty("dicipta", out var d) ? d.GetArrayLength() : 0;
         if (n == 1)
         {
-            Nav.NavigateTo($"/karbon/kredit/{d[0].GetProperty("id").GetInt64()}?mesej={Uri.EscapeDataString("Penyata draf dijana. Semak pengiraan, kemudian sahkan.")}");
+            Nav.NavigateTo($"/karbon/kredit/{d[0].GetProperty("id").GetInt64()}?mesej={Uri.EscapeDataString(B.T("Penyata draf dijana. Semak pengiraan, kemudian sahkan."))}");
             return;
         }
-        Selesai(n == 0 ? "Tiada penyata baharu: semua pengendali dengan data sudah mempunyai penyata bagi bulan itu." : $"{n} penyata draf dijana.");
+        Selesai(n == 0 ? B.T("Tiada penyata baharu: semua pengendali dengan data sudah mempunyai penyata bagi bulan itu.") : B.F("{0} penyata draf dijana.", n));
     }
 
     private async Task PindahAsync()
     {
         var h = await Api.PindahKreditAsync(Dari, Kepada ?? "", Unit ?? 0, Catatan);
-        if (h.Berjaya) Selesai($"{Unit} unit dipindahkan kepada {Kepada?.ToUpperInvariant()}. Rujukan {h.Nilai.GetProperty("rujukan").GetString()}.");
+        if (h.Berjaya) Selesai(B.F("{0} unit dipindahkan kepada {1}. Rujukan {2}.", Unit, Kepada?.ToUpperInvariant(), h.Nilai.GetProperty("rujukan").GetString()));
         else ralat = h.Ralat;
     }
 
     private async Task TebusAsync()
     {
         var h = await Api.TebusKreditAsync(SyarikatTebus, Unit ?? 0, Tujuan ?? "");
-        if (h.Berjaya) Selesai($"{Unit} unit ditebus. Rujukan {h.Nilai.GetProperty("rujukan").GetString()}.");
+        if (h.Berjaya) Selesai(B.F("{0} unit ditebus. Rujukan {1}.", Unit, h.Nilai.GetProperty("rujukan").GetString()));
         else ralat = h.Ralat;
     }
 }

@@ -2,24 +2,24 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 
-<PageTitle>Log masuk · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Log masuk · PMHS 2.0")</PageTitle>
 
-<h1>Peristiwa log masuk</h1>
-<p>Daripada Keycloak: log masuk berjaya dan gagal, pendaftaran 2FA dan pertukaran kata laluan. Disimpan 90 hari (GUESS: tempoh simpanan belum ditetapkan oleh APAD).</p>
+<h1>@B.T("Peristiwa log masuk")</h1>
+<p>@B.T("Daripada Keycloak: log masuk berjaya dan gagal, pendaftaran 2FA dan pertukaran kata laluan. Disimpan 90 hari (GUESS: tempoh simpanan belum ditetapkan oleh APAD).")</p>
 
 @if (halaman is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else if (halaman.Peristiwa.Count == 0)
 {
-    <p>Tiada peristiwa.</p>
+    <p>@B.T("Tiada peristiwa.")</p>
 }
 else
 {
     <div class="jadual-skrol">
         <table data-testid="log-masuk">
-            <thead><tr><th>Masa (MYT)</th><th>Peristiwa</th><th>Pengguna</th><th>Alamat IP</th><th>Aplikasi</th><th>Ralat</th></tr></thead>
+            <thead><tr><th>@B.T("Masa (MYT)")</th><th>@B.T("Peristiwa")</th><th>@B.T("Pengguna")</th><th>@B.T("Alamat IP")</th><th>@B.T("Aplikasi")</th><th>@B.T("Ralat")</th></tr></thead>
             <tbody>
                 @foreach (var e in halaman.Peristiwa)
                 {
@@ -44,15 +44,15 @@ else
             </tbody>
         </table>
     </div>
-    <nav class="halaman" aria-label="Halaman">
+    <nav class="halaman" aria-label="@B.T("Halaman")">
         @if (halaman.Halaman > 1)
         {
-            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman - 1)">« Sebelum</a>
+            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman - 1)">@B.T("« Sebelum")</a>
         }
-        <span>Halaman @halaman.Halaman</span>
+        <span>@B.F("Halaman {0}", halaman.Halaman)</span>
         @if (halaman.AdaSeterusnya)
         {
-            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman + 1)">Seterusnya »</a>
+            <a href="/pentadbiran/log-masuk?halaman=@(halaman.Halaman + 1)">@B.T("Seterusnya »")</a>
         }
     </nav>
 }

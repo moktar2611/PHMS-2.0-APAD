@@ -2,26 +2,25 @@
 @attribute [Authorize]
 @inject PmhsApiClient Api
 
-<PageTitle>Kad QR pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kad QR pemandu · PMHS 2.0")</PageTitle>
 
 @if (nama is null)
 {
-    <h1>Pemandu tidak dijumpai</h1>
+    <h1>@B.T("Pemandu tidak dijumpai")</h1>
 }
 else
 {
-    <div class="tindakan tiada-cetak"><button type="button" data-cetak>Cetak</button></div>
+    <div class="tindakan tiada-cetak"><button type="button" data-cetak>@B.T("Cetak")</button></div>
     <section class="panel kad-pemandu" data-testid="kad-qr" style="max-width: 34rem">
-        <img src="/pemandu/data/@Id/kad-qr.svg" alt="Kod QR semakan pemandu" />
+        <img src="/pemandu/data/@Id/kad-qr.svg" alt="@B.T("Kod QR semakan pemandu")" />
         <div>
             <p class="kecil">PMHS 2.0 · APAD</p>
             <h2>@nama</h2>
             <p>@(syarikat ?? "")</p>
-            <p class="kecil">Imbas kod QR untuk menyemak lesen dan rekod pemandu, menilai syarikat atau membuat aduan.</p>
+            <p class="kecil">@B.T("Imbas kod QR untuk menyemak lesen dan rekod pemandu, menilai syarikat atau membuat aduan.")</p>
         </div>
     </section>
-    <p class="bantuan tiada-cetak">Kad ini tidak mengandungi no. kad pengenalan. Jika kad hilang, minta APAD mengeluarkan semula kod QR supaya kad lama tidak berfungsi.
-        GUESS: reka bentuk kad rasmi belum ditetapkan APAD.</p>
+    <p class="bantuan tiada-cetak">@B.T("Kad ini tidak mengandungi no. kad pengenalan. Jika kad hilang, minta APAD mengeluarkan semula kod QR supaya kad lama tidak berfungsi. GUESS: reka bentuk kad rasmi belum ditetapkan APAD.")</p>
 }
 
 @code {

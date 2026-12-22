@@ -2,11 +2,11 @@
 @attribute [Authorize]
 @inject PmhsApiClient Api
 
-<PageTitle>Main semula · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Main semula · PMHS 2.0")</PageTitle>
 
 <div class="tajuk">
-    <h1>@(Rakaman is null ? "Main semula jejak kenderaan" : $"Playback hentaman #{Rakaman}")</h1>
-    <a href="/telematik/rakaman">Senarai rakaman hentaman</a>
+    <h1>@(Rakaman is null ? B.T("Main semula jejak kenderaan") : B.F("Playback hentaman #{0}", Rakaman))</h1>
+    <a href="/telematik/rakaman">@B.T("Senarai rakaman hentaman")</a>
 </div>
 
 <SenaraiRalat Ralat="ralat" />
@@ -14,53 +14,53 @@
 @if (Rakaman is null)
 {
     <form method="get" class="penapis" data-enhance="false">
-        <label>No. pendaftaran <input name="no" value="@No" required placeholder="cth. WXY1234" /></label>
-        <label>Dari (MYT) <input type="datetime-local" step="1" name="dari" value="@Label.MasaInput(dari)" /></label>
-        <label>Hingga (MYT) <input type="datetime-local" step="1" name="hingga" value="@Label.MasaInput(hingga)" /></label>
-        <button type="submit">Papar jejak</button>
-        <span class="bantuan">Maksimum 24 jam. Tanpa masa: sejam terakhir.</span>
+        <label>@B.T("No. pendaftaran") <input name="no" value="@No" required placeholder="@B.T("cth. WXY1234")" /></label>
+        <label>@B.T("Dari (MYT)") <input type="datetime-local" step="1" name="dari" value="@Label.MasaInput(dari)" /></label>
+        <label>@B.T("Hingga (MYT)") <input type="datetime-local" step="1" name="hingga" value="@Label.MasaInput(hingga)" /></label>
+        <button type="submit">@B.T("Papar jejak")</button>
+        <span class="bantuan">@B.T("Maksimum 24 jam. Tanpa masa: sejam terakhir.")</span>
     </form>
 }
 
 @if (data is not null)
 {
-    <section class="kad-kpi" aria-label="Ringkasan">
+    <section class="kad-kpi" aria-label="@B.T("Ringkasan")">
         <div class="kad"><span class="nilai">@data.NoPendaftaran</span><span>@(data.SyarikatId ?? "-")</span></div>
-        <div class="kad"><span class="nilai">@data.Sampel.Count</span><span>Sampel (@(data.SumberSampel == "PERANTI" ? "peranti, saat-demi-saat" : "GPS hub PMHS"))</span></div>
-        <div class="kad amaran"><span class="nilai">@data.Amaran.Count</span><span>Amaran dalam tempoh</span></div>
-        <div class="kad"><span class="nilai">@MaksLaju()</span><span>Kelajuan maksimum (km/j)</span></div>
+        <div class="kad"><span class="nilai">@data.Sampel.Count</span><span>@B.F("Sampel ({0})", data.SumberSampel == "PERANTI" ? B.T("peranti, saat-demi-saat") : B.T("GPS hub PMHS"))</span></div>
+        <div class="kad amaran"><span class="nilai">@data.Amaran.Count</span><span>@B.T("Amaran dalam tempoh")</span></div>
+        <div class="kad"><span class="nilai">@MaksLaju()</span><span>@B.T("Kelajuan maksimum (km/j)")</span></div>
         @if (data.MasaHentaman is not null)
         {
-            <div class="kad amaran"><span class="nilai">@Label.Masa(data.MasaHentaman)[11..]</span><span>Masa hentaman (MYT, @Label.Masa(data.MasaHentaman)[..10])</span></div>
+            <div class="kad amaran"><span class="nilai">@Label.Masa(data.MasaHentaman)[11..]</span><span>@B.F("Masa hentaman (MYT, {0})", Label.Masa(data.MasaHentaman)[..10])</span></div>
         }
     </section>
 
     @if (data.Rakaman is { } r)
     {
         <p class="kecil">
-            Punca: @Label.Punca(r.Punca)@(r.PenyediaKod is null ? "" : $" · {r.PenyediaKod}") · dibuka oleh @r.DiciptaOleh pada @Label.Masa(r.DiciptaPada)
-            @if (!string.IsNullOrEmpty(r.Catatan)) { <span> · @r.Catatan</span> }
+            @B.F("Punca: {0}{1} · dibuka oleh {2} pada {3}", Label.Punca(r.Punca), r.PenyediaKod is null ? "" : $" · {r.PenyediaKod}", r.DiciptaOleh, Label.Masa(r.DiciptaPada))
+            @if (!string.IsNullOrEmpty(r.Catatan)) { <span> · @B.D(r.Catatan)</span> }
         </p>
     }
     @if (data.SumberSampel == "GPS_HUB" && data.MasaHentaman is not null)
     {
-        <p class="notis penting">Peranti belum menghantar rakaman saat-demi-saat. Paparan ini menggunakan bacaan GPS yang diterima hub, jadi butiran 3 minit sebelum hentaman mungkin kurang tepat.</p>
+        <p class="notis penting">@B.T("Peranti belum menghantar rakaman saat-demi-saat. Paparan ini menggunakan bacaan GPS yang diterima hub, jadi butiran 3 minit sebelum hentaman mungkin kurang tepat.")</p>
     }
 
     @if (data.Sampel.Count == 0)
     {
-        <p class="notis">Tiada data GPS bagi kenderaan ini dalam tempoh @Label.Masa(data.Dari) hingga @Label.Masa(data.Hingga).</p>
+        <p class="notis">@B.F("Tiada data GPS bagi kenderaan ini dalam tempoh {0} hingga {1}.", Label.Masa(data.Dari), Label.Masa(data.Hingga))</p>
     }
     else
     {
         <section class="panel">
-            <div id="main-semula" class="peta" role="region" aria-label="Peta main semula"
+            <div id="main-semula" class="peta" role="region" aria-label="@B.T("Peta main semula")"
                  data-sumber="@SumberData()"
                  data-zon="telematik/data/zon"></div>
-            <div class="kawalan-main" aria-label="Kawalan main semula">
-                <button type="button" id="ms-main" disabled>▶ Main</button>
-                <input type="range" id="ms-gelangsar" min="0" max="@(data.Sampel.Count - 1)" value="0" aria-label="Kedudukan masa" disabled />
-                <label>Kelajuan main
+            <div class="kawalan-main" aria-label="@B.T("Kawalan main semula")">
+                <button type="button" id="ms-main" disabled>@B.T("▶ Main")</button>
+                <input type="range" id="ms-gelangsar" min="0" max="@(data.Sampel.Count - 1)" value="0" aria-label="@B.T("Kedudukan masa")" disabled />
+                <label>@B.T("Kelajuan main")
                     <select id="ms-kadar">
                         <option value="1">1×</option>
                         <option value="2">2×</option>
@@ -72,22 +72,22 @@
                 <span id="ms-masa" class="nilai-main">-</span>
                 <span id="ms-laju" class="nilai-main">-</span>
             </div>
-            <div id="ms-carta" class="carta-laju" aria-label="Graf kelajuan"></div>
+            <div id="ms-carta" class="carta-laju" aria-label="@B.T("Graf kelajuan")"></div>
             <p class="petunjuk">
-                <span class="titik bergerak"></span> Kedudukan semasa
-                <span class="titik amaran"></span> Amaran
-                <span class="titik tiada"></span> Kenderaan berdekatan
-                <span class="garis-hentaman"></span> Titik hentaman
+                <span class="titik bergerak"></span> @B.T("Kedudukan semasa")
+                <span class="titik amaran"></span> @B.T("Amaran")
+                <span class="titik tiada"></span> @B.T("Kenderaan berdekatan")
+                <span class="garis-hentaman"></span> @B.T("Titik hentaman")
             </p>
         </section>
     }
 
     <section class="grid-papan">
         <div class="panel">
-            <h2>Amaran dalam tempoh</h2>
+            <h2>@B.T("Amaran dalam tempoh")</h2>
             @if (data.Amaran.Count == 0)
             {
-                <p>Tiada amaran.</p>
+                <p>@B.T("Tiada amaran.")</p>
             }
             else
             {
@@ -96,7 +96,7 @@
                     {
                         <li class="tahap-@a.Tahap.ToLowerInvariant()">
                             <div><strong>@Label.Masa(a.Masa)[11..]</strong> · @Label.JenisAmaran(a.Jenis) <span class="label-tahap">@Label.Tahap(a.Tahap)</span></div>
-                            <div class="kecil">@a.Mesej · sumber @a.Sumber</div>
+                            <div class="kecil">@B.F("{0} · sumber {1}", B.D(a.Mesej), a.Sumber)</div>
                         </li>
                     }
                 </ul>
@@ -105,15 +105,15 @@
         @if (data.MasaHentaman is not null)
         {
             <div class="panel">
-                <h2>Kenderaan berdekatan semasa hentaman</h2>
+                <h2>@B.T("Kenderaan berdekatan semasa hentaman")</h2>
                 @if (data.Berdekatan.Count == 0)
                 {
-                    <p>Tiada kenderaan lain dalam radius carian (±1 minit).</p>
+                    <p>@B.T("Tiada kenderaan lain dalam radius carian (±1 minit).")</p>
                 }
                 else
                 {
                     <table>
-                        <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Jarak (m)</th><th>Kelajuan</th><th>Masa</th></tr></thead>
+                        <thead><tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Jarak (m)")</th><th>@B.T("Kelajuan")</th><th>@B.T("Masa")</th></tr></thead>
                         <tbody>
                             @foreach (var k in data.Berdekatan)
                             {

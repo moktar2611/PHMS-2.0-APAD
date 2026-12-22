@@ -105,6 +105,13 @@ builder.Services.AddHttpClient<PmhsAiClient>(c =>
 
 var app = builder.Build();
 
+// The user's language for static helpers; first, so error pages rendered by the exception handler get it as well.
+app.Use((ctx, next) =>
+{
+    Bahasa.Tetapkan(ctx);
+    return next(ctx);
+});
+
 if (app.Configuration.GetValue("ProksiTerbalik:Aktif", false))
 {
     app.UseForwardedHeaders();
@@ -157,20 +164,20 @@ app.MapGet("/log-masuk", (string? returnUrl) =>
 app.MapGet("/papan-pemuka/data", async (string? syarikat, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.PapanPemukaMentahAsync(syarikat, ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 // Telematik Berpusat map scripts: playback track, history track and geofence zones, same proxy rule as above.
 app.MapGet("/telematik/data/rakaman/{id:long}", async (long id, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync($"api/telematik/rakaman/{id}", ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 app.MapGet("/telematik/data/jejak", async (string no, string? dari, string? hingga, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/telematik/jejak" + PmhsApiClient.Pertanyaan(("no", no), ("dari", dari), ("hingga", hingga)), ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 app.MapGet("/telematik/data/zon", async (PmhsApiClient api, CancellationToken ct) =>
@@ -219,7 +226,7 @@ app.MapGet("/eksport", async (string sumber, string? format, string? tajuk, Http
 {
     if (!EksportJadual.SumberSah(sumber)) return Results.BadRequest();
     var f = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) ? "XLSX" : "CSV";
-    var t = string.IsNullOrWhiteSpace(tajuk) ? "Laporan PMHS" : tajuk.Trim()[..Math.Min(tajuk.Trim().Length, 200)];
+    var t = string.IsNullOrWhiteSpace(tajuk) ? Bahasa.Kini("Laporan PMHS") : tajuk.Trim()[..Math.Min(tajuk.Trim().Length, 200)];
     var (status, jadual) = await EksportJadual.BacaAsync(api, sumber, await api.BarisMaksEksportAsync(ct), ct);
     if (jadual is null) return Results.StatusCode((int)status);
     await api.LogEksportAsync(t, sumber, f, jadual.Baris.Count, ct);
@@ -245,11 +252,11 @@ app.MapPost("/bas/data/gtfs/import", async (IFormFile fail, [Microsoft.AspNetCor
     var h = await api.ImportGtfsAsync(aliran, fail.FileName, syarikat, kategori, ct);
     if (!h.Berjaya || h.Nilai is null)
     {
-        return Results.Redirect("/bas/gtfs?mesej=" + Uri.EscapeDataString("Import gagal: " + string.Join(" ", h.Ralat)));
+        return Results.Redirect("/bas/gtfs?mesej=" + Uri.EscapeDataString(Bahasa.KiniF("Import gagal: {0}", string.Join(" ", h.Ralat))));
     }
     var r = h.Nilai;
-    var mesej = $"Import selesai: {r.Laluan} laluan, {r.Jadual} jadual BOP, {r.HentianBaharu} hentian baharu ({r.HentianSedia} sedia ada).";
-    var dilangkau = string.Join('|', r.Dilangkau.Take(20));
+    var mesej = Bahasa.KiniF("Import selesai: {0} laluan, {1} jadual BOP, {2} hentian baharu ({3} sedia ada).", r.Laluan, r.Jadual, r.HentianBaharu, r.HentianSedia);
+    var dilangkau = string.Join('|', r.Dilangkau.Take(20).Select(d => Bahasa.KiniD(d)));
     return Results.Redirect("/bas/gtfs" + PmhsApiClient.Pertanyaan(("mesej", mesej), ("dilangkau", dilangkau == "" ? null : dilangkau)));
 }).RequireAuthorization(p => p.RequireRole(Label.UrusOperasi.Split(',')));
 
@@ -269,8 +276,8 @@ app.MapPost("/perancang/data/rangkaian/{id:int}/import", async (int id, HttpRequ
         h = await api.ImportSuapanAsync(id, null, null, ct);
     }
     var mesej = h.Berjaya
-        ? (h.TiadaPerubahan ? h.Mesej : $"Import berjaya: {h.Hentian} hentian, {h.Laluan} laluan, {h.Perjalanan} perjalanan. {h.Mesej}")
-        : "Import gagal: " + h.Mesej;
+        ? (h.TiadaPerubahan ? Bahasa.KiniD(h.Mesej) : Bahasa.KiniF("Import berjaya: {0} hentian, {1} laluan, {2} perjalanan. {3}", h.Hentian, h.Laluan, h.Perjalanan, Bahasa.KiniD(h.Mesej)))
+        : Bahasa.KiniF("Import gagal: {0}", Bahasa.KiniD(h.Mesej));
     return Results.Redirect("/perancang/rangkaian?mesej=" + Uri.EscapeDataString(mesej));
 }).RequireAuthorization(p => p.RequireRole(Label.UrusHentian.Split(',')))
   .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(1L << 30))
@@ -281,7 +288,7 @@ app.MapPost("/teksi/data/kawasan/import", async (IFormFile fail, [Microsoft.AspN
 {
     await using var aliran = fail.OpenReadStream();
     var h = await api.ImportKawasanAsync(aliran, string.IsNullOrWhiteSpace(sumber) ? null : sumber.Trim(), ct);
-    var mesej = h.Berjaya && h.Nilai is { } r ? $"Import selesai: {r.Negeri} negeri, {r.Daerah} daerah." : "Import gagal: " + string.Join(" ", h.Ralat);
+    var mesej = h.Berjaya && h.Nilai is { } r ? Bahasa.KiniF("Import selesai: {0} negeri, {1} daerah.", r.Negeri, r.Daerah) : Bahasa.KiniF("Import gagal: {0}", string.Join(" ", h.Ralat));
     return Results.Redirect("/teksi/kawasan?mesej=" + Uri.EscapeDataString(mesej));
 }).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem));
 
@@ -298,7 +305,7 @@ app.MapGet("/ehailing/data/laluan.geojson", async (string? dari, string? hingga,
 app.MapGet("/perancang/data/cari", async (string? q, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/jp/v1/cari" + PmhsApiClient.Pertanyaan(("q", q)), ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).AllowAnonymous();
 
 // Driver checklist signature image (driver app). The API limits company users to their own drivers.
@@ -312,7 +319,7 @@ app.MapGet("/aplikasi-pemandu/data/semakan/{id:long}/tandatangan.png", async (lo
 app.MapGet("/peta-langsung/data", async (PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/peta-langsung", ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 app.MapGet("/peta-langsung/strim", PetaLangsungProksi.StrimAsync).RequireAuthorization();
@@ -320,14 +327,14 @@ app.MapGet("/peta-langsung/strim", PetaLangsungProksi.StrimAsync).RequireAuthori
 app.MapGet("/peta-langsung/kenderaan/{no}", async (string no, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/peta-langsung/kenderaan/" + Uri.EscapeDataString(no), ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 // Live map tools: incident heatmap and GPX/KML track export (the API audits every export).
 app.MapGet("/peta-langsung/haba", async (int? jam, string? jenis, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/peta-langsung/haba" + PmhsApiClient.Pertanyaan(("jam", jam?.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("jenis", jenis)), ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 app.MapGet("/peta-langsung/eksport", async (string no, string? dari, string? hingga, string? format, PmhsApiClient api, CancellationToken ct) =>
@@ -350,7 +357,7 @@ app.MapPost("/peta-langsung/kiosk-nadi", (HttpRequest req) =>
 app.MapGet("/notifikasi/data", async (int? had, PmhsApiClient api, CancellationToken ct) =>
 {
     var (status, body) = await api.MentahAsync("api/notifikasi" + PmhsApiClient.Pertanyaan(("had", (had ?? 8).ToString(System.Globalization.CultureInfo.InvariantCulture))), ct);
-    return Results.Content(body, "application/json", statusCode: (int)status);
+    return Results.Content(TerjemahanJson.Kini(body), "application/json", statusCode: (int)status);
 }).RequireAuthorization();
 
 // Mark read from the bell. The custom header cannot be sent cross-site without a CORS preflight, which the portal refuses.
@@ -437,14 +444,14 @@ app.MapGet("/pentadbiran/data/import/{jenis}/templat.csv", async (string jenis, 
 app.MapPost("/pentadbiran/data/import", async (IFormFile fail, [Microsoft.AspNetCore.Mvc.FromForm] string jenis, [Microsoft.AspNetCore.Mvc.FromForm] string? sedia,
     HttpContext ctx, PmhsApiClient api, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, CancellationToken ct) =>
 {
-    if (!PmhsApiClient.JenisImport.Contains(jenis)) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Jenis data tidak sah."));
-    if (fail.Length > 20 * 1024 * 1024) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Fail melebihi 20 MB."));
+    if (!PmhsApiClient.JenisImport.Contains(jenis)) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(Bahasa.Kini("Jenis data tidak sah.")));
+    if (fail.Length > 20 * 1024 * 1024) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(Bahasa.KiniD("Fail melebihi 20 MB.")));
     string teks;
     using (var baca = new StreamReader(fail.OpenReadStream(), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
         teks = await baca.ReadToEndAsync(ct);
     var pilihan = sedia == "KEMASKINI" ? "KEMASKINI" : "LANGKAU";
     var h = await api.ImportPukalAsync(jenis, teks, semak: true, pilihan, ct);
-    if (h.Nilai is null) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Semakan gagal: " + string.Join(" ", h.Ralat)));
+    if (h.Nilai is null) return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(Bahasa.KiniF("Semakan gagal: {0}", string.Join(" ", h.Ralat))));
     var token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
     cache.Set("import:" + token, new ImportTertunda(ctx.User.Identity?.Name ?? "", jenis, pilihan, Path.GetFileName(fail.FileName), teks, h.Nilai), TimeSpan.FromMinutes(15));
     return Results.Redirect("/pentadbiran/import?t=" + token);
@@ -457,16 +464,16 @@ app.MapPost("/pentadbiran/data/import/{token}", async (string token, [Microsoft.
 {
     // [FromForm] makes the antiforgery middleware check the form's token.
     if (!cache.TryGetValue("import:" + token, out ImportTertunda? t) || t is null || t.Pengguna != (ctx.User.Identity?.Name ?? ""))
-        return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString("Semakan telah tamat tempoh. Pilih fail dan semak sekali lagi."));
+        return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(Bahasa.Kini("Semakan telah tamat tempoh. Pilih fail dan semak sekali lagi.")));
     cache.Remove("import:" + token);
     var h = await api.ImportPukalAsync(t.Jenis, t.Teks, semak: false, t.Sedia, ct);
     var mesej = h.Nilai is { Dijalankan: true } r
-        ? $"Import {t.Jenis} selesai: {r.Baharu} baharu, {r.DiKemasKini} dikemas kini, {r.Dilangkau} dilangkau."
-        : h.Nilai is { } g ? $"Import tidak dijalankan: {g.BilanganRalat} ralat. Semak fail sekali lagi." : "Import gagal: " + string.Join(" ", h.Ralat);
+        ? Bahasa.KiniF("Import {0} selesai: {1} baharu, {2} dikemas kini, {3} dilangkau.", Bahasa.Kini(t.Jenis), r.Baharu, r.DiKemasKini, r.Dilangkau)
+        : h.Nilai is { } g ? Bahasa.KiniF("Import tidak dijalankan: {0} ralat. Semak fail sekali lagi.", g.BilanganRalat) : Bahasa.KiniF("Import gagal: {0}", string.Join(" ", h.Ralat));
     return Results.Redirect("/pentadbiran/import?mesej=" + Uri.EscapeDataString(mesej));
 }).RequireAuthorization(p => p.RequireRole(Label.PentadbirSistem));
 
-// Language switch (BM | EN) for the layout and public pages; returns to the same local page.
+// Language switch (BM | EN); returns to the same local page.
 app.MapGet("/bahasa/{kod}", (string kod, string? kembali, HttpContext ctx) =>
 {
     if (!Bahasa.Sah(kod)) return Results.NotFound();

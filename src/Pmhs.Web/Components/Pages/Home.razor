@@ -3,13 +3,13 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Papan Pemuka · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Papan Pemuka · PMHS 2.0")</PageTitle>
 
 <div class="tajuk" data-langsung-selang="@(data?.SelangSaat ?? 30)">
-    <h1>Papan Pemuka</h1>
+    <h1>@B.T("Papan Pemuka")</h1>
     @if (data is not null)
     {
-        <span class="kecil" data-langsung="masa">Dikemas kini @Label.Masa(data.Masa) MYT · automatik setiap @data.SelangSaat saat</span>
+        <span class="kecil" data-langsung="masa">@B.F("Dikemas kini {0} MYT · automatik setiap {1} saat", Label.Masa(data.Masa), data.SelangSaat)</span>
     }
 </div>
 
@@ -21,11 +21,11 @@
 }
 else if (profil is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else if (data is null)
 {
-    <p class="notis">Peranan anda tidak membenarkan paparan pemantauan telematik.</p>
+    <p class="notis">@B.T("Peranan anda tidak membenarkan paparan pemantauan telematik.")</p>
 }
 else
 {
@@ -33,9 +33,9 @@ else
     {
         <form method="get" class="penapis" data-enhance="false">
             <label>
-                Syarikat
+                @B.T("Syarikat")
                 <select name="syarikat">
-                    <option value="">Semua syarikat</option>
+                    <option value="">@B.T("Semua syarikat")</option>
                     @foreach (var s in senaraiSyarikat)
                     {
                         <option value="@s" selected="@(s == Syarikat)">@s</option>
@@ -43,56 +43,56 @@ else
                 </select>
             </label>
             <label>
-                Status
+                @B.T("Status")
                 <select name="status">
-                    <option value="">Semua status</option>
+                    <option value="">@B.T("Semua status")</option>
                     @foreach (var st in new[] { "BERGERAK", "BERHENTI", "TIADA_ISYARAT" })
                     {
                         <option value="@st" selected="@(st == Status)">@Label.Status(st)</option>
                     }
                 </select>
             </label>
-            <button type="submit">Tapis</button>
+            <button type="submit">@B.T("Tapis")</button>
         </form>
     }
 
-    <section class="kad-kpi" aria-label="Ringkasan" data-langsung="kpi">
-        <div class="kad"><span class="nilai" data-testid="kpi-jumlah">@data.Ringkasan.JumlahKenderaan</span><span>Kenderaan dipantau</span></div>
-        <div class="kad bergerak"><span class="nilai">@data.Ringkasan.Bergerak</span><span>Bergerak</span></div>
-        <div class="kad berhenti"><span class="nilai">@data.Ringkasan.Berhenti</span><span>Berhenti</span></div>
-        <div class="kad tiada"><span class="nilai">@data.Ringkasan.TiadaIsyarat</span><span>Tiada isyarat (&gt; @data.Ringkasan.MinitAktif minit)</span></div>
-        <div class="kad amaran"><span class="nilai" data-testid="kpi-amaran">@data.Ringkasan.AmaranBelumDiakui</span><span>Amaran belum diakui (24 jam)</span></div>
+    <section class="kad-kpi" aria-label="@B.T("Ringkasan")" data-langsung="kpi">
+        <div class="kad"><span class="nilai" data-testid="kpi-jumlah">@data.Ringkasan.JumlahKenderaan</span><span>@B.T("Kenderaan dipantau")</span></div>
+        <div class="kad bergerak"><span class="nilai">@data.Ringkasan.Bergerak</span><span>@B.T("Bergerak")</span></div>
+        <div class="kad berhenti"><span class="nilai">@data.Ringkasan.Berhenti</span><span>@B.T("Berhenti")</span></div>
+        <div class="kad tiada"><span class="nilai">@data.Ringkasan.TiadaIsyarat</span><span>@B.F("Tiada isyarat (> {0} minit)", data.Ringkasan.MinitAktif)</span></div>
+        <div class="kad amaran"><span class="nilai" data-testid="kpi-amaran">@data.Ringkasan.AmaranBelumDiakui</span><span>@B.T("Amaran belum diakui (24 jam)")</span></div>
         @if (data.Ringkasan.TidakBerdaftar > 0 && bolehPilihSyarikat)
         {
-            <div class="kad"><span class="nilai">@data.Ringkasan.TidakBerdaftar</span><span>Hantar data tetapi belum didaftarkan</span></div>
+            <div class="kad"><span class="nilai">@data.Ringkasan.TidakBerdaftar</span><span>@B.T("Hantar data tetapi belum didaftarkan")</span></div>
         }
     </section>
 
     <section class="grid-papan">
         <div class="panel peta-panel">
             <div class="tajuk-panel">
-                <h2>Peta masa nyata</h2>
-                <a href="/telematik/peta-langsung" data-enhance-nav="false">Buka peta penjejakan langsung →</a>
+                <h2>@B.T("Peta masa nyata")</h2>
+                <a href="/telematik/peta-langsung" data-enhance-nav="false">@B.T("Buka peta penjejakan langsung →")</a>
             </div>
-            <div id="peta" class="peta" role="region" aria-label="Peta kedudukan kenderaan"
+            <div id="peta" class="peta" role="region" aria-label="@B.T("Peta kedudukan kenderaan")"
                  data-sumber="@($"papan-pemuka/data{(string.IsNullOrEmpty(Syarikat) ? "" : "?syarikat=" + Uri.EscapeDataString(Syarikat))}")"
                  data-zon="telematik/data/zon"
                  data-selang="@data.SelangSaat"></div>
             <p class="petunjuk">
-                <span class="titik bergerak"></span> Bergerak
-                <span class="titik berhenti"></span> Berhenti
-                <span class="titik tiada"></span> Tiada isyarat
-                <span class="titik amaran"></span> Ada amaran
-                <span class="kotak-zon larangan"></span> Zon larangan
-                <span class="kotak-zon permit"></span> Zon permit
+                <span class="titik bergerak"></span> @B.T("Bergerak")
+                <span class="titik berhenti"></span> @B.T("Berhenti")
+                <span class="titik tiada"></span> @B.T("Tiada isyarat")
+                <span class="titik amaran"></span> @B.T("Ada amaran")
+                <span class="kotak-zon larangan"></span> @B.T("Zon larangan")
+                <span class="kotak-zon permit"></span> @B.T("Zon permit")
             </p>
         </div>
 
         <div class="panel" data-langsung="amaran">
-            <h2>Amaran terkini</h2>
+            <h2>@B.T("Amaran terkini")</h2>
             @if (data.Amaran.Count == 0)
             {
-                <p>Tiada amaran belum diakui dalam 24 jam lepas.</p>
+                <p>@B.T("Tiada amaran belum diakui dalam 24 jam lepas.")</p>
             }
             else
             {
@@ -104,24 +104,24 @@ else
                                 <strong>@a.NoPendaftaran</strong> · <NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" />
                                 <span class="label-tahap"><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></span>
                             </div>
-                            <div class="kecil">@a.Mesej · @Label.Masa(a.Masa) · <a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak" : "Playback")</a></div>
+                            <div class="kecil">@B.D(a.Mesej) · @Label.Masa(a.Masa) · <a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? B.T("Jejak") : "Playback")</a></div>
                             <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
                                 <AntiforgeryToken />
-                                <button type="submit" class="kecil">Akui</button>
+                                <button type="submit" class="kecil">@B.T("Akui")</button>
                             </form>
                         </li>
                     }
                 </ul>
-                <p><a href="/amaran">Semua amaran</a></p>
+                <p><a href="/amaran">@B.T("Semua amaran")</a></p>
             }
         </div>
     </section>
 
     <section class="panel" data-langsung="kenderaan">
-        <h2>Status kenderaan</h2>
+        <h2>@B.T("Status kenderaan")</h2>
         @if (kenderaan.Count == 0)
         {
-            <p>Tiada kenderaan untuk dipaparkan.</p>
+            <p>@B.T("Tiada kenderaan untuk dipaparkan.")</p>
         }
         else
         {
@@ -129,15 +129,15 @@ else
                 <table data-testid="kedudukan">
                     <thead>
                         <tr>
-                            <th>No. pendaftaran</th><th>Syarikat</th><th>Status</th><th>Kelajuan (km/j)</th>
-                            <th>Isyarat terakhir</th><th>Lat, Long</th><th>Amaran</th>
+                            <th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Status")</th><th>@B.T("Kelajuan (km/j)")</th>
+                            <th>@B.T("Isyarat terakhir")</th><th>Lat, Long</th><th>@B.T("Amaran")</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var k in kenderaan.Take(500))
                         {
                             <tr>
-                                <td><a href="@($"/telematik/peta-langsung?no={Uri.EscapeDataString(k.NoPendaftaran)}")" data-enhance-nav="false" title="Jejak secara langsung">@k.NoPendaftaran</a> @if (!k.Berdaftar) { <span class="label-kecil" title="Belum didaftarkan dalam Modul Pentadbiran">belum daftar</span> }</td>
+                                <td><a href="@($"/telematik/peta-langsung?no={Uri.EscapeDataString(k.NoPendaftaran)}")" data-enhance-nav="false" title="@B.T("Jejak secara langsung")">@k.NoPendaftaran</a> @if (!k.Berdaftar) { <span class="label-kecil" title="@B.T("Belum didaftarkan dalam Modul Pentadbiran")">@B.T("belum daftar")</span> }</td>
                                 <td>@k.SyarikatId</td>
                                 <td><span class="status status-@k.Status.ToLowerInvariant()">@Label.Status(k.Status)</span></td>
                                 <td>@(k.KelajuanKmj?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
@@ -151,7 +151,7 @@ else
             </div>
             @if (kenderaan.Count > 500)
             {
-                <p class="kecil">Memaparkan 500 daripada @kenderaan.Count kenderaan. Gunakan penapis untuk mengecilkan senarai.</p>
+                <p class="kecil">@B.F("Memaparkan 500 daripada {0} kenderaan. Gunakan penapis untuk mengecilkan senarai.", kenderaan.Count)</p>
             }
         }
     </section>
@@ -159,15 +159,15 @@ else
 
 @if (data is not null)
 {
-    <h2 class="tajuk-tengah">MODUL PEMANTAUAN</h2>
-    <nav aria-label="Modul pemantauan">
+    <h2 class="tajuk-tengah">@B.T("MODUL PEMANTAUAN")</h2>
+    <nav aria-label="@B.T("Modul pemantauan")">
         <ul class="jubin-grid jubin-mod">
-            <li><a class="jubin" href="/barangan/penghantaran"><img src="img/ikon/barangan.svg" alt="" /><span>Kenderaan barangan</span></a></li>
-            <li><a class="jubin" href="/bas/perjalanan"><img src="img/ikon/bas.svg" alt="" /><span>Bas</span></a></li>
-            <li><a class="jubin" href="/teksi"><img src="img/ikon/teksi.svg" alt="" /><span>Teksi &amp; kereta sewa</span></a></li>
-            <li><a class="jubin" href="/pelancongan"><img src="img/ikon/pelancongan.svg" alt="" /><span>Kenderaan pelancongan</span></a></li>
-            <li><a class="jubin" href="/ehailing"><img src="img/ikon/ehailing.svg" alt="" /><span>E-hailing</span></a></li>
-            <li><a class="jubin" href="/bas/hentian"><img src="img/ikon/terminal.svg" alt="" /><span>Hentian &amp; terminal</span></a></li>
+            <li><a class="jubin" href="/barangan/penghantaran"><img src="img/ikon/barangan.svg" alt="" /><span>@B.T("Kenderaan barangan")</span></a></li>
+            <li><a class="jubin" href="/bas/perjalanan"><img src="img/ikon/bas.svg" alt="" /><span>@B.T("Bas")</span></a></li>
+            <li><a class="jubin" href="/teksi"><img src="img/ikon/teksi.svg" alt="" /><span>@B.T("Teksi & kereta sewa")</span></a></li>
+            <li><a class="jubin" href="/pelancongan"><img src="img/ikon/pelancongan.svg" alt="" /><span>@B.T("Kenderaan pelancongan")</span></a></li>
+            <li><a class="jubin" href="/ehailing"><img src="img/ikon/ehailing.svg" alt="" /><span>@B.T("E-hailing")</span></a></li>
+            <li><a class="jubin" href="/bas/hentian"><img src="img/ikon/terminal.svg" alt="" /><span>@B.T("Hentian & terminal")</span></a></li>
         </ul>
     </nav>
 }
@@ -175,11 +175,11 @@ else
 @if (profil is not null)
 {
     <section class="panel akaun">
-        <h2>Akaun saya</h2>
+        <h2>@B.T("Akaun saya")</h2>
         <dl>
-            <dt>Nama pengguna</dt><dd data-testid="nama">@profil.Nama</dd>
-            <dt>Peranan</dt><dd data-testid="peranan">@string.Join(", ", profil.Peranan.Where(p => Label.Peranan.Any(x => x.Kod == p) || p == "sistem-telematik").Select(p => $"{Label.NamaPeranan(p)} ({p})"))</dd>
-            <dt>Syarikat</dt><dd data-testid="syarikat">@(profil.SyarikatId ?? "Semua (pegawai APAD)")</dd>
+            <dt>@B.T("Nama pengguna")</dt><dd data-testid="nama">@profil.Nama</dd>
+            <dt>@B.T("Peranan")</dt><dd data-testid="peranan">@string.Join(", ", profil.Peranan.Where(p => Label.Peranan.Any(x => x.Kod == p) || p == "sistem-telematik").Select(p => $"{Label.NamaPeranan(p)} ({p})"))</dd>
+            <dt>@B.T("Syarikat")</dt><dd data-testid="syarikat">@(profil.SyarikatId ?? B.T("Semua (pegawai APAD)"))</dd>
         </dl>
     </section>
 }
@@ -232,7 +232,7 @@ else
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
-            ralat = "Sesi anda telah tamat. Sila log keluar dan log masuk semula.";
+            ralat = B.T("Sesi anda telah tamat. Sila log keluar dan log masuk semula.");
         }
     }
 

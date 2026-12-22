@@ -12,7 +12,7 @@
     @foreach (var k in m.SoalanLazim.GroupBy(s => s.Kategori))
     {
         <section class="panel soalan-lazim">
-            <h2>@k.Key</h2>
+            <h2>@B.D(k.Key)</h2>
             @foreach (var s in k)
             {
                 <details>

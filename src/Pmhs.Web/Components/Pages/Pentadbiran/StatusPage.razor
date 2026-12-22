@@ -2,46 +2,46 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 
-<PageTitle>Status sistem · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Status sistem · PMHS 2.0")</PageTitle>
 
-<h1>Status sistem</h1>
+<h1>@B.T("Status sistem")</h1>
 
 @if (status is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else
 {
     <section class="kad-kpi">
-        <div class="kad @(status.PangkalanData ? "bergerak" : "amaran")"><span class="nilai">@(status.PangkalanData ? "OK" : "GAGAL")</span><span>Pangkalan data</span></div>
-        <div class="kad @(status.Keycloak ? "bergerak" : "amaran")"><span class="nilai">@(status.Keycloak ? "OK" : "GAGAL")</span><span>Keycloak (identiti &amp; 2FA)</span></div>
-        <div class="kad"><span class="nilai">@status.SumberTelematik.Count</span><span>Sumber telematik (7 hari)</span></div>
-        <div class="kad @(KerjaGagal > 0 ? "amaran" : "bergerak")"><span class="nilai">@KerjaGagal</span><span>Kerja latar bermasalah</span></div>
-        <div class="kad @(SandaranOk ? "bergerak" : "amaran")"><span class="nilai">@(SandaranOk ? "OK" : "SEMAK")</span><span>Sandaran &amp; arkib WAL</span></div>
+        <div class="kad @(status.PangkalanData ? "bergerak" : "amaran")"><span class="nilai">@(status.PangkalanData ? "OK" : "GAGAL")</span><span>@B.T("Pangkalan data")</span></div>
+        <div class="kad @(status.Keycloak ? "bergerak" : "amaran")"><span class="nilai">@(status.Keycloak ? "OK" : "GAGAL")</span><span>@B.T("Keycloak (identiti & 2FA)")</span></div>
+        <div class="kad"><span class="nilai">@status.SumberTelematik.Count</span><span>@B.T("Sumber telematik (7 hari)")</span></div>
+        <div class="kad @(KerjaGagal > 0 ? "amaran" : "bergerak")"><span class="nilai">@KerjaGagal</span><span>@B.T("Kerja latar bermasalah")</span></div>
+        <div class="kad @(SandaranOk ? "bergerak" : "amaran")"><span class="nilai">@(SandaranOk ? "OK" : "SEMAK")</span><span>@B.T("Sandaran & arkib WAL")</span></div>
     </section>
 
     <section class="panel">
-        <h2>Komponen</h2>
+        <h2>@B.T("Komponen")</h2>
         <dl>
-            <dt>Disemak pada</dt><dd>@Label.Masa(status.Masa)</dd>
+            <dt>@B.T("Disemak pada")</dt><dd>@Label.Masa(status.Masa)</dd>
             <dt>PostgreSQL</dt><dd>@status.VersiPostgres</dd>
             <dt>TimescaleDB</dt><dd>@status.VersiTimescale</dd>
             <dt>PostGIS</dt><dd>@status.VersiPostgis</dd>
-            <dt>Migrasi terakhir</dt><dd><code>@status.MigrasiTerakhir</code></dd>
-            <dt>Peranan proses API</dt><dd><code>@status.PerananProses</code></dd>
+            <dt>@B.T("Migrasi terakhir")</dt><dd><code>@status.MigrasiTerakhir</code></dd>
+            <dt>@B.T("Peranan proses API")</dt><dd><code>@status.PerananProses</code></dd>
         </dl>
     </section>
 
     <section class="panel">
-        <h2>Kerja latar</h2>
+        <h2>@B.T("Kerja latar")</h2>
         @if (status.Kerja is not { Count: > 0 })
         {
-            <p>Belum ada kerja latar dilaporkan (proses dengan peranan <code>kerja</code> atau <code>pengambilan</code> belum berjalan).</p>
+            <p>@B.T("Belum ada kerja latar dilaporkan (proses dengan peranan") <code>kerja</code> @B.T("atau") <code>pengambilan</code> @B.T("belum berjalan).")</p>
         }
         else
         {
             <table>
-                <thead><tr><th>Kerja</th><th>Contoh</th><th>Berjaya terakhir</th><th>Gagal terakhir</th><th>Berjaya / gagal</th><th>Tempoh</th><th>Ralat terakhir</th></tr></thead>
+                <thead><tr><th>@B.T("Kerja")</th><th>@B.T("Contoh")</th><th>@B.T("Berjaya terakhir")</th><th>@B.T("Gagal terakhir")</th><th>@B.T("Berjaya / gagal")</th><th>@B.T("Tempoh")</th><th>@B.T("Ralat terakhir")</th></tr></thead>
                 <tbody>
                     @foreach (var k in status.Kerja)
                     {
@@ -57,50 +57,50 @@ else
                     }
                 </tbody>
             </table>
-            <p class="bantuan">Baris merah: pusingan terakhir gagal. Butiran penuh ralat ada dalam log aplikasi (Grafana / Loki).</p>
+            <p class="bantuan">@B.T("Baris merah: pusingan terakhir gagal. Butiran penuh ralat ada dalam log aplikasi (Grafana / Loki).")</p>
         }
     </section>
 
     @if (status.Sandaran is { } sd)
     {
         <section class="panel">
-            <h2>Sandaran dan pemulihan bencana</h2>
+            <h2>@B.T("Sandaran dan pemulihan bencana")</h2>
             <dl>
-                <dt>Arkib WAL (archive_mode)</dt><dd>@sd.ModArkib</dd>
-                <dt>WAL terakhir diarkib</dt><dd>@(sd.WalTerakhirDiarkib is { } w ? $"{Label.Masa(w)} ({Label.Lalu(w, status.Masa)})" : "Belum pernah")</dd>
-                <dt>Arkib WAL gagal</dt><dd>@sd.WalGagal@(sd.WalGagalTerakhir is { } wg ? $" (terakhir {Label.Masa(wg)})" : "")</dd>
-                <dt>Replika siap sedia</dt><dd>@sd.Replika@(sd.LewatReplikaSaat is { } l ? $" (lewat {l:N0} s)" : "")</dd>
-                <dt>Sandaran penuh terakhir</dt><dd>@Sandaran(sd.PenuhTerakhir)</dd>
-                <dt>Sandaran terakhir</dt><dd>@Sandaran(sd.SandaranTerakhir)</dd>
-                <dt>Ujian pemulihan terakhir</dt><dd>@Sandaran(sd.UjiPulihTerakhir)</dd>
+                <dt>@B.T("Arkib WAL (archive_mode)")</dt><dd>@sd.ModArkib</dd>
+                <dt>@B.T("WAL terakhir diarkib")</dt><dd>@(sd.WalTerakhirDiarkib is { } w ? $"{Label.Masa(w)} ({Label.Lalu(w, status.Masa)})" : B.T("Belum pernah"))</dd>
+                <dt>@B.T("Arkib WAL gagal")</dt><dd>@sd.WalGagal@(sd.WalGagalTerakhir is { } wg ? B.F(" (terakhir {0})", Label.Masa(wg)) : "")</dd>
+                <dt>@B.T("Replika siap sedia")</dt><dd>@sd.Replika@(sd.LewatReplikaSaat is { } l ? B.F(" (lewat {0:N0} s)", l) : "")</dd>
+                <dt>@B.T("Sandaran penuh terakhir")</dt><dd>@Sandaran(sd.PenuhTerakhir)</dd>
+                <dt>@B.T("Sandaran terakhir")</dt><dd>@Sandaran(sd.SandaranTerakhir)</dd>
+                <dt>@B.T("Ujian pemulihan terakhir")</dt><dd>@Sandaran(sd.UjiPulihTerakhir)</dd>
             </dl>
-            <p class="bantuan">Sasaran cadangan: RPO kurang 15 minit (WAL diarkib sekurang-kurangnya setiap minit), RTO kurang 4 jam. Prosedur: <code>docs/sandaran-dan-pemulihan.md</code>.</p>
+            <p class="bantuan">@B.T("Sasaran cadangan: RPO kurang 15 minit (WAL diarkib sekurang-kurangnya setiap minit), RTO kurang 4 jam. Prosedur:") <code>docs/sandaran-dan-pemulihan.md</code>.</p>
         </section>
     }
 
     @if (status.Emel is { } e)
     {
         <section class="panel">
-            <h2>Notifikasi e-mel</h2>
+            <h2>@B.T("Notifikasi e-mel")</h2>
             <dl>
-                <dt>Pelayan SMTP</dt><dd>@(e.Dikonfigurasi ? "Dikonfigurasi" : "Tidak dikonfigurasi (Emel:Hos)")</dd>
-                <dt>Menunggu dihantar</dt><dd>@e.Menunggu</dd>
-                <dt>Dihantar (24 jam)</dt><dd>@e.Dihantar24Jam</dd>
-                <dt>Gagal (24 jam)</dt><dd>@e.Gagal24Jam</dd>
+                <dt>@B.T("Pelayan SMTP")</dt><dd>@(e.Dikonfigurasi ? B.T("Dikonfigurasi") : B.T("Tidak dikonfigurasi (Emel:Hos)"))</dd>
+                <dt>@B.T("Menunggu dihantar")</dt><dd>@e.Menunggu</dd>
+                <dt>@B.T("Dihantar (24 jam)")</dt><dd>@e.Dihantar24Jam</dd>
+                <dt>@B.T("Gagal (24 jam)")</dt><dd>@e.Gagal24Jam</dd>
             </dl>
         </section>
     }
 
     <section class="panel">
-        <h2>Aliran data telematik</h2>
+        <h2>@B.T("Aliran data telematik")</h2>
         @if (status.SumberTelematik.Count == 0)
         {
-            <p>Tiada data diterima dalam 7 hari lepas.</p>
+            <p>@B.T("Tiada data diterima dalam 7 hari lepas.")</p>
         }
         else
         {
             <table>
-                <thead><tr><th>Sumber (klien)</th><th>Terakhir diterima</th><th>Rekod (1 jam)</th><th>Kenderaan (1 jam)</th></tr></thead>
+                <thead><tr><th>@B.T("Sumber (klien)")</th><th>@B.T("Terakhir diterima")</th><th>@B.T("Rekod (1 jam)")</th><th>@B.T("Kenderaan (1 jam)")</th></tr></thead>
                 <tbody>
                     @foreach (var s in status.SumberTelematik)
                     {
@@ -113,7 +113,7 @@ else
                     }
                 </tbody>
             </table>
-            <p class="bantuan">Baris merah: tiada data lebih 15 minit.</p>
+            <p class="bantuan">@B.T("Baris merah: tiada data lebih 15 minit.")</p>
         }
     </section>
 }
@@ -135,7 +135,7 @@ else
         && s.WalTerakhirDiarkib is { } w && status.Masa - w < TimeSpan.FromMinutes(15)
         && s.SandaranTerakhir is { Berjaya: true } t && status.Masa - t.Tamat < TimeSpan.FromDays(8);
 
-    private string Sandaran(RekodSandaran? r) => r is null ? "Tiada rekod"
-        : $"{Label.Masa(r.Tamat)}, {(r.Berjaya ? "berjaya" : "GAGAL")}{(r.SaizBait is { } b ? $", {b / 1048576.0:N0} MB" : "")}{(r.Label is null ? "" : $" ({r.Label})")}";
+    private string Sandaran(RekodSandaran? r) => r is null ? B.T("Tiada rekod")
+        : B.F("{0}, {1}{2}{3}", Label.Masa(r.Tamat), (r.Berjaya ? "berjaya" : "GAGAL"), (r.SaizBait is { } b ? $", {b / 1048576.0:N0} MB" : ""), (r.Label is null ? "" : $" ({r.Label})"));
     protected override async Task OnInitializedAsync() => status = await Api.StatusAsync();
 }

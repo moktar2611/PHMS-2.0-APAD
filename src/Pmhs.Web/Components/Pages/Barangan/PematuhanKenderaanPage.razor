@@ -4,47 +4,47 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Permit &amp; PUSPAKOM · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Permit & PUSPAKOM · PMHS 2.0")</PageTitle>
 
-<h1>Pematuhan permit &amp; PUSPAKOM kenderaan</h1>
+<h1>@B.T("Pematuhan permit & PUSPAKOM kenderaan")</h1>
 
-<ButangEksport Sumber="@("api/barangan/pematuhan-kenderaan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("kumpulan", Kumpulan)))" Tajuk="Pematuhan kenderaan barangan" />
+<ButangEksport Sumber="@("api/barangan/pematuhan-kenderaan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("kumpulan", Kumpulan)))" Tajuk="@B.T("Pematuhan kenderaan barangan")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <div class="kad-kpi">
-    <div class="kad"><span>Kenderaan</span><span class="nilai">@senarai.Count</span></div>
-    <div class="kad amaran"><span>Permit tamat</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "TAMAT")</span></div>
-    <div class="kad amaran"><span>PUSPAKOM tamat / gagal</span><span class="nilai">@senarai.Count(k => k.StatusPuspakom is "TAMAT" or "GAGAL")</span></div>
-    <div class="kad berhenti"><span>Hampir tamat (30 hari)</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "HAMPIR_TAMAT" || k.StatusPuspakom == "HAMPIR_TAMAT")</span></div>
+    <div class="kad"><span>@B.T("Kenderaan")</span><span class="nilai">@senarai.Count</span></div>
+    <div class="kad amaran"><span>@B.T("Permit tamat")</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "TAMAT")</span></div>
+    <div class="kad amaran"><span>@B.T("PUSPAKOM tamat / gagal")</span><span class="nilai">@senarai.Count(k => k.StatusPuspakom is "TAMAT" or "GAGAL")</span></div>
+    <div class="kad berhenti"><span>@B.T("Hampir tamat (30 hari)")</span><span class="nilai">@senarai.Count(k => k.StatusPermit == "HAMPIR_TAMAT" || k.StatusPuspakom == "HAMPIR_TAMAT")</span></div>
 </div>
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
         <label>
-            Kumpulan
+            @B.T("Kumpulan")
             <select name="kumpulan">
-                <option value="">Bas &amp; barangan</option>
-                <option value="BAS" selected="@(Kumpulan == "BAS")">Bas</option>
-                <option value="BARANGAN" selected="@(Kumpulan == "BARANGAN")">Barangan</option>
+                <option value="">@B.T("Bas & barangan")</option>
+                <option value="BAS" selected="@(Kumpulan == "BAS")">@B.T("Bas")</option>
+                <option value="BARANGAN" selected="@(Kumpulan == "BARANGAN")">@B.T("Barangan")</option>
             </select>
         </label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (senarai.Count == 0)
     {
-        <p>Tiada kenderaan bas atau barangan.</p>
+        <p>@B.T("Tiada kenderaan bas atau barangan.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
                 <thead>
-                    <tr><th>No. pendaftaran</th><th>Syarikat</th><th>Permit</th><th>Luput permit</th><th>Status permit</th><th>BTM / BDM (kg)</th>
-                        <th>Kapasiti</th><th>PUSPAKOM luput</th><th>Status PUSPAKOM</th><th>Penghantaran</th><th></th></tr>
+                    <tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>Permit</th><th>@B.T("Luput permit")</th><th>@B.T("Status permit")</th><th>@B.T("BTM / BDM (kg)")</th>
+                        <th>@B.T("Kapasiti")</th><th>@B.T("PUSPAKOM luput")</th><th>@B.T("Status PUSPAKOM")</th><th>@B.T("Penghantaran")</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var k in senarai)
@@ -57,18 +57,18 @@
                             <td><span class="@Label.KelasDokumen(k.StatusPermit)">@Label.StatusDokumen(k.StatusPermit)</span></td>
                             <td>@Kg(k.BtmKg) / @Kg(k.BdmKg)</td>
                             <td>@(k.KapasitiPenumpang?.ToString(CultureInfo.InvariantCulture) ?? "-")</td>
-                            <td>@Label.Tarikh(k.PuspakomLuput)<br /><span class="kecil">disemak @Label.Masa(k.PuspakomDisemakPada)</span></td>
+                            <td>@Label.Tarikh(k.PuspakomLuput)<br /><span class="kecil">@B.F("disemak {0}", Label.Masa(k.PuspakomDisemakPada))</span></td>
                             <td><span class="@Label.KelasDokumen(k.StatusPuspakom)">@Label.StatusDokumen(k.StatusPuspakom)</span></td>
                             <td>@(k.PenghantaranSemasa ?? "-")</td>
                             <td>
                                 <AuthorizeView Roles="@Label.UrusHentian" Context="u">
                                     <form method="post" @formname="@($"puspakom-{k.NoPendaftaran}")" @onsubmit="() => SemakAsync(k.NoPendaftaran)" data-enhance="false">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="kecil">Semak PUSPAKOM</button>
+                                        <button type="submit" class="kecil">@B.T("Semak PUSPAKOM")</button>
                                     </form>
                                 </AuthorizeView>
                                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="a">
-                                    <a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran" class="kecil">Kemas kini</a>
+                                    <a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran" class="kecil">@B.T("Kemas kini")</a>
                                 </AuthorizeView>
                             </td>
                         </tr>
@@ -77,9 +77,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Kenderaan yang bergerak dengan permit atau PUSPAKOM tamat/gagal menjana amaran sekali sehari. Status PUSPAKOM dikemas kini melalui
-        sambungan PUSPAKOM (kini STUB: digit akhir no. pendaftaran 0 = tiada rekod, 1 = tamat, 2 = gagal). Permit diambil daripada iSPKP apabila
-        sambungan sebenar tersedia; buat masa ini dimasukkan secara manual oleh pentadbir. GUESS: amaran 30 hari sebelum tamat (parameter
+    <p class="bantuan">@B.T("Kenderaan yang bergerak dengan permit atau PUSPAKOM tamat/gagal menjana amaran sekali sehari. Status PUSPAKOM dikemas kini melalui sambungan PUSPAKOM (kini STUB: digit akhir no. pendaftaran 0 = tiada rekod, 1 = tamat, 2 = gagal). Permit diambil daripada iSPKP apabila sambungan sebenar tersedia; buat masa ini dimasukkan secara manual oleh pentadbir. GUESS: amaran 30 hari sebelum tamat (parameter")
         <code>dokumen.hari_amaran_tamat</code>).</p>
 </section>
 
@@ -101,7 +99,7 @@
         if (h.Berjaya)
         {
             var keputusan = h.Nilai.TryGetProperty("keputusan", out var k) ? k.GetString() : "-";
-            Nav.NavigateTo($"/barangan/pematuhan?mesej={Uri.EscapeDataString($"PUSPAKOM {no}: {keputusan}.")}");
+            Nav.NavigateTo($"/barangan/pematuhan?mesej={Uri.EscapeDataString(B.F("PUSPAKOM {0}: {1}.", no, keputusan))}");
             return;
         }
         ralat = h.Ralat;

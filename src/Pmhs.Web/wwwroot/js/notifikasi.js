@@ -20,7 +20,7 @@
     var sibuk = false;
     var tamat = false;
 
-    var labelTahap = { MAKLUMAN: "Makluman", RENDAH: "Rendah", SEDERHANA: "Sederhana", TINGGI: "Tinggi", KRITIKAL: "Kritikal" };
+    var labelTahap = { MAKLUMAN: pmhsT("Makluman"), RENDAH: pmhsT("Rendah"), SEDERHANA: pmhsT("Sederhana"), TINGGI: pmhsT("Tinggi"), KRITIKAL: pmhsT("Kritikal") };
 
     function el(tag, kelas, teks) {
         var e = document.createElement(tag);
@@ -31,10 +31,10 @@
 
     function lalu(iso) {
         var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-        if (s < 60) return "baru sahaja";
-        if (s < 3600) return Math.floor(s / 60) + " minit lalu";
-        if (s < 86400) return Math.floor(s / 3600) + " jam lalu";
-        return Math.floor(s / 86400) + " hari lalu";
+        if (s < 60) return pmhsT("baru sahaja");
+        if (s < 3600) return pmhsT("{0} minit lalu", Math.floor(s / 60));
+        if (s < 86400) return pmhsT("{0} jam lalu", Math.floor(s / 3600));
+        return pmhsT("{0} hari lalu", Math.floor(s / 86400));
     }
 
     function pautanBuka(n) {
@@ -57,13 +57,13 @@
         var n = data.belumDibaca || 0;
         kiraan.textContent = n > 99 ? "99+" : String(n);
         kiraan.hidden = n === 0;
-        butang.setAttribute("aria-label", n === 0 ? "Notifikasi: tiada yang belum dibaca" : "Notifikasi: " + n + " belum dibaca");
+        butang.setAttribute("aria-label", n === 0 ? pmhsT("Notifikasi: tiada yang belum dibaca") : pmhsT("Notifikasi: {0} belum dibaca", n));
         document.title = (n > 0 ? "(" + (n > 99 ? "99+" : n) + ") " : "") + document.title.replace(/^\(\d+\+?\)\s*/, "");
         tandaSemua.disabled = n === 0;
 
         senarai.textContent = "";
         if (!data.item.length) {
-            senarai.appendChild(el("li", "kosong", "Tiada notifikasi."));
+            senarai.appendChild(el("li", "kosong", pmhsT("Tiada notifikasi.")));
         }
         data.item.forEach(function (x) {
             var li = el("li");
@@ -82,7 +82,7 @@
         t.setAttribute("role", "status");
         var tutup = el("button", "toast-tutup", "×");
         tutup.type = "button";
-        tutup.setAttribute("aria-label", "Tutup");
+        tutup.setAttribute("aria-label", pmhsT("Tutup"));
         tutup.addEventListener("click", function (e) { e.preventDefault(); t.remove(); });
         t.appendChild(tutup);
         tempatToast.appendChild(t);
@@ -175,7 +175,7 @@ document.addEventListener('submit', e => {
             var h = tajuk ? tajuk.querySelector('h2, h1') : null;
             el.setAttribute('tabindex', '0');
             el.setAttribute('role', 'region');
-            el.setAttribute('aria-label', (h ? h.textContent.trim() + ': ' : '') + 'jadual, tatal ke sisi');
+            el.setAttribute('aria-label', (h ? h.textContent.trim() + ': ' : '') + pmhsT("jadual, tatal ke sisi"));
         });
     }
     document.addEventListener('DOMContentLoaded', function () {

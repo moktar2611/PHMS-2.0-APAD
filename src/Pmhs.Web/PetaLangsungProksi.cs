@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace Pmhs.Web;
@@ -46,6 +47,11 @@ public static class PetaLangsungProksi
             try
             {
                 await using var aliran = await res.Content.ReadAsStreamAsync(ct);
+                if (Bahasa.KiniInggeris)
+                {
+                    await StrimInggerisAsync(aliran, ctx.Response, ct);
+                    return;
+                }
                 int n;
                 while ((n = await aliran.ReadAsync(penimbal, ct)) > 0)
                 {
@@ -57,6 +63,17 @@ public static class PetaLangsungProksi
             {
                 // Browser closed the tab, or the API ended the stream: nothing to do, EventSource reconnects if still open.
             }
+        }
+    }
+
+    // Alert messages and mode names inside the events are translated line by line; an event ends with a blank line.
+    private static async Task StrimInggerisAsync(Stream aliran, HttpResponse res, CancellationToken ct)
+    {
+        using var baca = new StreamReader(aliran, Encoding.UTF8);
+        while (await baca.ReadLineAsync(ct) is { } baris)
+        {
+            await res.Body.WriteAsync(Encoding.UTF8.GetBytes(TerjemahanJson.BarisStrim(baris) + "\n"), ct);
+            if (baris.Length == 0 || baris[0] == ':') await res.Body.FlushAsync(ct);
         }
     }
 }

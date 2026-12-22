@@ -3,51 +3,51 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Syarikat pengendali · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Syarikat pengendali · PMHS 2.0")</PageTitle>
 
-<h1>Syarikat pengendali</h1>
+<h1>@B.T("Syarikat pengendali")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>@(Borang.Baru ? "Daftar syarikat" : $"Kemas kini {Borang.Id}")</h2>
+    <h2>@(Borang.Baru ? B.T("Daftar syarikat") : B.F("Kemas kini {0}", Borang.Id))</h2>
     <EditForm Model="Borang" FormName="syarikat" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
         <label>
-            ID syarikat
+            @B.T("ID syarikat")
             @if (Borang.Baru)
             {
-                <InputText @bind-Value="Borang.Id" required placeholder="cth. SYK001" />
+                <InputText @bind-Value="Borang.Id" required placeholder="@B.T("cth. SYK001")" />
             }
             else
             {
                 <InputText @bind-Value="Borang.Id" readonly />
             }
         </label>
-        <label>Nama <InputText @bind-Value="Borang.Nama" required /></label>
-        <label>No. lesen <InputText @bind-Value="Borang.NoLesen" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required /></label>
+        <label>@B.T("No. lesen") <InputText @bind-Value="Borang.NoLesen" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
+            <button type="submit">@(Borang.Baru ? B.T("Daftar") : B.T("Simpan"))</button>
             @if (!Borang.Baru)
             {
-                <a href="/pentadbiran/syarikat">Batal</a>
+                <a href="/pentadbiran/syarikat">@B.T("Batal")</a>
             }
         </div>
     </EditForm>
-    <p class="bantuan">ID syarikat ialah nilai yang dihantar oleh penyedia telematik dan disimpan pada akaun pengguna syarikat. GUESS: format ID belum disahkan oleh APAD.</p>
+    <p class="bantuan">@B.T("ID syarikat ialah nilai yang dihantar oleh penyedia telematik dan disimpan pada akaun pengguna syarikat. GUESS: format ID belum disahkan oleh APAD.")</p>
 </section>
 
 <section class="panel">
-    <h2>Senarai syarikat</h2>
+    <h2>@B.T("Senarai syarikat")</h2>
     @if (senarai.Count == 0)
     {
-        <p>Belum ada syarikat didaftarkan.</p>
+        <p>@B.T("Belum ada syarikat didaftarkan.")</p>
     }
     else
     {
         <table>
-            <thead><tr><th>ID</th><th>Nama</th><th>No. lesen</th><th>Kenderaan</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>@B.T("Nama")</th><th>@B.T("No. lesen")</th><th>@B.T("Kenderaan")</th><th>@B.T("Status")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in senarai)
                 {
@@ -56,9 +56,9 @@
                         <td>@s.Nama</td>
                         <td>@(s.NoLesen ?? "-")</td>
                         <td><a href="/pentadbiran/kenderaan?syarikat=@s.Id">@s.BilanganKenderaan</a></td>
-                        <td>@(s.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@(s.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                         <td>@Label.Masa(s.DikemasKiniPada)</td>
-                        <td><a href="/pentadbiran/syarikat?edit=@s.Id">Kemas kini</a></td>
+                        <td><a href="/pentadbiran/syarikat?edit=@s.Id">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
@@ -90,7 +90,7 @@
         var h = await Api.SimpanSyarikatAsync(Borang.Baru, new SyarikatMasuk(Borang.Id ?? "", Borang.Nama ?? "", Borang.NoLesen, Borang.Aktif));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/syarikat?mesej={Uri.EscapeDataString($"Syarikat {Borang.Id?.Trim().ToUpperInvariant()} disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/syarikat?mesej={Uri.EscapeDataString(B.F("Syarikat {0} disimpan.", Borang.Id?.Trim().ToUpperInvariant()))}");
             return;
         }
         ralat = h.Ralat;
