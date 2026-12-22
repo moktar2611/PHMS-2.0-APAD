@@ -54,6 +54,7 @@ else if (!(Baru && kataLaluanSementara is not null))
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiBat" /> @Label.Peranan[2].Nama <span class="bantuan">@Label.Peranan[2].Keterangan</span></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiUppl" /> @Label.Peranan[3].Nama <span class="bantuan">@Label.Peranan[3].Keterangan</span></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PengendaliSyarikat" /> @Label.Peranan[4].Nama <span class="bantuan">@Label.Peranan[4].Keterangan</span></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Pemandu" /> @Label.Peranan[5].Nama <span class="bantuan">@Label.Peranan[5].Keterangan</span></label>
         </fieldset>
 
         <label>
@@ -192,6 +193,7 @@ else if (!(Baru && kataLaluanSementara is not null))
         public bool PegawaiBat { get; set; }
         public bool PegawaiUppl { get; set; }
         public bool PengendaliSyarikat { get; set; }
+        public bool Pemandu { get; set; }
 
         public static BorangPengguna Dari(Pengguna p) => new()
         {
@@ -206,12 +208,14 @@ else if (!(Baru && kataLaluanSementara is not null))
             PegawaiBat = p.Peranan.Contains(Label.Peranan[2].Kod),
             PegawaiUppl = p.Peranan.Contains(Label.Peranan[3].Kod),
             PengendaliSyarikat = p.Peranan.Contains(Label.Peranan[4].Kod),
+            Pemandu = p.Peranan.Contains(Label.Peranan[5].Kod),
         };
 
         public PenggunaMasuk KeMasuk()
         {
-            var dipilih = new[] { PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat };
-            var peranan = Label.Peranan.Where((_, i) => dipilih[i]).Select(p => p.Kod).ToArray();
+            // One box per row of Label.Peranan, in the same order.
+            bool[] dipilih = [PentadbirSistem, PegawaiBppp, PegawaiBat, PegawaiUppl, PengendaliSyarikat, Pemandu];
+            var peranan = Label.Peranan.Zip(dipilih).Where(x => x.Second).Select(x => x.First.Kod).ToArray();
             return new PenggunaMasuk(NamaPengguna ?? "", NamaPertama ?? "", NamaAkhir ?? "", Emel ?? "",
                 string.IsNullOrWhiteSpace(SyarikatId) ? null : SyarikatId, peranan, Aktif);
         }

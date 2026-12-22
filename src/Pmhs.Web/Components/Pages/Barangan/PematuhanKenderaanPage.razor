@@ -68,7 +68,7 @@
                                     </form>
                                 </AuthorizeView>
                                 <AuthorizeView Roles="@Label.PentadbirSistem" Context="a">
-                                    <a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran" class="kecil">@B.T("Kemas kini")</a>
+                                    <PautanPentadbir Href="@($"/pentadbiran/kenderaan?edit={k.NoPendaftaran}")" Class="kecil" SembunyiJikaTiada="true">@B.T("Kemas kini")</PautanPentadbir>
                                 </AuthorizeView>
                             </td>
                         </tr>

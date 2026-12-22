@@ -161,6 +161,23 @@ document.addEventListener('change', e => {
     const s = e.target instanceof Element ? e.target.closest('[data-hantar-auto]') : null;
     if (s && s.form) s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit();
 });
+//   data-undur              on a link: goes back in the history when there is one, else follows its href
+//   data-menu               opens and closes the main menu on narrow screens
+//   data-enter-baris        on a form with one save button per table row: Enter saves the row being edited, not the first row
+document.addEventListener('click', e => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest('[data-undur]') && history.length > 1) {
+        e.preventDefault();
+        history.back();
+    }
+    const m = e.target.closest('[data-menu]');
+    if (m) m.setAttribute('aria-expanded', m.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+}, true);
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement) || !e.target.closest('form[data-enter-baris]')) return;
+    const b = e.target.closest('tr')?.querySelector('button[type=submit]');
+    if (b) { e.preventDefault(); b.click(); }
+});
 document.addEventListener('submit', e => {
     if (e.target instanceof HTMLFormElement && e.target.hasAttribute('data-tiada-hantar')) e.preventDefault();
 }, true);
@@ -169,7 +186,7 @@ document.addEventListener('submit', e => {
 // tab stop and a name taken from the section heading. Runs again after enhanced navigation.
 (function () {
     function capaiSkrol() {
-        document.querySelectorAll('.jadual-skrol:not([tabindex])').forEach(function (el) {
+        document.querySelectorAll('.jadual-skrol:not([tabindex]), main :has(> table):not([tabindex])').forEach(function (el) {
             if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) return;
             var tajuk = el.closest('section, main');
             var h = tajuk ? tajuk.querySelector('h2, h1') : null;

@@ -14,7 +14,9 @@
     <HeadOutlet />
 </head>
 
-<body>
+@* Links load the whole page. Blazor's enhanced navigation swaps the markup without running the page's own scripts, which left
+   every map (dashboard, playback, zones, routes, planner) blank when the page was opened by clicking a link. *@
+<body data-enhance-nav="false">
     <Routes />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["js/notifikasi.js"]"></script>

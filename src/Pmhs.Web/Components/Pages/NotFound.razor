@@ -1,8 +1,20 @@
 @page "/not-found"
 @layout MainLayout
 
-<PageTitle>@B.T("Halaman tidak dijumpai") · PMHS 2.0</PageTitle>
-
-<h1>@B.T("Halaman tidak dijumpai")</h1>
-<p>@B.T("Maaf, halaman yang anda cari tidak wujud atau telah dipindahkan.")</p>
+@if (HttpContext?.Response.StatusCode == StatusCodes.Status403Forbidden)
+{
+    <PageTitle>@B.T("Tiada kebenaran") · PMHS 2.0</PageTitle>
+    <h1>@B.T("Tiada kebenaran")</h1>
+    <p role="alert">@B.T("Anda tidak mempunyai kebenaran untuk halaman ini.") @B.T("Hubungi pentadbir sistem jika anda memerlukan akses.")</p>
+}
+else
+{
+    <PageTitle>@B.T("Halaman tidak dijumpai") · PMHS 2.0</PageTitle>
+    <h1>@B.T("Halaman tidak dijumpai")</h1>
+    <p>@B.T("Maaf, halaman yang anda cari tidak wujud atau telah dipindahkan.")</p>
+}
 <p><a href="/">@B.T("Ke halaman utama")</a></p>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+}

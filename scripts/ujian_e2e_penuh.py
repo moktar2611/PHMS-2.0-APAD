@@ -311,6 +311,42 @@ def main():
     semak("1 baharu" in urllib.parse.unquote(url) or "1 baharu" in halaman, f"portal import writes the checked file ({urllib.parse.unquote(url)[-80:]})")
     semak(ada(), "imported company exists in the API")
 
+    print("--- saving forms and refusals (as a browser posts them)")
+    b = pelayar["pentadbir"]
+
+    def hantar_borang(laluan, nama, medan):
+        """Opens a page and posts one of its forms with these fields added: (status, final address, page)."""
+        with b.opener.open(WEB + laluan) as r:
+            hal = r.read().decode()
+        penanda = hal.find(f'name="_handler" value="{nama}"')
+        mula = hal.rfind("<form", 0, penanda)
+        _, tersembunyi = form(hal[mula:])
+        try:
+            with b.opener.open(WEB + laluan, urllib.parse.urlencode({**tersembunyi, **medan}).encode()) as r:
+                return r.status, r.geturl(), r.read().decode()
+        except urllib.error.HTTPError as e:
+            return e.code, laluan, e.read().decode(errors="replace")
+
+    kod = uuid.uuid4().hex[:6]
+    pengguna = {"Borang.NamaPengguna": f"e2e.{kod}", "Borang.NamaPertama": "Ujian", "Borang.Emel": f"e2e.{kod}@pmhs.invalid",
+                "Borang.PengendaliSyarikat": "true", "Borang.Aktif": "true"}
+    s, _, hal = hantar_borang("/pentadbiran/pengguna/baru", "pengguna", pengguna)
+    semak(s == 200 and 'data-testid="kata-laluan-sementara"' not in hal and 'class="notis ralat' in hal, f"user form: an operator without a company is refused with a message ({s})")
+    s, _, hal = hantar_borang("/pentadbiran/pengguna/baru", "pengguna", {**pengguna, "Borang.SyarikatId": "SYK001"})
+    semak(s == 200 and 'data-testid="kata-laluan-sementara"' in hal, f"user form creates an account and shows the temporary password ({s})")
+    segi = json.dumps({"type": "Polygon", "coordinates": [[[101.6, 3.1], [101.7, 3.1], [101.7, 3.2], [101.6, 3.1]]]})
+    s, url, _ = hantar_borang("/pentadbiran/zon", "zon", {"Borang.Nama": f"Zon E2E {kod}", "Borang.Jenis": "PEMANTAUAN", "Borang.GeoJson": segi})
+    semak(s == 200 and "mesej=" in url, f"zone form saves with no mode and no day ticked, meaning all ({s} {url})")
+    s, _, _ = hantar_borang("/pentadbiran/pengumuman", "pengumuman", {"Borang.Tajuk": f"Notis {kod}", "Borang.Isi": "Ujian E2E", "Borang.Aktif": "true"})
+    with awam.opener.open(WEB + "/awam/hubungi") as r:
+        semak(f"Notis {kod}" in r.read().decode(), "a new announcement is in the public strip at once")
+    try:
+        with pelayar["bppp1"].opener.open(WEB + "/pentadbiran/pengguna") as r:
+            s, hal = r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        s, hal = e.code, e.read().decode()
+    semak(s == 403 and "Tiada kebenaran" in hal, f"a page outside the user's role answers 403 and says so ({s})")
+
     print("--- self-hosted basemap")
     s, gaya = minta("GET", f"{WEB}/peta/gaya.json")
     sumber = gaya.get("sources", {}) if isinstance(gaya, dict) else {}

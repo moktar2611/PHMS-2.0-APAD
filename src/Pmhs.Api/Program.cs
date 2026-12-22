@@ -40,6 +40,10 @@ builder.Services.AddSingleton<PencatatKerja>();
 
 var connectionString = PenyulitanKp.TambahKunci(builder.Configuration.GetConnectionString("Pmhs")
     ?? throw new InvalidOperationException("ConnectionStrings:Pmhs is not set."), builder.Configuration);
+// Npgsql's default pool (100) equals PostgreSQL's default max_connections, so one busy moment could take every connection
+// and fail unrelated requests. Requests wait for a free connection instead; set "Maximum Pool Size" to change it.
+if (!connectionString.Contains("Pool Size", StringComparison.OrdinalIgnoreCase))
+    connectionString = new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 50 }.ConnectionString;
 
 // Deployment step (Helm pre-upgrade Job): apply database migrations and exit, so API pods start with
 // Database:MigrateOnStartup=false and several replicas never race to migrate.

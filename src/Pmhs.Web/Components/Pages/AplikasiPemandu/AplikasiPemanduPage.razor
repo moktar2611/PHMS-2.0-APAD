@@ -33,7 +33,7 @@
                     <button type="submit">@B.T("Tapis")</button>
                 </form>
             </div>
-            <p class="bantuan">@B.T("Senarai semak harian kenderaan dan pemandu dengan tandatangan digital, dihantar melalui aplikasi sebelum memulakan perkhidmatan (proposal 8.5). Item senarai semak diurus dalam") <a href="/pentadbiran/senarai-kod">@B.T("Senarai kod")</a>.</p>
+            <p class="bantuan">@B.T("Senarai semak harian kenderaan dan pemandu dengan tandatangan digital, dihantar melalui aplikasi sebelum memulakan perkhidmatan (proposal 8.5). Item senarai semak diurus dalam") <PautanPentadbir Href="/pentadbiran/senarai-kod">@B.T("Senarai kod")</PautanPentadbir>.</p>
             <div class="kad-kpi">
                 <div class="kad "><span>@B.T("Pemandu aktif")</span><span class="nilai">@(kesediaan.Count.ToString(CultureInfo.InvariantCulture))</span></div>
                 <div class="kad bergerak"><span>@B.T("Lengkap & lulus")</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == true && k.Pemandu == true).ToString(CultureInfo.InvariantCulture))</span></div>
@@ -192,7 +192,7 @@
         <section class="panel">
             <h2>@B.F("Mata ganjaran pemandu: {0}", Hari.ToString("MM/yyyy", CultureInfo.InvariantCulture))</h2>
             <p class="bantuan">@B.T("Mata diberi untuk senarai semak lengkap, hari tanpa amaran pemanduan dan perjalanan bas tepat masa. Nilai mata dan skor minimum dalam")
-                <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("(Aplikasi mudah alih pemandu). GUESS: APAD belum menetapkan cara penebusan mata.")</p>
+                <PautanPentadbir Href="/pentadbiran/parameter">@B.T("Parameter sistem")</PautanPentadbir> @B.T("(Aplikasi mudah alih pemandu). GUESS: APAD belum menetapkan cara penebusan mata.")</p>
             <table data-testid="senarai-ganjaran">
                 <thead><tr><th>#</th><th>@B.T("Pemandu")</th><th>@B.T("Syarikat")</th><th>@B.T("Mata bulan ini")</th><th>@B.T("Jumlah mata")</th></tr></thead>
                 <tbody>

@@ -177,12 +177,13 @@
         public int? HadLajuKmj { get; set; }
         public string? GeoJson { get; set; }
         public bool Aktif { get; set; }
-        public Dictionary<string, bool> Mod { get; set; } = new(StringComparer.Ordinal);
+        // No box ticked (= every mode, every day) posts nothing, and form binding then sets these to null.
+        public Dictionary<string, bool> Mod { get; set => field = value ?? []; } = [];
         public int? BdmMinimumKg { get; set; }
         public bool MuatanBerbahayaSahaja { get; set; }
         public string? WaktuMula { get; set; }
         public string? WaktuTamat { get; set; }
-        public Dictionary<int, bool> Hari { get; set; } = [];
+        public Dictionary<int, bool> Hari { get; set => field = value ?? []; } = [];
         public DateOnly? TarikhMula { get; set; }
         public DateOnly? TarikhTamat { get; set; }
     }

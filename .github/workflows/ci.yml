@@ -136,6 +136,14 @@ jobs:
           done
       - name: Full end-to-end (every portal page per role, company isolation, driver-app token scope)
         run: python3 scripts/ujian_e2e_penuh.py
+      - name: Real browser (maps, phone menu, script errors)
+        env:
+          PELAYAR: /usr/bin/google-chrome
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          python3 scripts/simulasi_telematik.py
+          npm install --no-save --no-package-lock playwright@1
+          node scripts/pelayar/ujian_pelayar.mjs
       - name: Logs
         if: failure()
         run: |

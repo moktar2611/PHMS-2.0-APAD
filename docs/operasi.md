@@ -182,7 +182,8 @@ Migration V0023 turns on PostgreSQL row-level security as a second line behind t
   grants are refreshed after every migration by `teras.beri_capaian_pengendali()`). The API logs a warning at the first
   operator request when the role is missing.
 - Config: `KeselamatanBaris:Aktif` (default true), `KeselamatanBaris:Peranan` (default `pmhs_pengendali`),
-  `KeselamatanBaris:SaizKolamSyarikat` (connections per company pool, default 10). Size PostgreSQL `max_connections`
+  `KeselamatanBaris:SaizKolamSyarikat` (connections per company pool, default 10). The API's main
+  pool is 50 unless `ConnectionStrings:Pmhs` sets `Maximum Pool Size`. Size PostgreSQL `max_connections`
   for the API's main pool plus active companies times this number, or put PgBouncer (session mode) in front.
 
 ## API gateway (Kong)

@@ -6,6 +6,8 @@ public static partial class TerjemahanEn
     private static readonly Dictionary<string, string> Staf = new(StringComparer.Ordinal)
     {
         ["Anda tidak mempunyai kebenaran untuk halaman ini."] = "You do not have permission for this page.",
+        ["Hubungi pentadbir sistem jika anda memerlukan akses."] = "Contact the system administrator if you need access.",
+        ["Menu"] = "Menu",
         ["Platform"] = "Platform",
         ["Keutamaan"] = "Priority",
         ["Pilih"] = "Choose",
@@ -1439,6 +1441,7 @@ public static partial class TerjemahanEn
         ["Cadangan AI dijana."] = "AI suggestion generated.",
         ["Aduan dikemas kini."] = "Complaint updated.",
         // KadQr.razor
+        ["Kad QR pemandu"] = "Driver QR card",
         ["Kad QR pemandu · PMHS 2.0"] = "Driver QR card · PMHS 2.0",
         ["Cetak"] = "Print",
         ["Kod QR semakan pemandu"] = "Driver check QR code",
