@@ -15,7 +15,7 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
 {
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         factory.Llm.SetSemula();
         // Every test client is the same visitor (no client IP in the test server), so per-visitor limits are lifted here
@@ -23,7 +23,7 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
         await SqlAsync("UPDATE tadbir.parameter SET nilai = maksimum WHERE kunci IN ('llm_awam.had_seminit_pelawat', 'llm_awam.had_sehari_pelawat')");
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private HttpClient Awam() => factory.CreateClient();
 
@@ -324,32 +324,41 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
     [Fact]
     public async Task Teks_dan_cadangan_disunting_pentadbir()
     {
-        var salam = Unik("Selamat datang ke Tanya APAD ");
-        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/SALAM", new TeksAwamMasuk("x", "y"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/LAIN", new TeksAwamMasuk("abc", "abc"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/SALAM",
-            new TeksAwamMasuk(salam, "Welcome to Tanya APAD"))).StatusCode);
+        // The greeting is shared by the whole class, so the seeded text is put back whatever the test order.
+        var asal = (await Admin().GetFromJsonAsync<List<TeksAwam>>("/api/pentadbiran/ai/awam/teks", Json))!.Single(t => t.Kunci == "SALAM");
+        try
+        {
+            var salam = Unik("Selamat datang ke Tanya APAD ");
+            Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/SALAM", new TeksAwamMasuk("x", "y"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/LAIN", new TeksAwamMasuk("abc", "abc"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/SALAM",
+                new TeksAwamMasuk(salam, "Welcome to Tanya APAD"))).StatusCode);
 
-        var cipta = await Admin().PostAsJsonAsync("/api/pentadbiran/ai/awam/cadangan", new CadanganAwamMasuk("Berapa tambang teksi?", "What is the taxi fare?", 1, true));
-        Assert.Equal(HttpStatusCode.Created, cipta.StatusCode);
-        var id = (await cipta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+            var cipta = await Admin().PostAsJsonAsync("/api/pentadbiran/ai/awam/cadangan", new CadanganAwamMasuk("Berapa tambang teksi?", "What is the taxi fare?", 1, true));
+            Assert.Equal(HttpStatusCode.Created, cipta.StatusCode);
+            var id = (await cipta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
 
-        var senaraiCadangan = await Admin().GetFromJsonAsync<List<CadanganAwam>>("/api/pentadbiran/ai/awam/cadangan", Json);
-        Assert.Contains(senaraiCadangan!, c => c.Id == id && c.Susunan == 1);
-        var senaraiTeks = await Admin().GetFromJsonAsync<List<TeksAwam>>("/api/pentadbiran/ai/awam/teks", Json);
-        Assert.Equal(["SALAM", "PENAFIAN", "DIMATIKAN", "SIBUK"], senaraiTeks!.Select(t => t.Kunci));
+            var senaraiCadangan = await Admin().GetFromJsonAsync<List<CadanganAwam>>("/api/pentadbiran/ai/awam/cadangan", Json);
+            Assert.Contains(senaraiCadangan!, c => c.Id == id && c.Susunan == 1);
+            var senaraiTeks = await Admin().GetFromJsonAsync<List<TeksAwam>>("/api/pentadbiran/ai/awam/teks", Json);
+            Assert.Equal(["SALAM", "PENAFIAN", "DIMATIKAN", "SIBUK"], senaraiTeks!.Select(t => t.Kunci));
 
-        var status = await Awam().GetFromJsonAsync<StatusChatbotAwam>("/api/awam/sembang/status", Json);
-        Assert.Equal(salam, status!.Salam);
-        Assert.Equal("Berapa tambang teksi?", status.Cadangan[0]);
+            var status = await Awam().GetFromJsonAsync<StatusChatbotAwam>("/api/awam/sembang/status", Json);
+            Assert.Equal(salam, status!.Salam);
+            Assert.Equal("Berapa tambang teksi?", status.Cadangan[0]);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await Admin().PutAsJsonAsync($"/api/pentadbiran/ai/awam/cadangan/{id}",
-            new CadanganAwamMasuk("Berapa tambang teksi?", "What is the taxi fare?", 1, false))).StatusCode);
-        status = await Awam().GetFromJsonAsync<StatusChatbotAwam>("/api/awam/sembang/status", Json);
-        Assert.DoesNotContain("Berapa tambang teksi?", status!.Cadangan);
-        Assert.Equal(HttpStatusCode.NoContent, (await Admin().DeleteAsync($"/api/pentadbiran/ai/awam/cadangan/{id}")).StatusCode);
-        Assert.Equal(1, await SkalarAsync<long>("SELECT count(*) FROM tadbir.log_audit WHERE tindakan = 'CADANGAN_CHATBOT_AWAM_DIPADAM' AND sasaran = @s",
-            new { s = id.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+            Assert.Equal(HttpStatusCode.NoContent, (await Admin().PutAsJsonAsync($"/api/pentadbiran/ai/awam/cadangan/{id}",
+                new CadanganAwamMasuk("Berapa tambang teksi?", "What is the taxi fare?", 1, false))).StatusCode);
+            status = await Awam().GetFromJsonAsync<StatusChatbotAwam>("/api/awam/sembang/status", Json);
+            Assert.DoesNotContain("Berapa tambang teksi?", status!.Cadangan);
+            Assert.Equal(HttpStatusCode.NoContent, (await Admin().DeleteAsync($"/api/pentadbiran/ai/awam/cadangan/{id}")).StatusCode);
+            Assert.Equal(1, await SkalarAsync<long>("SELECT count(*) FROM tadbir.log_audit WHERE tindakan = 'CADANGAN_CHATBOT_AWAM_DIPADAM' AND sasaran = @s",
+                new { s = id.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+        }
+        finally
+        {
+            await Admin().PutAsJsonAsync("/api/pentadbiran/ai/awam/teks/SALAM", new TeksAwamMasuk(asal.TeksMs, asal.TeksEn));
+        }
     }
 
     [Fact]

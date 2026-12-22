@@ -17,6 +17,16 @@ updates:
   - package-ecosystem: docker
     directories: ["/src/Pmhs.Api", "/src/Pmhs.Web"]
     schedule: { interval: weekly, day: monday }
+  # Images in docker-compose.yml. PostgreSQL major versions need scripts/sandaran/naik_taraf_pg.sh, so they are not proposed.
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule: { interval: weekly, day: monday }
+    groups:
+      compose:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "timescale/timescaledb-ha"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pub
     directories: ["/mobile/pmhs_teras", "/mobile/pmhs_awam", "/mobile/pmhs_pemandu"]
     schedule: { interval: weekly, day: monday }

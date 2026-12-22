@@ -24,14 +24,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private const string Issuer = "http://ujian.local/realms/pmhs";
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("kunci-ujian-sahaja-panjang-sekurang-kurangnya-32-bait"));
 
-    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder(Environment.GetEnvironmentVariable("PMHS_POSTGRES_IMAGE") ?? "timescale/timescaledb-ha:pg17")
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder(Environment.GetEnvironmentVariable("PMHS_POSTGRES_IMAGE") ?? "timescale/timescaledb-ha:pg18.7-ts2.32.3")
         .WithDatabase("pmhs")
         .WithUsername("pmhs")
         .WithPassword("ujian")
         .Build();
 
     /// <summary>For tests' own SQL; carries the dev IC encryption key like the API's connections (V0020).</summary>
-    public string ConnectionString => _db.GetConnectionString() + ";Options=-c pmhs.kunci_kp=kunci-no-kp-dev-only-0123456789abcdef";
+    public string ConnectionString
+    {
+        get
+        {
+            // Starting the API runs the migrations, so a test may use SQL before its first request, whatever the test order.
+            _ = Services;
+            return _db.GetConnectionString() + ";Options=-c pmhs.kunci_kp=kunci-no-kp-dev-only-0123456789abcdef";
+        }
+    }
 
     public PenggunaPalsu Pengguna { get; } = new();
 
@@ -41,7 +49,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stand-in for the on-premise model server (OpenAI-compatible API).</summary>
     public LlmPalsu Llm { get; } = new();
 
-    public virtual async Task InitializeAsync() => await _db.StartAsync();
+    public virtual async ValueTask InitializeAsync() => await _db.StartAsync();
 
     /// <summary>Extra settings for subclasses (e.g. an MQTT broker).</summary>
     protected virtual void TambahTetapan(IWebHostBuilder builder)
@@ -53,7 +61,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await Task.CompletedTask;
     }
 
-    async Task IAsyncLifetime.DisposeAsync()
+    async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await DisposeAsyncTambahan();
         await _db.DisposeAsync();

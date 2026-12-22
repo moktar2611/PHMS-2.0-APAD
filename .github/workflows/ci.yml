@@ -21,10 +21,10 @@ jobs:
     name: Build and test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
       - run: dotnet restore
       - name: Fail on vulnerable packages
         run: |
@@ -40,7 +40,7 @@ jobs:
           dotnet tool install -g dotnet-reportgenerator-globaltool
           reportgenerator -reports:"**/TestResults/*/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"MarkdownSummaryGithub;Cobertura"
           cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
@@ -52,7 +52,7 @@ jobs:
     name: Production Keycloak realm is up to date and has no test clients
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 scripts/jana_realm_produksi.py --semak
 
   terjemahan:
@@ -66,8 +66,8 @@ jobs:
     name: Helm chart (lint and render)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
       - run: |
           helm lint deploy/helm/pmhs
           helm template pmhs deploy/helm/pmhs > /dev/null
@@ -77,12 +77,12 @@ jobs:
     name: Kong gateway (config, routes, mTLS)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the gateway with a stand-in upstream on :5100
         run: |
           scripts/kong/jana_sijil_dev.sh
           nohup python3 -m http.server 5100 --bind 0.0.0.0 > upstream.log 2>&1 &
-          docker run --rm -e KONG_DATABASE=off -v "$PWD/deploy/kong/kong.yml:/kong.yml:ro" kong:3.9.1 kong config parse /kong.yml
+          docker run --rm -e KONG_DATABASE=off -v "$PWD/deploy/kong/kong.yml:/kong.yml:ro" kong:3.9.5 kong config parse /kong.yml
           docker compose --profile gateway up -d kong
       - run: scripts/kong/ujian_gateway.sh
 
@@ -90,7 +90,7 @@ jobs:
     name: Mobile apps (Flutter analyze + test)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -106,10 +106,10 @@ jobs:
     runs-on: ubuntu-24.04
     needs: build-test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
       - name: Start PostgreSQL, Keycloak and Mosquitto
         run: docker compose up -d --wait
       - run: dotnet build -c Release
@@ -155,7 +155,7 @@ jobs:
           - app: Web
             image: pmhs-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Pmhs.${{ matrix.app }} image
         run: docker build -f src/Pmhs.${{ matrix.app }}/Dockerfile -t ${{ matrix.image }}:${{ github.sha }} .
       # Image scan and SBOM with Trivy (Apache-2.0). Fails on CRITICAL vulnerabilities that have a fix available.
@@ -170,7 +170,7 @@ jobs:
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/kerja" aquasec/trivy:latest image \
             --format cyclonedx --output /kerja/sbom-${{ matrix.image }}.cdx.json ${{ matrix.image }}:${{ github.sha }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sbom-${{ matrix.image }}

@@ -55,6 +55,34 @@ Production is never touched.
 5. **Record** the incident and the measured RTO/RPO in `tadbir.log_sandaran` (`jenis = 'PEMULIHAN'`) and the
    post-incident report.
 
+## Upgrading PostgreSQL to a new major version (17 to 18)
+
+A data folder opens only on the major version that created it, and so do physical backups and standbys. Rehearse on a
+restored copy first; the time it takes there is the outage to announce.
+
+1. On the old server, bring TimescaleDB to a version the new server also has (`ALTER EXTENSION timescaledb UPDATE;`).
+   Current versions: PostgreSQL 18.7, TimescaleDB 2.32.3, PostGIS 3.7. PostgreSQL 19 waits for a TimescaleDB image that
+   supports it.
+2. Take a full backup (`sandaran.sh penuh`) and keep it with the old PostgreSQL binaries. It is the way back.
+3. Stop writes: scale the API to 0. Telematics providers retry or buffer, as in "Real recovery" step 1.
+4. Copy the data with `pg_dump` and `pg_restore` into a new server: roles first, then
+   `CREATE EXTENSION timescaledb VERSION '<old version>'`, `SELECT timescaledb_pre_restore();`, `pg_restore`,
+   `SELECT timescaledb_post_restore();`, `ANALYZE`. `scripts/sandaran/naik_taraf_pg.sh` does exactly this for the
+   compose databases and compares every table's row count; use it as the template. For a database too large for that
+   outage, `pg_upgrade --link` is the alternative. It has **not** been rehearsed for PMHS, and it needs matching checksum
+   settings: PostgreSQL 18 turns data checksums on by default, 17 did not (`initdb --no-data-checksums`).
+5. **Before the first backup**, tell pgBackRest about the new version, or WAL archiving and every backup fail
+   (error 028, "do not match the database"): set `pg1-path` to the new data folder, then
+   ```
+   pgbackrest --stanza=pmhs stanza-upgrade
+   scripts/sandaran/sandaran.sh penuh
+   scripts/sandaran/uji_pulih.sh
+   ```
+   Do the same for the `keycloak` stanza. Point-in-time restore to a moment before the upgrade still needs PostgreSQL 17.
+6. Point `ConnectionStrings__Pmhs` at the new server, scale the API up, rebuild standbys from scratch.
+
+Going back after step 6 loses whatever was written since the switch, so check "Status sistem" before reopening to users.
+
 ## Trying it locally
 
 ```
