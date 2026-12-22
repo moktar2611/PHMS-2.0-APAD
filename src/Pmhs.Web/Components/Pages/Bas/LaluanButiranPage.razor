@@ -4,37 +4,36 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Laluan @(laluan?.Laluan.Kod) · PMHS 2.0</PageTitle>
+<PageTitle>@B.F("Laluan {0} · PMHS 2.0", laluan?.Laluan.Kod)</PageTitle>
 
-<p><a href="/bas/laluan">&larr; Semua laluan</a></p>
+<p><a href="/bas/laluan">@B.T("← Semua laluan")</a></p>
 
 @if (laluan is null)
 {
-    <h1>Laluan tidak dijumpai</h1>
-    <p>Laluan ini tiada atau bukan milik syarikat anda.</p>
+    <h1>@B.T("Laluan tidak dijumpai")</h1>
+    <p>@B.T("Laluan ini tiada atau bukan milik syarikat anda.")</p>
 }
 else
 {
     var l = laluan.Laluan;
     <h1>@l.Kod · @l.Nama</h1>
-    <p class="kecil">@(l.NamaSyarikat ?? l.SyarikatId) · Permit @l.KategoriPermit · @l.BilanganHentian hentian ·
-        @(l.JarakKm is { } km ? $"{km:0.0} km" : "jarak belum dikira") · @(l.Aktif ? "Aktif" : "Tidak aktif")</p>
+    <p class="kecil">@B.F("{0} · Permit {1} · {2} hentian · {3} · {4}", l.NamaSyarikat ?? l.SyarikatId, l.KategoriPermit, l.BilanganHentian, l.JarakKm is { } km ? B.F("{0:0.0} km", km) : B.T("jarak belum dikira"), l.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</p>
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
 
-    <div id="peta-laluan" class="peta" role="region" aria-label="Peta laluan dan hentian" data-geojson="@geo"></div>
+    <div id="peta-laluan" class="peta" role="region" aria-label="@B.T("Peta laluan dan hentian")" data-geojson="@geo"></div>
 
     <div class="dua-lajur">
         <section class="panel">
-            <h2>Urutan hentian</h2>
+            <h2>@B.T("Urutan hentian")</h2>
             @if (laluan.Hentian.Count == 0)
             {
-                <p>Belum ada hentian.</p>
+                <p>@B.T("Belum ada hentian.")</p>
             }
             else
             {
                 <table>
-                    <thead><tr><th>#</th><th>Kod</th><th>Nama</th><th>Minit dari mula</th></tr></thead>
+                    <thead><tr><th>#</th><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Minit dari mula")</th></tr></thead>
                     <tbody>
                         @foreach (var h in laluan.Hentian)
                         {
@@ -46,55 +45,54 @@ else
             <AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
                 <EditForm Model="Urutan" FormName="urutan" OnSubmit="SimpanUrutanAsync" Enhance="false" class="borang">
                     <label>
-                        Satu hentian setiap baris: KOD MINIT
-                        <InputTextArea @bind-Value="Urutan.Teks" rows="8" placeholder="TBS-01 0&#10;SRB-02 25&#10;IPH-01 150" />
+                        @B.T("Satu hentian setiap baris: KOD MINIT")
+                        <InputTextArea @bind-Value="Urutan.Teks" rows="8" placeholder="TBS-01 0 SRB-02 25 IPH-01 150" />
                     </label>
-                    <div class="tindakan"><button type="submit">Simpan urutan</button></div>
+                    <div class="tindakan"><button type="submit">@B.T("Simpan urutan")</button></div>
                 </EditForm>
-                <p class="bantuan">Hentian pertama mesti 0 minit dan minit tidak boleh berkurang. Kod mesti wujud dalam
-                    <a href="/bas/hentian">senarai hentian</a>. Perjalanan akan datang yang belum bermula dijana semula mengikut urutan baharu.</p>
+                <p class="bantuan">@B.T("Hentian pertama mesti 0 minit dan minit tidak boleh berkurang. Kod mesti wujud dalam")
+                    <a href="/bas/hentian">@B.T("senarai hentian")</a>@B.T(". Perjalanan akan datang yang belum bermula dijana semula mengikut urutan baharu.")</p>
             </AuthorizeView>
         </section>
 
         <AuthorizeView Roles="@Label.UrusOperasi" Context="u2">
             <section class="panel">
-                <h2>Butiran laluan</h2>
+                <h2>@B.T("Butiran laluan")</h2>
                 <EditForm Model="Butiran" FormName="butiran" OnSubmit="SimpanButiranAsync" Enhance="false" class="borang">
-                    <label>Kod <InputText @bind-Value="Butiran.Kod" required /></label>
-                    <label>Nama <InputText @bind-Value="Butiran.Nama" required /></label>
+                    <label>@B.T("Kod") <InputText @bind-Value="Butiran.Kod" required /></label>
+                    <label>@B.T("Nama") <InputText @bind-Value="Butiran.Nama" required /></label>
                     <label>
-                        Kategori permit
+                        @B.T("Kategori permit")
                         <InputSelect @bind-Value="Butiran.KategoriPermit" required>
                             @foreach (var k in kategori.Where(k => k.Kumpulan == "BAS"))
                             {
-                                <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                                <option value="@k.Kod">@k.Kod · @B.D(k.Nama)</option>
                             }
                         </InputSelect>
                     </label>
                     <label>
-                        Bentuk laluan (GeoJSON LineString, pilihan)
-                        <InputTextArea @bind-Value="Butiran.BentukGeoJson" rows="4" placeholder='{"type":"LineString","coordinates":[[101.71,3.08],[101.08,4.60]]}' />
+                        @B.T("Bentuk laluan (GeoJSON LineString, pilihan)")
+                        <InputTextArea @bind-Value="Butiran.BentukGeoJson" rows="4" placeholder='@B.T("{\"type\":\"LineString\",\"coordinates\":[[101.71,3.08],[101.08,4.60]]}")' />
                     </label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Butiran.Aktif" /> Aktif</label>
-                    <div class="tindakan"><button type="submit">Simpan</button></div>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Butiran.Aktif" /> @B.T("Aktif")</label>
+                    <div class="tindakan"><button type="submit">@B.T("Simpan")</button></div>
                 </EditForm>
-                <p class="bantuan">Bentuk laluan digunakan untuk amaran sisihan laluan dan jarak (km) bagi tuntutan dana ISBSF/SBST.
-                    Tanpa bentuk, sistem menggunakan garis lurus antara hentian (kurang tepat).</p>
+                <p class="bantuan">@B.T("Bentuk laluan digunakan untuk amaran sisihan laluan dan jarak (km) bagi tuntutan dana ISBSF/SBST. Tanpa bentuk, sistem menggunakan garis lurus antara hentian (kurang tepat).")</p>
             </section>
         </AuthorizeView>
     </div>
 
     <section class="panel">
-        <h2>Borang Operasi Perkhidmatan (BOP)</h2>
+        <h2>@B.T("Borang Operasi Perkhidmatan (BOP)")</h2>
         @if (laluan.Jadual.Count == 0)
         {
-            <p>Belum ada jadual.</p>
+            <p>@B.T("Belum ada jadual.")</p>
         }
         else
         {
             <div class="jadual-skrol">
                 <table>
-                    <thead><tr><th>Kod</th><th>Bertolak</th><th>Hari</th><th>Sah dari</th><th>Sah hingga</th><th>Kenderaan lalai</th><th>Cuti umum</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th>@B.T("Kod")</th><th>@B.T("Bertolak")</th><th>@B.T("Hari")</th><th>@B.T("Sah dari")</th><th>@B.T("Sah hingga")</th><th>@B.T("Kenderaan lalai")</th><th>@B.T("Cuti umum")</th><th>@B.T("Status")</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var j in laluan.Jadual)
                         {
@@ -105,9 +103,9 @@ else
                                 <td>@Label.Tarikh(j.SahDari)</td>
                                 <td>@Label.Tarikh(j.SahHingga)</td>
                                 <td>@(j.NoPendaftaranLalai ?? "-")</td>
-                                <td>@(j.Cuti switch { "IKUT_AHAD" => "Ikut Ahad", "TIDAK" => "Tidak beroperasi", _ => "Biasa" })</td>
-                                <td>@(j.Aktif ? "Aktif" : "Tidak aktif")</td>
-                                <td><AuthorizeView Roles="@Label.UrusOperasi" Context="u3"><a href="/bas/laluan/@Id?jadual=@j.Id#bop">Kemas kini</a></AuthorizeView></td>
+                                <td>@(j.Cuti switch { "IKUT_AHAD" => B.T("Ikut Ahad"), "TIDAK" => B.T("Tidak beroperasi"), _ => B.T("Biasa") })</td>
+                                <td>@(j.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                                <td><AuthorizeView Roles="@Label.UrusOperasi" Context="u3"><a href="/bas/laluan/@Id?jadual=@j.Id#bop">@B.T("Kemas kini")</a></AuthorizeView></td>
                             </tr>
                         }
                     </tbody>
@@ -115,47 +113,46 @@ else
             </div>
         }
         <AuthorizeView Roles="@Label.UrusOperasi" Context="u4">
-            <h3 id="bop">@(Jad.Id is null ? "Tambah perjalanan BOP" : $"Kemas kini {Jad.Kod}")</h3>
+            <h3 id="bop">@(Jad.Id is null ? B.T("Tambah perjalanan BOP") : B.F("Kemas kini {0}", Jad.Kod))</h3>
             <EditForm Model="Jad" FormName="jadual" OnSubmit="SimpanJadualAsync" Enhance="false" class="borang sebaris">
                 <input type="hidden" name="Jad.Id" value="@Jad.Id" />
-                <label>Kod <InputText @bind-Value="Jad.Kod" required placeholder="cth. E1-0730" /></label>
-                <label>Masa bertolak <InputText type="time" @bind-Value="Jad.MasaBertolak" required /></label>
+                <label>@B.T("Kod") <InputText @bind-Value="Jad.Kod" required placeholder="@B.T("cth. E1-0730")" /></label>
+                <label>@B.T("Masa bertolak") <InputText type="time" @bind-Value="Jad.MasaBertolak" required /></label>
                 <fieldset class="hari">
-                    <legend>Hari</legend>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H1" /> Isn</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H2" /> Sel</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H3" /> Rab</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H4" /> Kha</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H5" /> Jum</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H6" /> Sab</label>
-                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H7" /> Aha</label>
+                    <legend>@B.T("Hari")</legend>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H1" /> @B.T("Isn")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H2" /> @B.T("Sel")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H3" /> @B.T("Rab")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H4" /> @B.T("Kha")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H5" /> @B.T("Jum")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H6" /> @B.T("Sab")</label>
+                    <label class="pilihan"><InputCheckbox @bind-Value="Jad.H7" /> @B.T("Aha")</label>
                 </fieldset>
-                <label>Sah dari <InputDate @bind-Value="Jad.SahDari" required /></label>
-                <label>Sah hingga <InputDate @bind-Value="Jad.SahHingga" /></label>
-                <label>Kenderaan lalai <InputText @bind-Value="Jad.NoPendaftaranLalai" placeholder="cth. WXY1234" /></label>
+                <label>@B.T("Sah dari") <InputDate @bind-Value="Jad.SahDari" required /></label>
+                <label>@B.T("Sah hingga") <InputDate @bind-Value="Jad.SahHingga" /></label>
+                <label>@B.T("Kenderaan lalai") <InputText @bind-Value="Jad.NoPendaftaranLalai" placeholder="@B.T("cth. WXY1234")" /></label>
                 <label>
-                    Hari cuti umum
+                    @B.T("Hari cuti umum")
                     <InputSelect @bind-Value="Jad.Cuti">
-                        <option value="BIASA">Seperti hari biasa</option>
-                        <option value="IKUT_AHAD">Ikut jadual Ahad</option>
-                        <option value="TIDAK">Tidak beroperasi</option>
+                        <option value="BIASA">@B.T("Seperti hari biasa")</option>
+                        <option value="IKUT_AHAD">@B.T("Ikut jadual Ahad")</option>
+                        <option value="TIDAK">@B.T("Tidak beroperasi")</option>
                     </InputSelect>
                 </label>
-                <label class="pilihan"><InputCheckbox @bind-Value="Jad.Aktif" /> Aktif</label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Jad.Aktif" /> @B.T("Aktif")</label>
                 <div class="tindakan">
-                    <button type="submit">@(Jad.Id is null ? "Tambah" : "Simpan")</button>
+                    <button type="submit">@(Jad.Id is null ? B.T("Tambah") : B.T("Simpan"))</button>
                     @if (Jad.Id is not null)
                     {
-                        <a href="/bas/laluan/@Id#bop">Batal</a>
+                        <a href="/bas/laluan/@Id#bop">@B.T("Batal")</a>
                     }
                 </div>
             </EditForm>
-            <p class="bantuan">Masa bertolak ialah waktu Malaysia di hentian pertama. Perjalanan harian dijana secara automatik untuk hari ini dan esok
-                mengikut BOP. GUESS: cuti umum belum dikendalikan (perlu kalendar APAD).</p>
+            <p class="bantuan">@B.T("Masa bertolak ialah waktu Malaysia di hentian pertama. Perjalanan harian dijana secara automatik untuk hari ini dan esok mengikut BOP. GUESS: cuti umum belum dikendalikan (perlu kalendar APAD).")</p>
         </AuthorizeView>
     </section>
 
-    <p><a href="/bas/perjalanan?laluan=@Id">Lihat perjalanan laluan ini &rarr;</a></p>
+    <p><a href="/bas/perjalanan?laluan=@Id">@B.T("Lihat perjalanan laluan ini →")</a></p>
 
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
@@ -211,7 +208,7 @@ else
         if (string.IsNullOrWhiteSpace(laluan.BentukGeoJson)) g.Garis(laluan.Hentian.Select(h => (h.Latitud, h.Longitud)), "laluan");
         foreach (var h in laluan.Hentian)
         {
-            g.Titik(h.Latitud, h.Longitud, $"{h.Urutan}. {h.Kod}", h.Jenis == "TERMINAL" ? "terminal" : "hentian", $"{h.Nama} (+{h.MinitDariMula} min)");
+            g.Titik(h.Latitud, h.Longitud, $"{h.Urutan}. {h.Kod}", h.Jenis == "TERMINAL" ? "terminal" : "hentian", B.F("{0} (+{1} min)", h.Nama, h.MinitDariMula));
         }
         geo = g.ToString();
     }
@@ -226,7 +223,7 @@ else
             var bahagian = baris[i].Split([' ', '\t', ','], StringSplitOptions.RemoveEmptyEntries);
             if (bahagian.Length != 2 || !int.TryParse(bahagian[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var minit))
             {
-                salah.Add($"Baris {i + 1}: format mesti \"KOD MINIT\", cth. TBS-01 0.");
+                salah.Add(B.F("Baris {0}: format mesti \"KOD MINIT\", cth. TBS-01 0.", i + 1));
                 continue;
             }
             senarai.Add(new HentianLaluanMasuk(bahagian[0], minit));
@@ -239,7 +236,7 @@ else
         var h = await Api.SimpanHentianLaluanAsync(Id, senarai);
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString($"Urutan {senarai.Count} hentian disimpan.")}");
+            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString(B.F("Urutan {0} hentian disimpan.", senarai.Count))}");
             return;
         }
         ralat = h.Ralat;
@@ -252,7 +249,7 @@ else
             Butiran.KategoriPermit ?? "", string.IsNullOrWhiteSpace(Butiran.BentukGeoJson) ? null : Butiran.BentukGeoJson, Butiran.Aktif));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString("Butiran laluan disimpan.")}");
+            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString(B.T("Butiran laluan disimpan."))}");
             return;
         }
         ralat = h.Ralat;
@@ -266,7 +263,7 @@ else
             Jad.SahDari ?? Label.HariIni(), Jad.SahHingga, string.IsNullOrWhiteSpace(Jad.NoPendaftaranLalai) ? null : Jad.NoPendaftaranLalai, Jad.Aktif, Jad.Cuti ?? "BIASA"));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString($"Jadual {Jad.Kod} disimpan.")}");
+            Nav.NavigateTo($"/bas/laluan/{Id}?mesej={Uri.EscapeDataString(B.F("Jadual {0} disimpan.", Jad.Kod))}");
             return;
         }
         ralat = h.Ralat;

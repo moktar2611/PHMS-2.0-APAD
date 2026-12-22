@@ -11,7 +11,7 @@
     <h1>@Tajuk</h1>
     @if (Eh)
     {
-        <a href="/ehailing/data/laluan.geojson@(PmhsApiClient.Pertanyaan(("dari", HariQ(Dari)), ("hingga", HariQ(Hingga))))">Muat turun laluan (GeoJSON, Journey Planner)</a>
+        <a href="/ehailing/data/laluan.geojson@(PmhsApiClient.Pertanyaan(("dari", HariQ(Dari)), ("hingga", HariQ(Hingga))))">@B.T("Muat turun laluan (GeoJSON, Journey Planner)")</a>
     }
 </div>
 
@@ -19,30 +19,30 @@
 {
     var r = data.Ringkasan;
     <div class="kad-kpi">
-        <div class="kad"><span>Perjalanan</span><span class="nilai">@r.Perjalanan</span><span class="kecil">@r.Kenderaan kenderaan · @r.Pemandu pemandu</span></div>
-        <div class="kad"><span>Jarak &amp; tambang</span><span class="nilai">@Label.Km(r.Km) km</span><span class="kecil">@Label.Ringgit(r.TambangSen)</span></div>
+        <div class="kad"><span>@B.T("Perjalanan")</span><span class="nilai">@r.Perjalanan</span><span class="kecil">@B.F("{0} kenderaan · {1} pemandu", r.Kenderaan, r.Pemandu)</span></div>
+        <div class="kad"><span>@B.T("Jarak & tambang")</span><span class="nilai">@Label.Km(r.Km) km</span><span class="kecil">@Label.Ringgit(r.TambangSen)</span></div>
         @if (Eh)
         {
-            <div class="kad amaran"><span>Tanpa eVP sah</span><span class="nilai">@r.EvpTidakSah</span><span class="kecil">perjalanan</span></div>
+            <div class="kad amaran"><span>@B.T("Tanpa eVP sah")</span><span class="nilai">@r.EvpTidakSah</span><span class="kecil">@B.T("perjalanan")</span></div>
         }
         else
         {
-            <div class="kad amaran"><span>Tambang melebihi tarif</span><span class="nilai">@r.TambangBerlebihan</span><span class="kecil">perjalanan</span></div>
+            <div class="kad amaran"><span>@B.T("Tambang melebihi tarif")</span><span class="nilai">@r.TambangBerlebihan</span><span class="kecil">@B.T("perjalanan")</span></div>
         }
-        <div class="kad amaran"><span>Pemandu tanpa PSV sah</span><span class="nilai">@r.PemanduTidakSah</span><span class="kecil">Jarak tidak sepadan: @r.JarakTidakSepadan</span></div>
+        <div class="kad amaran"><span>@B.T("Pemandu tanpa PSV sah")</span><span class="nilai">@r.PemanduTidakSah</span><span class="kecil">@B.F("Jarak tidak sepadan: {0}", r.JarakTidakSepadan)</span></div>
     </div>
 }
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Dari <input type="date" name="dari" value="@HariQ(Dari)" /></label>
-        <label>Hingga <input type="date" name="hingga" value="@HariQ(Hingga)" /></label>
-        <label>No. pendaftaran <input type="search" name="no" value="@No" class="pendek" /></label>
+        <label>@B.T("Dari") <input type="date" name="dari" value="@HariQ(Dari)" /></label>
+        <label>@B.T("Hingga") <input type="date" name="hingga" value="@HariQ(Hingga)" /></label>
+        <label>@B.T("No. pendaftaran") <input type="search" name="no" value="@No" class="pendek" /></label>
         <label>
-            Negeri
+            @B.T("Negeri")
             <select name="negeri">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var n in negeri)
                 {
                     <option value="@n.Kod" selected="@(Negeri == n.Kod)">@n.Nama</option>
@@ -50,66 +50,66 @@
             </select>
         </label>
         <label>
-            Bendera
+            @B.T("Bendera")
             <select name="bendera">
-                <option value="">Semua perjalanan</option>
-                <option value="SEMUA" selected="@(Bendera == "SEMUA")">Ada sebarang bendera</option>
+                <option value="">@B.T("Semua perjalanan")</option>
+                <option value="SEMUA" selected="@(Bendera == "SEMUA")">@B.T("Ada sebarang bendera")</option>
                 @if (!Eh)
                 {
-                    <option value="TAMBANG" selected="@(Bendera == "TAMBANG")">Tambang melebihi tarif</option>
+                    <option value="TAMBANG" selected="@(Bendera == "TAMBANG")">@B.T("Tambang melebihi tarif")</option>
                 }
-                <option value="JARAK" selected="@(Bendera == "JARAK")">Jarak tidak sepadan GPS</option>
-                <option value="PEMANDU" selected="@(Bendera == "PEMANDU")">Pemandu tanpa PSV sah</option>
+                <option value="JARAK" selected="@(Bendera == "JARAK")">@B.T("Jarak tidak sepadan GPS")</option>
+                <option value="PEMANDU" selected="@(Bendera == "PEMANDU")">@B.T("Pemandu tanpa PSV sah")</option>
                 @if (Eh)
                 {
-                    <option value="EVP" selected="@(Bendera == "EVP")">Tanpa eVP sah</option>
+                    <option value="EVP" selected="@(Bendera == "EVP")">@B.T("Tanpa eVP sah")</option>
                 }
             </select>
         </label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
 
     @if (data is null || data.Perjalanan.Count == 0)
     {
-        <p>Tiada perjalanan dalam julat ini.</p>
+        <p>@B.T("Tiada perjalanan dalam julat ini.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="senarai-perjalanan-sewa">
-                <thead><tr><th>Masa</th><th>Kenderaan</th><th>Pemandu</th><th>Dari → ke</th><th>Jarak (lapor / GPS)</th><th>Tambang</th><th>Bendera</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Masa")</th><th>@B.T("Kenderaan")</th><th>@B.T("Pemandu")</th><th>@B.T("Dari → ke")</th><th>@B.T("Jarak (lapor / GPS)")</th><th>@B.T("Tambang")</th><th>@B.T("Bendera")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var p in data.Perjalanan)
                     {
                         var bendera = p.TambangBerlebihan || p.JarakTidakSepadan || p.PemanduTidakSah || p.EvpTidakSah;
                         <tr class="@(bendera ? "baris-ralat" : "")">
-                            <td>@Label.Masa(p.Mula)<br /><span class="kecil">@Minit(p) min · @p.Rujukan</span></td>
+                            <td>@Label.Masa(p.Mula)<br /><span class="kecil">@B.F("{0} min · {1}", Minit(p), p.Rujukan)</span></td>
                             <td><strong>@p.NoPendaftaran</strong><br /><span class="kecil">@(Eh ? p.Sumber : p.Kategori) · @(p.NamaSyarikat ?? p.SyarikatId)</span></td>
-                            <td>@(p.NamaPemandu ?? "Tidak diketahui")</td>
+                            <td>@(p.NamaPemandu ?? B.T("Tidak diketahui"))</td>
                             <td>@(p.DaerahMula ?? p.NegeriMula ?? "-") → @(p.DaerahTamat ?? p.NegeriTamat ?? "-")</td>
-                            <td>@Label.Km(p.JarakDilaporKm) / @(p.JarakGpsKm is { } g ? Label.Km(g) : "tiada jejak") km</td>
+                            <td>@Label.Km(p.JarakDilaporKm) / @(p.JarakGpsKm is { } g ? Label.Km(g) : B.T("tiada jejak")) km</td>
                             <td>@Label.Ringgit(p.TambangSen)
                                 @if (p.TambangJangkaanSen is { } j)
                                 {
-                                    <br /><span class="kecil">tarif @Label.Ringgit(j)</span>
+                                    <br /><span class="kecil">@B.F("tarif {0}", Label.Ringgit(j))</span>
                                 }
-                                <br /><span class="kecil">@if (p.KaedahBayaran is { } kb) {<NamaKod Kategori="kaedah_bayaran" Kod="@kb" Lalai="@Label.Bayaran(kb)" />}@(p.BilanganPenumpang is { } n ? $" · {n} penumpang" : "")</span>
+                                <br /><span class="kecil">@if (p.KaedahBayaran is { } kb) {<NamaKod Kategori="kaedah_bayaran" Kod="@kb" Lalai="@Label.Bayaran(kb)" />}@(p.BilanganPenumpang is { } n ? B.F(" · {0} penumpang", n) : "")</span>
                             </td>
                             <td>
-                                @if (p.TambangBerlebihan) { <span class="status buruk">Tambang &gt; tarif</span><br /> }
-                                @if (p.JarakTidakSepadan) { <span class="status amaran">Jarak tidak sepadan</span><br /> }
-                                @if (p.PemanduTidakSah) { <span class="status buruk">PSV tidak sah</span><br /> }
-                                @if (p.EvpTidakSah) { <span class="status buruk">eVP tidak sah</span> }
-                                @if (!bendera) { <span class="kecil">Tiada</span> }
+                                @if (p.TambangBerlebihan) { <span class="status buruk">@B.T("Tambang > tarif")</span><br /> }
+                                @if (p.JarakTidakSepadan) { <span class="status amaran">@B.T("Jarak tidak sepadan")</span><br /> }
+                                @if (p.PemanduTidakSah) { <span class="status buruk">@B.T("PSV tidak sah")</span><br /> }
+                                @if (p.EvpTidakSah) { <span class="status buruk">@B.T("eVP tidak sah")</span> }
+                                @if (!bendera) { <span class="kecil">@B.T("Tiada")</span> }
                             </td>
                             <td>
-                                <a href="@Jejak(p)">Peta jejak</a>
+                                <a href="@Jejak(p)">@B.T("Peta jejak")</a>
                                 @if (bendera)
                                 {
-                                    <AuthorizeView Roles="@Label.UrusTeksi" Context="apad"><br /><a href="/teksi/notifikasi?no=@p.NoPendaftaran&perjalanan=@p.Id">Notifikasi</a></AuthorizeView>
+                                    <AuthorizeView Roles="@Label.UrusTeksi" Context="apad"><br /><a href="/teksi/notifikasi?no=@p.NoPendaftaran&perjalanan=@p.Id">@B.T("Notifikasi")</a></AuthorizeView>
                                 }
                             </td>
                         </tr>
@@ -119,19 +119,19 @@
         </div>
         @if (data.Perjalanan.Count >= 1000)
         {
-            <p class="bantuan">1000 perjalanan terkini sahaja dipaparkan. Kecilkan julat atau tapis.</p>
+            <p class="bantuan">@B.T("1000 perjalanan terkini sahaja dipaparkan. Kecilkan julat atau tapis.")</p>
         }
     }
     <p class="bantuan">
         @if (Eh)
         {
-            @:Perjalanan dihantar oleh platform pengendali e-hailing (API platform v1). Jarak GPS dikira daripada laluan platform. eVP dan PSV disemak pada tarikh perjalanan.
+            @:@B.T("Perjalanan dihantar oleh platform pengendali e-hailing (API platform v1). Jarak GPS dikira daripada laluan platform. eVP dan PSV disemak pada tarikh perjalanan.")
         }
         else
         {
-            @:Perjalanan dihantar oleh meter teksi melalui penyedia telematik. Jarak GPS dikira daripada jejak kenderaan dalam hab semasa perjalanan.
+            @:@B.T("Perjalanan dihantar oleh meter teksi melalui penyedia telematik. Jarak GPS dikira daripada jejak kenderaan dalam hab semasa perjalanan.")
         }
-        Amaran PSV/eVP tidak menjejaskan skor pemandu (keputusan 19/12/2026: status PSV/AADK kekal sebagai bendera berasingan).
+        @(" " + B.T("Amaran PSV/eVP tidak menjejaskan skor pemandu (keputusan 19/12/2026: status PSV/AADK kekal sebagai bendera berasingan)."))
     </p>
 </section>
 
@@ -144,7 +144,7 @@
     [SupplyParameterFromQuery] public string? Bendera { get; set; }
 
     private bool Eh => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("ehailing", StringComparison.Ordinal);
-    private string Tajuk => Eh ? "Perjalanan e-hailing" : "Perjalanan teksi & kereta sewa";
+    private string Tajuk => Eh ? B.T("Perjalanan e-hailing") : B.T("Perjalanan teksi & kereta sewa");
     private SenaraiPerjalananSewa? data;
     private IReadOnlyList<Kawasan> negeri = [];
     private IReadOnlyList<string>? ralat;
@@ -166,7 +166,7 @@
         }
         catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.BadRequest)
         {
-            ralat = ["Julat tarikh tidak sah (maksimum 31 hari)."];
+            ralat = [B.T("Julat tarikh tidak sah (maksimum 31 hari).")];
         }
         negeri = (await Api.SenaraiKawasanAsync()).Where(k => k.Jenis == "NEGERI").ToList();
     }

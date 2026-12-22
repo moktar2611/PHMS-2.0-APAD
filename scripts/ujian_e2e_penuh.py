@@ -3,7 +3,8 @@
 
 Run after the demo data scripts (data_demo_pdp, _bas_brg, _dana_pel, _teksi_eh, _jp_apl) on a running stack:
   1. Portal: signs pentadbir, bppp1 and operator1 in through Keycloak (TOTP) and opens every portal page,
-     including detail pages found through the API. Any 5xx fails the run.
+     including detail pages found through the API. Any 5xx fails the run. Each page is opened again in English
+     (BM | EN switch) and must not show a BM text that has an English version.
   2. Company isolation: an operator1 (SYK001) token must not read or change another company's records.
   3. Token scope: a token issued to the driver-app client carries only the driver role, whoever signs in.
   4. Pembantu AI: a chat question streamed through the portal relay, and role checks. Needs a model server on
@@ -12,11 +13,13 @@ Run after the demo data scripts (data_demo_pdp, _bas_brg, _dana_pel, _teksi_eh, 
 Each user's TOTP is reset through the Keycloak admin API first, so the run does not depend on earlier logins.
 Usage: python3 scripts/ujian_e2e_penuh.py
 """
-import json, os, sys, urllib.error, urllib.parse, urllib.request
+import html as html_, json, os, sys, urllib.error, urllib.parse, urllib.request
+from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(__file__))
 from ujian_log_masuk import WEB, Browser, form, totp  # noqa: E402
 import token_pemandu_dev  # noqa: E402
+import semak_terjemahan  # noqa: E402
 from bukti_awam import bukti  # noqa: E402
 
 API = "http://localhost:5100"
@@ -104,8 +107,58 @@ HALAMAN_STATIK = [
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
     "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/kualiti-data", "/pentadbiran/cuti-umum",
+    "/notifikasi", "/pentadbiran/notifikasi", "/pentadbiran/maklumat-awam", "/pentadbiran/maklumat-awam/soalan-lazim",
+    "/pentadbiran/maklumat-awam/talian", "/perancang/rangkaian",
 ]
 HALAMAN_AWAM = ["/awam", "/awam/aduan", "/awam/aduan/status", "/perancang", "/perancang/hentian", "/awam/sembang"]
+
+
+class TeksHalaman(HTMLParser):
+    """Texts a person reads on a page: text nodes, plus titles, labels and placeholders."""
+
+    LANGKAU = ("script", "style", "textarea", "code", "pre")
+
+    def __init__(self, html):
+        super().__init__()
+        self.teks, self._dalam = set(), 0
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        self._dalam += tag in self.LANGKAU
+        self.teks |= {html_.unescape(v) for k, v in attrs if v and k in ("title", "aria-label", "placeholder", "alt", "data-sahkan")}
+
+    def handle_endtag(self, tag):
+        self._dalam -= tag in self.LANGKAU and self._dalam > 0
+
+    def handle_data(self, data):
+        if not self._dalam and (t := " ".join(data.split())):
+            self.teks.add(t)
+
+
+# The language switch label is bilingual on purpose; the others are demo data (a name, a document title) equal to a BM page text.
+BUKAN_TERJEMAHAN = {"Bahasa / Language", "Pegawai BPPP", "Portal Awam PMHS 2.0"}
+
+
+def semak_inggeris(b, user, halaman):
+    """Opens each page in English: no text that has an English version may still be shown in BM."""
+    kamus = {k: v for k, v in semak_terjemahan.kamus("TerjemahanEn*.cs", r"^\s*\[" + semak_terjemahan.STR + r"\]\s*=\s*" + semak_terjemahan.STR).items()
+             if k != v and " " in k and k not in BUKAN_TERJEMAHAN}
+    bahasa_inggeris = set(kamus.values())
+    with b.opener.open(WEB + "/bahasa/en?kembali=/awam") as r:
+        r.read()
+    for h in halaman:
+        try:
+            with b.opener.open(WEB + h) as r:
+                status, html = r.status, r.read().decode(errors="replace")
+        except urllib.error.HTTPError as e:
+            status, html = e.code, e.read().decode(errors="replace")
+        if status >= 500:
+            semak(False, f"EN {user} {h} -> {status}")
+            continue
+        sisa = sorted(t for t in TeksHalaman(html).teks if t in kamus and t not in bahasa_inggeris)
+        semak('<html lang="en"' in html and not sisa, f"EN {user} {h}: all texts in English" + (f", still BM: {sisa[:5]}" if sisa else ""))
+    with b.opener.open(WEB + "/bahasa/ms?kembali=/awam") as r:
+        r.read()
 
 
 def pertama(senarai, *kunci):
@@ -201,6 +254,19 @@ def main():
         for h in HALAMAN_STATIK + butiran:
             s = buka(b, h)
             semak(s < 500, f"{user} {h} -> {s}")
+        semak_inggeris(b, user, HALAMAN_STATIK + butiran)
+
+    print("--- English exports and map data")
+    b = pelayar["pentadbir"]
+    b.opener.open(WEB + "/bahasa/en?kembali=/awam").read()
+    kepala = b.opener.open(WEB + "/eksport?sumber=api/bas/laluan&format=csv&tajuk=Bus+routes").read().decode("utf-8-sig").splitlines()[0]
+    semak("Company id" in kepala and "Number of stops" in kepala, f"EN export has English column headings: {kepala[:80]}")
+    peta = json.loads(b.opener.open(WEB + "/peta-langsung/data").read())
+    nama_mod = [m["nama"] for m in peta["mod"]]
+    semak("Express bus" in nama_mod, f"EN live map data has English mode names: {nama_mod[:3]}")
+    b.opener.open(WEB + "/bahasa/ms?kembali=/awam").read()
+    peta = json.loads(b.opener.open(WEB + "/peta-langsung/data").read())
+    semak("Bas ekspres" in [m["nama"] for m in peta["mod"]], "BM live map data keeps the Malay mode names")
 
     print("--- malformed input (400 from the API, portal drops bad query values)")
     adm = token_klien("pmhs-pentadbir-ujian", "pmhs-pentadbir-dev-secret")

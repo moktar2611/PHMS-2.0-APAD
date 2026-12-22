@@ -1,10 +1,10 @@
 @* Shared report export for list pages: CSV, Excel and print-to-PDF of the API query the page shows.
    Sumber is the API path with the page's current filters, e.g. "api/pemandu?syarikat=SYK001". *@
-<div class="eksport tiada-cetak" role="group" aria-label="Eksport laporan">
-    <span class="eksport-label">Eksport:</span>
+<div class="eksport tiada-cetak" role="group" aria-label="@B.T("Eksport laporan")">
+    <span class="eksport-label">@B.T("Eksport:")</span>
     <a class="butang kecil" href="@Pautan("csv")" download>CSV</a>
     <a class="butang kecil" href="@Pautan("xlsx")" download>Excel</a>
-    <button type="button" class="butang kecil" data-cetak>Cetak / PDF</button>
+    <button type="button" class="butang kecil" data-cetak>@B.T("Cetak / PDF")</button>
 </div>
 
 @code {

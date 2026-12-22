@@ -4,61 +4,58 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Kategori permit · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kategori permit · PMHS 2.0")</PageTitle>
 
-<h1>Kategori permit</h1>
-<p>Kumpulan setiap kategori permit menentukan modul yang mengendalikannya: <strong>Bas</strong>
-    (Mod Bas, laluan dan BOP), <strong>Barangan</strong> (Mod Barangan) atau <strong>Pelancongan</strong> (repositori kenderaan pelancongan,
-    semakan TOBTAB). Mod kenderaan disunting di <a href="/pentadbiran/mod-kenderaan">Mod kenderaan</a>. Perubahan berkuat kuasa serta-merta dan direkodkan dalam jejak audit.</p>
+<h1>@B.T("Kategori permit")</h1>
+<p>@B.T("Kumpulan setiap kategori permit menentukan modul yang mengendalikannya:") <strong>@B.T("Bas")</strong>
+    @B.T("(Mod Bas, laluan dan BOP),") <strong>@B.T("Barangan")</strong> @B.T("(Mod Barangan) atau") <strong>@B.T("Pelancongan")</strong> @B.T("(repositori kenderaan pelancongan, semakan TOBTAB). Mod kenderaan disunting di") <a href="/pentadbiran/mod-kenderaan">@B.T("Mod kenderaan")</a>@B.T(". Perubahan berkuat kuasa serta-merta dan direkodkan dalam jejak audit.")</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>Kategori permit (@kategori.Count)</h2>
+    <h2>@B.F("Kategori permit ({0})", kategori.Count)</h2>
     <form method="post" @formname="kategori" @onsubmit="SimpanKategoriAsync" data-enhance="false">
         <AntiforgeryToken />
         <div class="jadual-skrol">
             <table data-testid="senarai-kategori">
-                <thead><tr><th>Kod</th><th>Nama</th><th>Kumpulan</th><th>Mod kenderaan</th><th>Keterangan (dipapar kepada awam)</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Kumpulan")</th><th>@B.T("Mod kenderaan")</th><th>@B.T("Keterangan (dipapar kepada awam)")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in kategori)
                     {
                         <tr>
                             <td><strong>@k.Kod</strong></td>
-                            <td><input name="nama-@k.Kod" value="@k.Nama" aria-label="Nama @k.Kod" /></td>
-                            <td>@PilihKumpulan($"kumpulan-{k.Kod}", k.Kumpulan, $"Kumpulan {k.Kod}")</td>
-                            <td>@PilihMod($"mod-{k.Kod}", k.ModKod, $"Mod kenderaan {k.Kod}")</td>
-                            <td><textarea name="keterangan-@k.Kod" aria-label="Keterangan @k.Kod" rows="2" maxlength="1000" class="teks-keterangan">@k.Keterangan</textarea>
+                            <td><input name="nama-@k.Kod" value="@k.Nama" aria-label="@B.F("Nama {0}", k.Kod)" /></td>
+                            <td>@(PilihKumpulan($"kumpulan-{k.Kod}", k.Kumpulan, B.F("Kumpulan {0}", k.Kod)))</td>
+                            <td>@(PilihMod($"mod-{k.Kod}", k.ModKod, B.F("Mod kenderaan {0}", k.Kod)))</td>
+                            <td><textarea name="keterangan-@k.Kod" aria-label="@B.F("Keterangan {0}", k.Kod)" rows="2" maxlength="1000" class="teks-keterangan">@k.Keterangan</textarea>
                                 <input type="hidden" name="sumber-@k.Kod" value="@k.SumberUrl" />
-                                @if (k.SumberUrl is not null) { <a class="bantuan" href="@k.SumberUrl" rel="noopener external">Sumber</a> }</td>
+                                @if (k.SumberUrl is not null) { <a class="bantuan" href="@k.SumberUrl" rel="noopener external">@B.T("Sumber")</a> }</td>
                             <td>
-                                <button type="submit" name="tindakan" value="simpan:@k.Kod">Simpan</button>
-                                <button type="submit" name="tindakan" value="padam:@k.Kod">Padam</button>
+                                <button type="submit" name="tindakan" value="simpan:@k.Kod">@B.T("Simpan")</button>
+                                <button type="submit" name="tindakan" value="padam:@k.Kod">@B.T("Padam")</button>
                             </td>
                         </tr>
                     }
                     <tr>
-                        <td><input name="kod-baru" placeholder="cth. BP2" class="pendek" aria-label="Kod kategori baharu" /></td>
-                        <td><input name="nama-baru" placeholder="Nama kategori" aria-label="Nama kategori baharu" /></td>
-                        <td>@PilihKumpulan("kumpulan-baru", "PELANCONGAN", "Kumpulan kategori baharu")</td>
-                        <td>@PilihMod("mod-baru", null, "Mod kenderaan kategori baharu")</td>
-                        <td><textarea name="keterangan-baru" aria-label="Keterangan kategori baharu" rows="2" maxlength="1000" class="teks-keterangan"></textarea></td>
-                        <td><button type="submit" name="tindakan" value="baru">Tambah</button></td>
+                        <td><input name="kod-baru" placeholder="@B.T("cth. BP2")" class="pendek" aria-label="@B.T("Kod kategori baharu")" /></td>
+                        <td><input name="nama-baru" placeholder="@B.T("Nama kategori")" aria-label="@B.T("Nama kategori baharu")" /></td>
+                        <td>@(PilihKumpulan("kumpulan-baru", "PELANCONGAN", B.T("Kumpulan kategori baharu")))</td>
+                        <td>@(PilihMod("mod-baru", null, B.T("Mod kenderaan kategori baharu")))</td>
+                        <td><textarea name="keterangan-baru" aria-label="@B.T("Keterangan kategori baharu")" rows="2" maxlength="1000" class="teks-keterangan"></textarea></td>
+                        <td><button type="submit" name="tindakan" value="baru">@B.T("Tambah")</button></td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </form>
-    <p class="bantuan">Kategori hanya boleh dipadam jika tiada kenderaan atau laluan yang menggunakannya. Nama dan keterangan diselaraskan dengan kelas lesen dalam portal rasmi APAD
-        (19 Disember 2026) dan dipaparkan di halaman awam <a href="/awam/kategori-lesen">Kategori lesen</a>. Kod (BE, BJ, BS, BB, BF, BC, BOD, LA, LC, BP, TPP, TB, TE, TM, TLT, KS, KSPS, EH)
-        ialah kod PMHS dan perlu disahkan dengan kod iSPKP.</p>
+    <p class="bantuan">@B.T("Kategori hanya boleh dipadam jika tiada kenderaan atau laluan yang menggunakannya. Nama dan keterangan diselaraskan dengan kelas lesen dalam portal rasmi APAD (19 Disember 2026) dan dipaparkan di halaman awam") <a href="/awam/kategori-lesen">@B.T("Kategori lesen")</a>@B.T(". Kod (BE, BJ, BS, BB, BF, BC, BOD, LA, LC, BP, TPP, TB, TE, TM, TLT, KS, KSPS, EH) ialah kod PMHS dan perlu disahkan dengan kod iSPKP.")</p>
 </section>
 
 @code {
     [SupplyParameterFromQuery] public string? Mesej { get; set; }
     [CascadingParameter] public HttpContext? HttpContext { get; set; }
 
-    private static readonly (string Kod, string Nama)[] Kumpulan = [("BAS", "Bas"), ("BARANGAN", "Barangan"), ("PELANCONGAN", "Pelancongan"), ("TEKSI", "Teksi & kereta sewa"), ("EHAILING", "E-hailing")];
+    private (string Kod, string Nama)[] Kumpulan => [("BAS", B.T("Bas")), ("BARANGAN", B.T("Barangan")), ("PELANCONGAN", B.T("Pelancongan")), ("TEKSI", B.T("Teksi & kereta sewa")), ("EHAILING", "E-hailing")];
     private IReadOnlyList<KategoriPermit> kategori = [];
     private IReadOnlyList<ModKenderaan> mod = [];
     private IReadOnlyList<string>? ralat;
@@ -74,7 +71,7 @@
     </select>;
 
     private RenderFragment PilihMod(string nama, string? nilai, string label) => @<select name="@nama" aria-label="@label">
-        @foreach (var m in mod.Where(m => m.Aktif || m.Kod == nilai)) { <option value="@m.Kod" selected="@(m.Kod == nilai)">@m.Nama (@m.Kod)</option> }
+        @foreach (var m in mod.Where(m => m.Aktif || m.Kod == nilai)) { <option value="@m.Kod" selected="@(m.Kod == nilai)">@B.D(m.Nama) (@m.Kod)</option> }
     </select>;
 
     private async Task SimpanKategoriAsync()
@@ -88,13 +85,13 @@
             var k = new KategoriPermit(f["kod-baru"].ToString(), f["nama-baru"].ToString(), f["kumpulan-baru"].ToString(), f["mod-baru"].ToString(),
                 f["keterangan-baru"].ToString());
             h = await Api.SimpanKategoriPermitAsync(true, k);
-            mesej = $"Kategori {k.Kod.Trim().ToUpperInvariant()} ditambah.";
+            mesej = B.F("Kategori {0} ditambah.", k.Kod.Trim().ToUpperInvariant());
         }
         else if (tindakan.StartsWith("padam:", StringComparison.Ordinal))
         {
             var kod = tindakan[6..];
             h = await Api.PadamKategoriPermitAsync(kod);
-            mesej = $"Kategori {kod} dipadam.";
+            mesej = B.F("Kategori {0} dipadam.", kod);
         }
         else
         {
@@ -102,7 +99,7 @@
             var k = new KategoriPermit(kod, f[$"nama-{kod}"].ToString(), f[$"kumpulan-{kod}"].ToString(), f[$"mod-{kod}"].ToString(),
                 f[$"keterangan-{kod}"].ToString(), f[$"sumber-{kod}"].ToString());
             h = await Api.SimpanKategoriPermitAsync(false, k);
-            mesej = $"Kategori {kod} disimpan.";
+            mesej = B.F("Kategori {0} disimpan.", kod);
         }
         if (h.Berjaya) Nav.NavigateTo($"/pentadbiran/kategori-permit?mesej={Uri.EscapeDataString(mesej)}");
         else ralat = h.Ralat;

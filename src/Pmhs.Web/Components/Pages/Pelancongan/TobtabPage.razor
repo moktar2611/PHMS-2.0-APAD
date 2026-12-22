@@ -3,37 +3,35 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Lesen TOBTAB · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Lesen TOBTAB · PMHS 2.0")</PageTitle>
 
-<h1>Lesen TOBTAB (MOTAC)</h1>
+<h1>@B.T("Lesen TOBTAB (MOTAC)")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.UrusDana">
     <section class="panel">
-        <h2>Daftar / kemas kini no. lesen</h2>
+        <h2>@B.T("Daftar / kemas kini no. lesen")</h2>
         <form method="post" @formname="simpan" @onsubmit="SimpanAsync" data-enhance="false" class="borang sebaris">
             <AntiforgeryToken />
-            <label>Syarikat (ID) <input name="syarikat" value="@SyarikatBorang" required /></label>
-            <label>No. lesen TOBTAB <input name="noLesen" required placeholder="cth. KPK/LN 12345" /></label>
-            <div class="tindakan"><button type="submit">Simpan dan semak MOTAC</button></div>
+            <label>@B.T("Syarikat (ID)") <input name="syarikat" value="@SyarikatBorang" required /></label>
+            <label>@B.T("No. lesen TOBTAB") <input name="noLesen" required placeholder="@B.T("cth. KPK/LN 12345")" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Simpan dan semak MOTAC")</button></div>
         </form>
-        <p class="bantuan">Lesen Pengendalian Perniagaan Pengendalian Pelancongan (Akta Industri Pelancongan 1992) dipegang oleh syarikat. Status disemak
-            dengan MOTAC serta-merta dan disemak semula secara automatik (parameter pel.semak_tobtab_jam). Sambungan MOTAC kini STUB: digit akhir no. lesen
-            0 = tiada rekod, 1 = tamat, 2 = digantung, lain-lain sah.</p>
+        <p class="bantuan">@B.T("Lesen Pengendalian Perniagaan Pengendalian Pelancongan (Akta Industri Pelancongan 1992) dipegang oleh syarikat. Status disemak dengan MOTAC serta-merta dan disemak semula secara automatik (parameter pel.semak_tobtab_jam). Sambungan MOTAC kini STUB: digit akhir no. lesen 0 = tiada rekod, 1 = tamat, 2 = digantung, lain-lain sah.")</p>
     </section>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Syarikat dengan kenderaan pelancongan (@senarai.Count)</h2>
+    <h2>@B.F("Syarikat dengan kenderaan pelancongan ({0})", senarai.Count)</h2>
     @if (senarai.Count == 0)
     {
-        <p>Tiada syarikat dengan kenderaan pelancongan.</p>
+        <p>@B.T("Tiada syarikat dengan kenderaan pelancongan.")</p>
     }
     else
     {
         <table data-testid="senarai-tobtab">
-            <thead><tr><th>Syarikat</th><th>Kenderaan BP/TPP</th><th>No. lesen</th><th>Status MOTAC</th><th>Pemegang</th><th>Tarikh luput</th><th>Disemak</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Syarikat")</th><th>@B.T("Kenderaan BP/TPP")</th><th>@B.T("No. lesen")</th><th>@B.T("Status MOTAC")</th><th>@B.T("Pemegang")</th><th>@B.T("Tarikh luput")</th><th>@B.T("Disemak")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var l in senarai)
                 {
@@ -42,19 +40,19 @@
                         <td>@l.BilanganKenderaan</td>
                         <td>@(l.NoLesen ?? "-")</td>
                         <td><span class="@Label.KelasTobtab(l.Status)"><NamaKod Kategori="status_tobtab" Kod="@l.Status" Lalai="@Label.StatusTobtab(l.Status)" /></span></td>
-                        <td>@(l.NamaPemegang ?? "-")</td>
+                        <td>@(B.D(l.NamaPemegang) ?? "-")</td>
                         <td>@Label.Tarikh(l.TarikhLuput)</td>
                         <td>@Label.Masa(l.DisemakPada)</td>
                         <td>
                             <AuthorizeView Roles="@Label.UrusDana" Context="apad">
                                 @if (l.NoLesen is null)
                                 {
-                                    <a href="/pelancongan/tobtab?syarikat=@l.SyarikatId">Daftar lesen</a>
+                                    <a href="/pelancongan/tobtab?syarikat=@l.SyarikatId">@B.T("Daftar lesen")</a>
                                 }
                                 else
                                 {
                                     <form method="post" @formname="@($"semak-{l.SyarikatId}")" @onsubmit="() => SemakAsync(l.SyarikatId)" data-enhance="false">
-                                        <AntiforgeryToken /><button type="submit" class="kecil">Semak MOTAC</button>
+                                        <AntiforgeryToken /><button type="submit" class="kecil">@B.T("Semak MOTAC")</button>
                                     </form>
                                 }
                             </AuthorizeView>
@@ -85,13 +83,13 @@
         var h = await Api.SimpanTobtabAsync(SyarikatF ?? "", NoLesen ?? "");
         if (!h.Berjaya) { ralat = h.Ralat; return; }
         var tersedia = h.Nilai.TryGetProperty("motacTersedia", out var m) && m.GetBoolean();
-        Selesai(tersedia ? "Lesen TOBTAB disimpan dan disemak dengan MOTAC." : "Lesen TOBTAB disimpan, tetapi MOTAC tidak dapat dihubungi. Status akan disemak semula kemudian.");
+        Selesai(tersedia ? B.T("Lesen TOBTAB disimpan dan disemak dengan MOTAC.") : B.T("Lesen TOBTAB disimpan, tetapi MOTAC tidak dapat dihubungi. Status akan disemak semula kemudian."));
     }
 
     private async Task SemakAsync(string syarikat)
     {
         var h = await Api.SemakTobtabAsync(syarikat);
         if (!h.Berjaya || h.Nilai is null) { ralat = h.Ralat; return; }
-        Selesai(h.Nilai.Gagal.Count == 0 ? $"Lesen TOBTAB {syarikat} disemak dengan MOTAC." : $"MOTAC tidak dapat dihubungi untuk {syarikat}.");
+        Selesai(h.Nilai.Gagal.Count == 0 ? B.F("Lesen TOBTAB {0} disemak dengan MOTAC.", syarikat) : B.F("MOTAC tidak dapat dihubungi untuk {0}.", syarikat));
     }
 }

@@ -4,23 +4,21 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Faktor karbon · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Faktor karbon · PMHS 2.0")</PageTitle>
 
-<h1>Faktor karbon</h1>
-<p>Faktor pelepasan setiap jenis tenaga dan penggunaan tenaga setiap mod kenderaan. Pelepasan = km × penggunaan per 100 km ÷ 100 × kg CO2e seunit.
-    Garis dasar setiap mod ialah tenaga yang dibandingkan untuk mengira penjimatan dan kredit. Tetapan lain (jurang GPS, penampan, harga rujukan, penerbitan)
-    di <a href="/pentadbiran/parameter">Parameter sistem</a>, kumpulan "Pelepasan &amp; kredit karbon".</p>
+<h1>@B.T("Faktor karbon")</h1>
+<p>@B.T("Faktor pelepasan setiap jenis tenaga dan penggunaan tenaga setiap mod kenderaan. Pelepasan = km × penggunaan per 100 km ÷ 100 × kg CO2e seunit. Garis dasar setiap mod ialah tenaga yang dibandingkan untuk mengira penjimatan dan kredit. Tetapan lain (jurang GPS, penampan, harga rujukan, penerbitan) di") <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a>@B.T(", kumpulan \"Pelepasan & kredit karbon\".")</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>Jenis tenaga</h2>
+    <h2>@B.T("Jenis tenaga")</h2>
     <form method="post" @formname="tenaga" @onsubmit="SimpanTenagaAsync" data-enhance="false" class="borang sebaris">
         <AntiforgeryToken />
-        <label>Kod <input type="text" name="kod" value="@t?.Kod" required pattern="[A-Za-z0-9_]{2,32}" class="pendek" readonly="@(t is not null)" /></label>
-        <label>Nama <input type="text" name="nama" value="@t?.Nama" required maxlength="100" /></label>
+        <label>@B.T("Kod") <input type="text" name="kod" value="@t?.Kod" required pattern="[A-Za-z0-9_]{2,32}" class="pendek" readonly="@(t is not null)" /></label>
+        <label>@B.T("Nama") <input type="text" name="nama" value="@t?.Nama" required maxlength="100" /></label>
         <label>
-            Unit
+            @B.T("Unit")
             <select name="unit">
                 @foreach (var u in new[] { "L", "kg", "kWh" })
                 {
@@ -28,86 +26,85 @@
                 }
             </select>
         </label>
-        <label>kg CO2e seunit <input type="number" name="kg" value="@t?.KgCo2ePerUnit.ToString(CultureInfo.InvariantCulture)" step="0.0001" min="0" max="100" required class="pendek" /></label>
-        <label>Sumber <input type="text" name="sumber" value="@t?.Sumber" maxlength="200" /></label>
-        <label>Keterangan <input type="text" name="keterangan" value="@t?.Keterangan" maxlength="300" /></label>
-        <label>Susunan <input type="number" name="susunan" value="@(t?.Susunan ?? 100)" min="0" max="32000" class="pendek" /></label>
-        <label class="pilihan"><input type="checkbox" name="aktif" value="true" checked="@(t?.Aktif ?? true)" /> Aktif</label>
+        <label>@B.T("kg CO2e seunit") <input type="number" name="kg" value="@t?.KgCo2ePerUnit.ToString(CultureInfo.InvariantCulture)" step="0.0001" min="0" max="100" required class="pendek" /></label>
+        <label>@B.T("Sumber") <input type="text" name="sumber" value="@t?.Sumber" maxlength="200" /></label>
+        <label>@B.T("Keterangan") <input type="text" name="keterangan" value="@t?.Keterangan" maxlength="300" /></label>
+        <label>@B.T("Susunan") <input type="number" name="susunan" value="@(t?.Susunan ?? 100)" min="0" max="32000" class="pendek" /></label>
+        <label class="pilihan"><input type="checkbox" name="aktif" value="true" checked="@(t?.Aktif ?? true)" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(t is null ? "Tambah" : "Simpan")</button>
-            @if (t is not null) { <a href="/pentadbiran/karbon">Batal</a> }
+            <button type="submit">@(t is null ? B.T("Tambah") : B.T("Simpan"))</button>
+            @if (t is not null) { <a href="/pentadbiran/karbon">@B.T("Batal")</a> }
         </div>
     </form>
     <div class="jadual-skrol">
         <table data-testid="jenis-tenaga">
-            <thead><tr><th>Kod</th><th>Nama</th><th>Unit</th><th>kg CO2e seunit</th><th>Sumber</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Unit")</th><th>@B.T("kg CO2e seunit")</th><th>@B.T("Sumber")</th><th>@B.T("Status")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var x in data.JenisTenaga)
                 {
                     <tr>
                         <td><code>@x.Kod</code></td>
-                        <td>@x.Nama<br /><span class="bantuan">@x.Keterangan</span></td>
+                        <td>@B.D(x.Nama)<br /><span class="bantuan">@B.D(x.Keterangan)</span></td>
                         <td>@x.Unit</td>
                         <td>@x.KgCo2ePerUnit.ToString("0.####", CultureInfo.InvariantCulture)</td>
                         <td>@x.Sumber</td>
-                        <td>@(x.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@(x.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                         <td>@x.DikemasKiniOleh, @Label.Masa(x.DikemasKiniPada)</td>
-                        <td><a href="/pentadbiran/karbon?tenaga=@x.Kod">Kemas kini</a></td>
+                        <td><a href="/pentadbiran/karbon?tenaga=@x.Kod">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-    <p class="bantuan">GUESS: bahan api mengikut faktor lalai IPCC 2006 (CO2 pembakaran sahaja); elektrik mengikut faktor grid purata Suruhanjaya Tenaga 2024 (sementara).
-        Diesel Malaysia ialah campuran biodiesel B10; tetapkan kira-kira 2.41 jika hanya bahagian fosil dikira.</p>
+    <p class="bantuan">@B.T("GUESS: bahan api mengikut faktor lalai IPCC 2006 (CO2 pembakaran sahaja); elektrik mengikut faktor grid purata Suruhanjaya Tenaga 2024 (sementara). Diesel Malaysia ialah campuran biodiesel B10; tetapkan kira-kira 2.41 jika hanya bahagian fosil dikira.")</p>
 </section>
 
 <section class="panel">
-    <h2>Penggunaan tenaga mengikut mod</h2>
+    <h2>@B.T("Penggunaan tenaga mengikut mod")</h2>
     <form method="post" @formname="faktor" @onsubmit="SimpanFaktorAsync" data-enhance="false" class="borang sebaris">
         <AntiforgeryToken />
         <label>
-            Mod
+            @B.T("Mod")
             <select name="mod" required>
                 @foreach (var m in mod)
                 {
-                    <option value="@m.Kod" selected="@(m.Kod == f?.ModKod)">@m.Nama</option>
+                    <option value="@m.Kod" selected="@(m.Kod == f?.ModKod)">@B.D(m.Nama)</option>
                 }
             </select>
         </label>
         <label>
-            Tenaga
+            @B.T("Tenaga")
             <select name="tenagaFaktor" required>
                 @foreach (var x in data.JenisTenaga)
                 {
-                    <option value="@x.Kod" selected="@(x.Kod == f?.JenisTenaga)">@x.Nama (@x.Unit)</option>
+                    <option value="@x.Kod" selected="@(x.Kod == f?.JenisTenaga)">@B.D(x.Nama) (@x.Unit)</option>
                 }
             </select>
         </label>
-        <label>Penggunaan / 100 km <input type="number" name="penggunaan" value="@f?.PenggunaanPer100Km.ToString(CultureInfo.InvariantCulture)" step="0.01" min="0" max="1000" required class="pendek" /></label>
-        <label class="pilihan"><input type="checkbox" name="dasar" value="true" checked="@(f?.GarisDasar ?? false)" /> Garis dasar mod</label>
+        <label>@B.T("Penggunaan / 100 km") <input type="number" name="penggunaan" value="@f?.PenggunaanPer100Km.ToString(CultureInfo.InvariantCulture)" step="0.01" min="0" max="1000" required class="pendek" /></label>
+        <label class="pilihan"><input type="checkbox" name="dasar" value="true" checked="@(f?.GarisDasar ?? false)" /> @B.T("Garis dasar mod")</label>
         <div class="tindakan">
-            <button type="submit">Simpan</button>
-            @if (f is not null) { <a href="/pentadbiran/karbon">Batal</a> }
+            <button type="submit">@B.T("Simpan")</button>
+            @if (f is not null) { <a href="/pentadbiran/karbon">@B.T("Batal")</a> }
         </div>
     </form>
     <div class="jadual-skrol">
         <table data-testid="faktor-mod">
-            <thead><tr><th>Mod</th><th>Tenaga</th><th>Penggunaan / 100 km</th><th>g CO2e / km</th><th>Garis dasar</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Mod")</th><th>@B.T("Tenaga")</th><th>@B.T("Penggunaan / 100 km")</th><th>g CO2e / km</th><th>@B.T("Garis dasar")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var x in data.Faktor)
                 {
                     <tr>
-                        <td>@(x.NamaMod ?? x.ModKod)</td>
-                        <td>@(x.NamaTenaga ?? x.JenisTenaga)</td>
+                        <td>@(B.D(x.NamaMod) ?? x.ModKod)</td>
+                        <td>@(B.D(x.NamaTenaga) ?? x.JenisTenaga)</td>
                         <td>@x.PenggunaanPer100Km.ToString("0.##", CultureInfo.InvariantCulture) @x.Unit</td>
                         <td>@x.GPerKm.ToString("N0", CultureInfo.InvariantCulture)</td>
-                        <td>@if (x.GarisDasar) { <span class="status baik">Garis dasar</span> }</td>
+                        <td>@if (x.GarisDasar) { <span class="status baik">@B.T("Garis dasar")</span> }</td>
                         <td>@x.DikemasKiniOleh, @Label.Masa(x.DikemasKiniPada)</td>
                         <td>
-                            <a href="/pentadbiran/karbon?mod=@x.ModKod&amp;faktor=@x.JenisTenaga">Kemas kini</a>
+                            <a href="/pentadbiran/karbon?mod=@x.ModKod&amp;faktor=@x.JenisTenaga">@B.T("Kemas kini")</a>
                             <form method="post" @formname="@($"padam-{x.ModKod}-{x.JenisTenaga}")" @onsubmit="() => PadamAsync(x.ModKod, x.JenisTenaga)" data-enhance="false" style="display:inline">
-                                <AntiforgeryToken /><button type="submit" class="kecil">Padam</button>
+                                <AntiforgeryToken /><button type="submit" class="kecil">@B.T("Padam")</button>
                             </form>
                         </td>
                     </tr>
@@ -115,20 +112,18 @@
             </tbody>
         </table>
     </div>
-    <p class="bantuan">GUESS: penggunaan purata armada Malaysia; gantikan dengan rekod bahan api pengendali apabila tersedia. Mod tanpa garis dasar tidak dikira pelepasannya.
-        Perubahan berkuat kuasa pada pengiraan seterusnya; penyata yang telah disahkan tidak berubah.</p>
+    <p class="bantuan">@B.T("GUESS: penggunaan purata armada Malaysia; gantikan dengan rekod bahan api pengendali apabila tersedia. Mod tanpa garis dasar tidak dikira pelepasannya. Perubahan berkuat kuasa pada pengiraan seterusnya; penyata yang telah disahkan tidak berubah.")</p>
 </section>
 
 <section class="panel">
-    <h2>Kira semula pelepasan</h2>
+    <h2>@B.T("Kira semula pelepasan")</h2>
     <form method="post" @formname="kira" @onsubmit="KiraAsync" data-enhance="false" class="borang sebaris">
         <AntiforgeryToken />
-        <label>Dari <input type="date" name="dari" required value="@Label.HariIni().AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
-        <label>Hingga <input type="date" name="hingga" required value="@Label.HariIni().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
-        <div class="tindakan"><button type="submit">Kira semula</button></div>
+        <label>@B.T("Dari") <input type="date" name="dari" required value="@Label.HariIni().AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <label>@B.T("Hingga") <input type="date" name="hingga" required value="@Label.HariIni().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+        <div class="tindakan"><button type="submit">@B.T("Kira semula")</button></div>
     </form>
-    <p class="bantuan">Kerja berkala mengira hari ini dan beberapa hari sebelumnya (karbon.hari_kira_semula). Gunakan ini selepas menukar faktor atau mendaftar jenis tenaga kenderaan,
-        paling lama 93 hari sekali gus.</p>
+    <p class="bantuan">@B.T("Kerja berkala mengira hari ini dan beberapa hari sebelumnya (karbon.hari_kira_semula). Gunakan ini selepas menukar faktor atau mendaftar jenis tenaga kenderaan, paling lama 93 hari sekali gus.")</p>
 </section>
 
 @code {
@@ -171,25 +166,25 @@
     private async Task SimpanTenagaAsync()
     {
         var h = await Api.SimpanJenisTenagaAsync(new JenisTenagaMasuk((Kod ?? "").Trim().ToUpperInvariant(), Nama ?? "", Unit ?? "", Kg ?? -1, Keterangan, Sumber, Aktif, Susunan ?? 100));
-        if (h.Berjaya) Selesai("Jenis tenaga disimpan."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.T("Jenis tenaga disimpan.")); else ralat = h.Ralat;
     }
 
     private async Task SimpanFaktorAsync()
     {
         var h = await Api.SimpanFaktorKarbonAsync(ModBorang ?? "", TenagaBorang ?? "", Penggunaan ?? -1, Dasar);
-        if (h.Berjaya) Selesai("Faktor disimpan. Kira semula pelepasan untuk mengemas kini hari yang lalu."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.T("Faktor disimpan. Kira semula pelepasan untuk mengemas kini hari yang lalu.")); else ralat = h.Ralat;
     }
 
     private async Task PadamAsync(string m, string tenaga)
     {
         var h = await Api.PadamFaktorKarbonAsync(m, tenaga);
-        if (h.Berjaya) Selesai($"Faktor {m} / {tenaga} dipadam."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.F("Faktor {0} / {1} dipadam.", m, tenaga)); else ralat = h.Ralat;
     }
 
     private async Task KiraAsync()
     {
         var h = await Api.KiraSemulaKarbonAsync(Dari ?? Label.HariIni(), Hingga ?? Label.HariIni());
-        if (h.Berjaya) Selesai($"Pelepasan dikira semula: {h.Nilai.GetProperty("kenderaanHari").GetInt32()} kenderaan-hari.");
+        if (h.Berjaya) Selesai(B.F("Pelepasan dikira semula: {0} kenderaan-hari.", h.Nilai.GetProperty("kenderaanHari").GetInt32()));
         else ralat = h.Ralat;
     }
 }

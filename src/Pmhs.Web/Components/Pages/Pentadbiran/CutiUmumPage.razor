@@ -3,12 +3,11 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Cuti umum · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Cuti umum · PMHS 2.0")</PageTitle>
 
-<h1>Cuti umum</h1>
+<h1>@B.T("Cuti umum")</h1>
 
-<p>Pada tarikh cuti umum, setiap perjalanan bas berjadual (BOP) mengikut tetapan "Hari cuti umum" pada jadualnya: seperti hari biasa, ikut jadual Ahad atau tidak beroperasi.
-    Masukkan cuti mengikut warta kerajaan persekutuan setiap tahun. Cuti negeri belum digunakan.</p>
+<p>@B.T("Pada tarikh cuti umum, setiap perjalanan bas berjadual (BOP) mengikut tetapan \"Hari cuti umum\" pada jadualnya: seperti hari biasa, ikut jadual Ahad atau tidak beroperasi. Masukkan cuti mengikut warta kerajaan persekutuan setiap tahun. Cuti negeri belum digunakan.")</p>
 
 @if (!string.IsNullOrEmpty(Mesej))
 {
@@ -20,17 +19,17 @@
 }
 
 <form method="get" class="penapis" data-enhance="false">
-    <label>Tahun <input type="number" name="tahun" value="@TahunDipapar" min="2000" max="2100" /></label>
-    <button type="submit">Papar</button>
+    <label>@B.T("Tahun") <input type="number" name="tahun" value="@TahunDipapar" min="2000" max="2100" /></label>
+    <button type="submit">@B.T("Papar")</button>
 </form>
 
 <div class="jadual-skrol">
     <table data-testid="cuti-umum">
-        <thead><tr><th>Tarikh</th><th>Hari</th><th>Nama</th><th>Catatan</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Tarikh")</th><th>@B.T("Hari")</th><th>@B.T("Nama")</th><th>@B.T("Catatan")</th><th>@B.T("Status")</th><th></th></tr></thead>
         <tbody>
             @if (senarai.Count == 0)
             {
-                <tr><td colspan="6">Tiada cuti umum direkodkan bagi tahun @TahunDipapar.</td></tr>
+                <tr><td colspan="6">@B.F("Tiada cuti umum direkodkan bagi tahun {0}.", TahunDipapar)</td></tr>
             }
             @foreach (var c in senarai)
             {
@@ -39,12 +38,12 @@
                     <td>@Label.Hari([(short)((int)c.Tarikh.DayOfWeek == 0 ? 7 : (int)c.Tarikh.DayOfWeek)])</td>
                     <td>@c.Nama</td>
                     <td>@c.Catatan</td>
-                    <td>@(c.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td>@(c.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                     <td class="tindakan-baris">
-                        <a href="/pentadbiran/cuti-umum?tahun=@TahunDipapar&ubah=@c.Id#borang">Kemas kini</a>
+                        <a href="/pentadbiran/cuti-umum?tahun=@TahunDipapar&ubah=@c.Id#borang">@B.T("Kemas kini")</a>
                         <form method="post" @formname="@($"padam-{c.Id}")" @onsubmit="() => PadamAsync(c.Id)" data-enhance="false" class="sebaris">
                             <AntiforgeryToken />
-                            <button type="submit" class="pautan bahaya">Padam</button>
+                            <button type="submit" class="pautan bahaya">@B.T("Padam")</button>
                         </form>
                     </td>
                 </tr>
@@ -53,18 +52,18 @@
     </table>
 </div>
 
-<h2 id="borang">@(Borang.Id is null ? "Tambah cuti umum" : "Kemas kini cuti umum")</h2>
+<h2 id="borang">@(Borang.Id is null ? B.T("Tambah cuti umum") : B.T("Kemas kini cuti umum"))</h2>
 <EditForm Model="Borang" FormName="cuti" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
     <input type="hidden" name="Borang.Id" value="@Borang.Id" />
-    <label>Tarikh <InputDate @bind-Value="Borang.Tarikh" required /></label>
-    <label>Nama <InputText @bind-Value="Borang.Nama" required maxlength="150" placeholder="cth. Hari Raya Aidilfitri" /></label>
-    <label>Catatan <InputText @bind-Value="Borang.Catatan" maxlength="500" /></label>
-    <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+    <label>@B.T("Tarikh") <InputDate @bind-Value="Borang.Tarikh" required /></label>
+    <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required maxlength="150" placeholder="@B.T("cth. Hari Raya Aidilfitri")" /></label>
+    <label>@B.T("Catatan") <InputText @bind-Value="Borang.Catatan" maxlength="500" /></label>
+    <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
     <div class="tindakan">
-        <button type="submit">@(Borang.Id is null ? "Tambah" : "Simpan")</button>
+        <button type="submit">@(Borang.Id is null ? B.T("Tambah") : B.T("Simpan"))</button>
         @if (Borang.Id is not null)
         {
-            <a href="/pentadbiran/cuti-umum?tahun=@TahunDipapar">Batal</a>
+            <a href="/pentadbiran/cuti-umum?tahun=@TahunDipapar">@B.T("Batal")</a>
         }
     </div>
 </EditForm>
@@ -93,13 +92,13 @@
     {
         if (Borang.Tarikh is not { } t)
         {
-            ralat = ["Pilih tarikh."];
+            ralat = [B.T("Pilih tarikh.")];
             return;
         }
         var h = await Api.SimpanCutiUmumAsync(Borang.Id, new CutiUmumMasuk(t, Borang.Nama ?? "", string.IsNullOrWhiteSpace(Borang.Catatan) ? null : Borang.Catatan, Borang.Aktif));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/cuti-umum?tahun={t.Year}&mesej={Uri.EscapeDataString("Cuti umum disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/cuti-umum?tahun={t.Year}&mesej={Uri.EscapeDataString(B.T("Cuti umum disimpan."))}");
             return;
         }
         ralat = h.Ralat;
@@ -110,7 +109,7 @@
         var h = await Api.PadamCutiUmumAsync(id);
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/cuti-umum?tahun={TahunDipapar}&mesej={Uri.EscapeDataString("Cuti umum dipadam.")}");
+            Nav.NavigateTo($"/pentadbiran/cuti-umum?tahun={TahunDipapar}&mesej={Uri.EscapeDataString(B.T("Cuti umum dipadam."))}");
             return;
         }
         ralat = h.Ralat;

@@ -4,38 +4,38 @@
 @inject LabelKod LabelKod
 @inject NavigationManager Nav
 
-<PageTitle>Senarai kod · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Senarai kod · PMHS 2.0")</PageTitle>
 
-<h1>Senarai kod</h1>
-<p>Label dan senarai pilihan yang dipaparkan dalam sistem. Kategori yang kodnya dijana oleh sistem hanya membenarkan label, susunan dan status diubah.</p>
+<h1>@B.T("Senarai kod")</h1>
+<p>@B.T("Label dan senarai pilihan yang dipaparkan dalam sistem. Kategori yang kodnya dijana oleh sistem hanya membenarkan label, susunan dan status diubah.")</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <form method="get" class="penapis" data-enhance="false">
     <label>
-        Kategori
+        @B.T("Kategori")
         <select name="kategori" data-hantar-auto>
             @foreach (var k in kategori)
             {
-                <option value="@k.Kod" selected="@(k.Kod == pilihan?.Kod)">@k.Nama</option>
+                <option value="@k.Kod" selected="@(k.Kod == pilihan?.Kod)">@B.D(k.Nama)</option>
             }
         </select>
     </label>
-    <noscript><button type="submit">Pilih</button></noscript>
+    <noscript><button type="submit">@B.T("Pilih")</button></noscript>
 </form>
 
 @if (pilihan is not null)
 {
     @if (!string.IsNullOrEmpty(pilihan.Keterangan))
     {
-        <p class="bantuan">@pilihan.Keterangan</p>
+        <p class="bantuan">@B.D(pilihan.Keterangan)</p>
     }
 
     <section class="panel">
-        <h2>@(Borang.Baru ? "Tambah kod" : $"Kemas kini {Borang.Kod}")</h2>
+        <h2>@(Borang.Baru ? B.T("Tambah kod") : B.F("Kemas kini {0}", Borang.Kod))</h2>
         @if (Borang.Baru && !pilihan.BolehTambah)
         {
-            <p class="bantuan">Kod baharu dalam kategori ini ditambah oleh sistem. Pilih "Kemas kini" pada senarai untuk menukar label.</p>
+            <p class="bantuan">@B.T("Kod baharu dalam kategori ini ditambah oleh sistem. Pilih \"Kemas kini\" pada senarai untuk menukar label.")</p>
         }
         else
         {
@@ -43,7 +43,7 @@
                 <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
                 <input type="hidden" name="Borang.Kategori" value="@pilihan.Kod" />
                 <label>
-                    Kod
+                    @B.T("Kod")
                     @if (Borang.Baru)
                     {
                         <InputText @bind-Value="Borang.Kod" required />
@@ -54,14 +54,14 @@
                     }
                 </label>
                 <label>Label <InputText @bind-Value="Borang.Nama" required /></label>
-                <label>Keterangan <InputText @bind-Value="Borang.Keterangan" /></label>
-                <label>Susunan <InputNumber @bind-Value="Borang.Susunan" min="0" max="9999" /></label>
-                <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+                <label>@B.T("Keterangan") <InputText @bind-Value="Borang.Keterangan" /></label>
+                <label>@B.T("Susunan") <InputNumber @bind-Value="Borang.Susunan" min="0" max="9999" /></label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
                 <div class="tindakan">
-                    <button type="submit">@(Borang.Baru ? "Tambah" : "Simpan")</button>
+                    <button type="submit">@(Borang.Baru ? B.T("Tambah") : B.T("Simpan"))</button>
                     @if (!Borang.Baru)
                     {
-                        <a href="/pentadbiran/senarai-kod?kategori=@pilihan.Kod">Batal</a>
+                        <a href="/pentadbiran/senarai-kod?kategori=@pilihan.Kod">@B.T("Batal")</a>
                     }
                 </div>
             </EditForm>
@@ -70,18 +70,18 @@
 
     <section class="panel">
         <table>
-            <thead><tr><th>Kod</th><th>Label</th><th>Keterangan</th><th>Susunan</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Kod")</th><th>Label</th><th>@B.T("Keterangan")</th><th>@B.T("Susunan")</th><th>@B.T("Status")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var k in kod)
                 {
                     <tr>
                         <td><code>@k.Kod</code></td>
-                        <td>@k.Nama</td>
-                        <td>@k.Keterangan</td>
+                        <td>@B.D(k.Nama)</td>
+                        <td>@B.D(k.Keterangan)</td>
                         <td>@k.Susunan</td>
-                        <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
+                        <td>@(k.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                         <td>@Label.Masa(k.DikemasKiniPada)<br /><span class="kecil">@k.DikemasKiniOleh</span></td>
-                        <td><a href="/pentadbiran/senarai-kod?kategori=@pilihan.Kod&edit=@k.Kod">Kemas kini</a></td>
+                        <td><a href="/pentadbiran/senarai-kod?kategori=@pilihan.Kod&edit=@k.Kod">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
@@ -122,7 +122,7 @@
         if (h.Berjaya)
         {
             LabelKod.Lupakan();
-            Nav.NavigateTo($"/pentadbiran/senarai-kod?kategori={pilihan.Kod}&mesej={Uri.EscapeDataString("Kod disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/senarai-kod?kategori={pilihan.Kod}&mesej={Uri.EscapeDataString(B.T("Kod disimpan."))}");
             return;
         }
         ralat = h.Ralat;

@@ -4,27 +4,27 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Tuntutan dana ISBSF/SBST · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Tuntutan dana ISBSF/SBST · PMHS 2.0")</PageTitle>
 
-<h1>Tuntutan dana ISBSF/SBST</h1>
+<h1>@B.T("Tuntutan dana ISBSF/SBST")</h1>
 
-<ButangEksport Sumber="@("api/dana/tuntutan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("tahun", Tahun is null && Status is null ? null : tahun.ToString(System.Globalization.CultureInfo.InvariantCulture))))" Tajuk="Tuntutan dana" />
+<ButangEksport Sumber="@("api/dana/tuntutan" + PmhsApiClient.Pertanyaan(("syarikat", Syarikat), ("status", Status), ("tahun", Tahun is null && Status is null ? null : tahun.ToString(System.Globalization.CultureInfo.InvariantCulture))))" Tajuk="@B.T("Tuntutan dana")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.TuntutanDana">
     <section class="panel">
-        <h2>Jana tuntutan bulanan</h2>
+        <h2>@B.T("Jana tuntutan bulanan")</h2>
         @if (kontrak.Count(k => k.Aktif) == 0)
         {
-            <p>Tiada kontrak aktif. Kontrak ditetapkan oleh pegawai BPPP di <a href="/dana/kontrak">Kontrak dana</a>.</p>
+            <p>@B.T("Tiada kontrak aktif. Kontrak ditetapkan oleh pegawai BPPP di") <a href="/dana/kontrak">@B.T("Kontrak dana")</a>.</p>
         }
         else
         {
             <form method="post" @formname="jana" @onsubmit="JanaAsync" data-enhance="false" class="borang sebaris">
                 <AntiforgeryToken />
                 <label>
-                    Kontrak
+                    @B.T("Kontrak")
                     <select name="kontrakId" required>
                         @foreach (var k in kontrak.Where(k => k.Aktif))
                         {
@@ -32,23 +32,22 @@
                         }
                     </select>
                 </label>
-                <label>Bulan <input type="month" name="bulan" value="@BulanLalu" required /></label>
-                <div class="tindakan"><button type="submit">Jana dan kira</button></div>
+                <label>@B.T("Bulan") <input type="month" name="bulan" value="@BulanLalu" required /></label>
+                <div class="tindakan"><button type="submit">@B.T("Jana dan kira")</button></div>
             </form>
-            <p class="bantuan">Tuntutan dikira daripada perjalanan harian Mod Bas bagi laluan dalam kontrak: perjalanan dirancang (BOP), dijalankan, ketepatan masa,
-                pematuhan hentian, km, penumpang dan kutipan tambang. Hanya bulan yang telah tamat dan semua perjalanannya telah dinilai boleh dituntut.</p>
+            <p class="bantuan">@B.T("Tuntutan dikira daripada perjalanan harian Mod Bas bagi laluan dalam kontrak: perjalanan dirancang (BOP), dijalankan, ketepatan masa, pematuhan hentian, km, penumpang dan kutipan tambang. Hanya bulan yang telah tamat dan semua perjalanannya telah dinilai boleh dituntut.")</p>
         }
     </section>
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Senarai tuntutan (@senarai.Count)</h2>
+    <h2>@B.F("Senarai tuntutan ({0})", senarai.Count)</h2>
     <form method="get" class="penapis" data-enhance="false">
-        <label>Tahun <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
+        <label>@B.T("Tahun") <input type="number" name="tahun" value="@tahun" min="2020" max="2100" class="pendek" /></label>
         <label>
-            Status
+            @B.T("Status")
             <select name="status">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var s in new[] { "DRAF", "DIHANTAR", "DISAHKAN", "DILULUSKAN", "DIBAYAR", "DIKEMBALIKAN" })
                 {
                     <option value="@s" selected="@(s == Status)">@Label.StatusTuntutan(s)</option>
@@ -56,26 +55,26 @@
             </select>
         </label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (senarai.Count == 0)
     {
-        <p>Tiada tuntutan.</p>
+        <p>@B.T("Tiada tuntutan.")</p>
     }
     else
     {
         <div class="kad-kpi">
-            <div class="kad"><span>Tuntutan</span><span class="nilai">@senarai.Count</span></div>
-            <div class="kad berhenti"><span>Menunggu tindakan APAD</span><span class="nilai">@senarai.Count(t => t.Status is "DIHANTAR" or "DISAHKAN")</span></div>
-            <div class="kad"><span>Amaun layak</span><span class="nilai">@Label.Ringgit(senarai.Sum(t => t.AmaunLayakSen))</span></div>
-            <div class="kad bergerak"><span>Diluluskan / dibayar</span><span class="nilai">@Label.Ringgit(senarai.Where(t => t.Status is "DILULUSKAN" or "DIBAYAR").Sum(t => t.AmaunLayakSen))</span></div>
+            <div class="kad"><span>@B.T("Tuntutan")</span><span class="nilai">@senarai.Count</span></div>
+            <div class="kad berhenti"><span>@B.T("Menunggu tindakan APAD")</span><span class="nilai">@senarai.Count(t => t.Status is "DIHANTAR" or "DISAHKAN")</span></div>
+            <div class="kad"><span>@B.T("Amaun layak")</span><span class="nilai">@Label.Ringgit(senarai.Sum(t => t.AmaunLayakSen))</span></div>
+            <div class="kad bergerak"><span>@B.T("Diluluskan / dibayar")</span><span class="nilai">@Label.Ringgit(senarai.Where(t => t.Status is "DILULUSKAN" or "DIBAYAR").Sum(t => t.AmaunLayakSen))</span></div>
         </div>
         <div class="jadual-skrol">
             <table data-testid="senarai-tuntutan">
-                <thead><tr><th>No. tuntutan</th><th>Bulan</th><th>Syarikat</th><th>Kontrak</th><th>Skim</th><th>Perjalanan layak</th><th>% tepat masa</th>
-                    <th>% patuh</th><th>Km layak</th><th>Amaun asas</th><th>Amaun layak</th><th>Status</th></tr></thead>
+                <thead><tr><th>@B.T("No. tuntutan")</th><th>@B.T("Bulan")</th><th>@B.T("Syarikat")</th><th>@B.T("Kontrak")</th><th>@B.T("Skim")</th><th>@B.T("Perjalanan layak")</th><th>@B.T("% tepat masa")</th>
+                    <th>@B.T("% patuh")</th><th>@B.T("Km layak")</th><th>@B.T("Amaun asas")</th><th>@B.T("Amaun layak")</th><th>@B.T("Status")</th></tr></thead>
                 <tbody>
                     @foreach (var t in senarai)
                     {
@@ -93,7 +92,7 @@
                             <td><strong>@Label.Ringgit(t.AmaunLayakSen)</strong></td>
                             <td>
                                 <span class="@Label.KelasTuntutan(t.Status)"><NamaKod Kategori="status_tuntutan_dana" Kod="@t.Status" Lalai="@Label.StatusTuntutan(t.Status)" /></span>
-                                @if (t.PertikaianTerbuka > 0) { <span class="label-kecil">@t.PertikaianTerbuka pertikaian</span> }
+                                @if (t.PertikaianTerbuka > 0) { <span class="label-kecil">@B.F("{0} pertikaian", t.PertikaianTerbuka)</span> }
                             </td>
                         </tr>
                     }
@@ -134,7 +133,7 @@
         var h = await Api.JanaTuntutanAsync(KontrakId ?? 0, Bulan ?? "");
         if (h.Berjaya && h.Nilai.TryGetProperty("id", out var id))
         {
-            Nav.NavigateTo($"/dana/tuntutan/{id.GetInt64()}?mesej={Uri.EscapeDataString("Tuntutan draf dijana. Semak pengiraan, kemudian hantar kepada APAD.")}");
+            Nav.NavigateTo($"/dana/tuntutan/{id.GetInt64()}?mesej={Uri.EscapeDataString(B.T("Tuntutan draf dijana. Semak pengiraan, kemudian hantar kepada APAD."))}");
             return;
         }
         ralat = h.Ralat;

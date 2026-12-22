@@ -3,27 +3,27 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Kenderaan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kenderaan · PMHS 2.0")</PageTitle>
 
-<h1>Kenderaan</h1>
+<h1>@B.T("Kenderaan")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 @if (syarikat.Count == 0)
 {
-    <p class="notis">Daftarkan <a href="/pentadbiran/syarikat">syarikat pengendali</a> dahulu sebelum mendaftar kenderaan.</p>
+    <p class="notis">@B.T("Daftarkan") <a href="/pentadbiran/syarikat">@B.T("syarikat pengendali")</a> @B.T("dahulu sebelum mendaftar kenderaan.")</p>
 }
 else
 {
     <section class="panel">
-        <h2>@(Borang.Baru ? "Daftar kenderaan" : $"Kemas kini {Borang.NoPendaftaran}")</h2>
+        <h2>@(Borang.Baru ? B.T("Daftar kenderaan") : B.F("Kemas kini {0}", Borang.NoPendaftaran))</h2>
         <EditForm Model="Borang" FormName="kenderaan" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
             <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
             <label>
-                No. pendaftaran
+                @B.T("No. pendaftaran")
                 @if (Borang.Baru)
                 {
-                    <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="cth. WXY1234" />
+                    <InputText @bind-Value="Borang.NoPendaftaran" required placeholder="@B.T("cth. WXY1234")" />
                 }
                 else
                 {
@@ -31,9 +31,9 @@ else
                 }
             </label>
             <label>
-                Syarikat
+                @B.T("Syarikat")
                 <InputSelect @bind-Value="Borang.SyarikatId" required>
-                    <option value="">— Pilih —</option>
+                    <option value="">@B.T("— Pilih —")</option>
                     @foreach (var s in syarikat)
                     {
                         <option value="@s.Id">@s.Id · @s.Nama</option>
@@ -41,104 +41,102 @@ else
                 </InputSelect>
             </label>
             <label>
-                Mod
+                @B.T("Mod")
                 <InputSelect @bind-Value="Borang.ModKod" required>
-                    <option value="">— Pilih —</option>
+                    <option value="">@B.T("— Pilih —")</option>
                     @foreach (var m in mod.Where(m => m.Aktif || m.Kod == Borang.ModKod))
                     {
-                        <option value="@m.Kod">@m.Nama (had lalai @m.HadLajuLalaiKmj km/j)</option>
+                        <option value="@m.Kod">@B.F("{0} (had lalai {1} km/j)", B.D(m.Nama), m.HadLajuLalaiKmj)</option>
                     }
                 </InputSelect>
             </label>
-            <label>Had laju khusus (km/j) <InputNumber @bind-Value="Borang.HadLajuKmj" min="20" max="200" placeholder="ikut mod" /></label>
+            <label>@B.T("Had laju khusus (km/j)") <InputNumber @bind-Value="Borang.HadLajuKmj" min="20" max="200" placeholder="@B.T("ikut mod")" /></label>
             <label>
-                Kategori permit
+                @B.T("Kategori permit")
                 <InputSelect @bind-Value="Borang.KategoriPermit">
-                    <option value="">— Tiada —</option>
+                    <option value="">@B.T("— Tiada —")</option>
                     @foreach (var k in kategori)
                     {
-                        <option value="@k.Kod">@k.Kod · @k.Nama</option>
+                        <option value="@k.Kod">@k.Kod · @B.D(k.Nama)</option>
                     }
                 </InputSelect>
             </label>
-            <label>No. permit <InputText @bind-Value="Borang.NoPermit" /></label>
-            <label>Permit luput <InputDate @bind-Value="Borang.PermitLuput" /></label>
-            <label>Kapasiti penumpang <InputNumber @bind-Value="Borang.KapasitiPenumpang" min="1" max="200" class="pendek" /></label>
-            <label>BTM (kg) <InputNumber @bind-Value="Borang.BtmKg" min="0" class="pendek" /></label>
-            <label>BDM (kg) <InputNumber @bind-Value="Borang.BdmKg" min="0" class="pendek" /></label>
-            <label>PUSPAKOM luput <InputDate @bind-Value="Borang.PuspakomLuput" /></label>
+            <label>@B.T("No. permit") <InputText @bind-Value="Borang.NoPermit" /></label>
+            <label>@B.T("Permit luput") <InputDate @bind-Value="Borang.PermitLuput" /></label>
+            <label>@B.T("Kapasiti penumpang") <InputNumber @bind-Value="Borang.KapasitiPenumpang" min="1" max="200" class="pendek" /></label>
+            <label>@B.T("BTM (kg)") <InputNumber @bind-Value="Borang.BtmKg" min="0" class="pendek" /></label>
+            <label>@B.T("BDM (kg)") <InputNumber @bind-Value="Borang.BdmKg" min="0" class="pendek" /></label>
+            <label>@B.T("PUSPAKOM luput") <InputDate @bind-Value="Borang.PuspakomLuput" /></label>
             <label>
-                Keputusan PUSPAKOM
+                @B.T("Keputusan PUSPAKOM")
                 <InputSelect @bind-Value="Borang.PuspakomKeputusan">
-                    <option value="">— Tiada rekod —</option>
-                    <option value="LULUS">Lulus</option>
-                    <option value="GAGAL">Gagal</option>
+                    <option value="">@B.T("— Tiada rekod —")</option>
+                    <option value="LULUS">@B.T("Lulus")</option>
+                    <option value="GAGAL">@B.T("Gagal")</option>
                 </InputSelect>
             </label>
             <label>
-                Jenis tenaga
+                @B.T("Jenis tenaga")
                 <InputSelect @bind-Value="Borang.JenisTenaga">
-                    <option value="">— Ikut garis dasar mod —</option>
+                    <option value="">@B.T("— Ikut garis dasar mod —")</option>
                     @foreach (var t in tenaga.Where(t => t.Aktif || t.Kod == Borang.JenisTenaga))
                     {
-                        <option value="@t.Kod">@t.Nama</option>
+                        <option value="@t.Kod">@B.D(t.Nama)</option>
                     }
                 </InputSelect>
             </label>
-            <label>Tahun dibuat <InputNumber @bind-Value="Borang.TahunDibuat" min="1970" max="2100" class="pendek" /></label>
-            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+            <label>@B.T("Tahun dibuat") <InputNumber @bind-Value="Borang.TahunDibuat" min="1970" max="2100" class="pendek" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
             <div class="tindakan">
-                <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
+                <button type="submit">@(Borang.Baru ? B.T("Daftar") : B.T("Simpan"))</button>
                 @if (!Borang.Baru)
                 {
-                    <a href="/pentadbiran/kenderaan">Batal</a>
+                    <a href="/pentadbiran/kenderaan">@B.T("Batal")</a>
                 }
             </div>
         </EditForm>
-        <p class="bantuan">Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD.
-            Permit, kapasiti, BTM/BDM dan PUSPAKOM diperlukan untuk Mod Bas dan Mod Barangan (lebih muatan, zon larangan mengikut berat, amaran dokumen tamat).
-            Jenis tenaga menentukan pelepasan karbon kenderaan; jika dikosongkan, kenderaan dikira dengan tenaga garis dasar modnya (<a href="/pentadbiran/karbon">Faktor karbon</a>).</p>
+        <p class="bantuan">@B.T("Had laju digunakan oleh amaran laju berlebihan. Kosongkan untuk mengikut had lalai mod. GUESS: had lalai setiap mod belum disahkan oleh APAD. Permit, kapasiti, BTM/BDM dan PUSPAKOM diperlukan untuk Mod Bas dan Mod Barangan (lebih muatan, zon larangan mengikut berat, amaran dokumen tamat). Jenis tenaga menentukan pelepasan karbon kenderaan; jika dikosongkan, kenderaan dikira dengan tenaga garis dasar modnya (")<a href="/pentadbiran/karbon">@B.T("Faktor karbon")</a>).</p>
     </section>
 }
 
 <section class="panel">
-    <h2>Senarai kenderaan</h2>
+    <h2>@B.T("Senarai kenderaan")</h2>
     <form method="get" class="penapis" data-enhance="false">
         <label>
-            Syarikat
+            @B.T("Syarikat")
             <select name="syarikat">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var s in syarikat)
                 {
                     <option value="@s.Id" selected="@(s.Id == Syarikat)">@s.Id</option>
                 }
             </select>
         </label>
-        <label>No. pendaftaran <input type="search" name="carian" value="@Carian" /></label>
-        <button type="submit">Tapis</button>
+        <label>@B.T("No. pendaftaran") <input type="search" name="carian" value="@Carian" /></label>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (senarai.Count == 0)
     {
-        <p>Tiada kenderaan.</p>
+        <p>@B.T("Tiada kenderaan.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Had laju (km/j)</th><th>Permit</th><th>BDM (kg)</th><th>Tenaga</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Mod")</th><th>@B.T("Had laju (km/j)")</th><th>Permit</th><th>@B.T("BDM (kg)")</th><th>@B.T("Tenaga")</th><th>@B.T("Status")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
                         <tr>
                             <td>@k.NoPendaftaran</td>
                             <td>@k.SyarikatId</td>
-                            <td>@(mod.FirstOrDefault(m => m.Kod == k.ModKod)?.Nama ?? k.ModKod)</td>
-                            <td>@k.HadLajuBerkesanKmj @(k.HadLajuKmj is null ? "(ikut mod)" : "")</td>
+                            <td>@B.D(mod.FirstOrDefault(m => m.Kod == k.ModKod)?.Nama ?? k.ModKod)</td>
+                            <td>@k.HadLajuBerkesanKmj @(k.HadLajuKmj is null ? B.T("(ikut mod)") : "")</td>
                             <td>@(k.KategoriPermit ?? "-")</td>
                             <td>@(k.BdmKg?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
-                            <td>@(k.JenisTenaga is { } jt ? tenaga.FirstOrDefault(t => t.Kod == jt)?.Nama ?? jt : "Garis dasar")</td>
-                            <td>@(k.Aktif ? "Aktif" : "Tidak aktif")</td>
-                            <td><a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran">Kemas kini</a></td>
+                            <td>@(k.JenisTenaga is { } jt ? B.D(tenaga.FirstOrDefault(t => t.Kod == jt)?.Nama ?? jt) : B.T("Garis dasar"))</td>
+                            <td>@(k.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                            <td><a href="/pentadbiran/kenderaan?edit=@k.NoPendaftaran">@B.T("Kemas kini")</a></td>
                         </tr>
                     }
                 </tbody>
@@ -191,7 +189,7 @@ else
                 Borang.PuspakomLuput, Kosong(Borang.PuspakomKeputusan), Kosong(Borang.JenisTenaga), Borang.TahunDibuat));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/kenderaan?mesej={Uri.EscapeDataString("Kenderaan disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/kenderaan?mesej={Uri.EscapeDataString(B.T("Kenderaan disimpan."))}");
             return;
         }
         ralat = h.Ralat;

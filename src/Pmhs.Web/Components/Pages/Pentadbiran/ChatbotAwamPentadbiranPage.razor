@@ -5,32 +5,31 @@
 @inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
-<PageTitle>Chatbot awam · Pentadbiran · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Chatbot awam · Pentadbiran · PMHS 2.0")</PageTitle>
 
-<h1><Ikon Nama="sembang" /> Chatbot awam (Tanya APAD)</h1>
-<p>Chatbot untuk orang awam tanpa log masuk, di portal awam (butang <em>Tanya APAD</em> dan halaman <a href="/awam/sembang">/awam/sembang</a>) dan dalam
-    aplikasi mudah alih awam. Ia menggunakan model AI dalaman yang sama seperti Pembantu AI dan hanya menjawab daripada maklumat awam: dokumen yang ditanda
-    <em>Awam</em>, soalan lazim, pejabat dan talian APAD, kelas lesen, serta data langsung awam (status aduan, bas seterusnya, notis perjalanan).</p>
+<h1><Ikon Nama="sembang" /> @B.T("Chatbot awam (Tanya APAD)")</h1>
+<p>@B.T("Chatbot untuk orang awam tanpa log masuk, di portal awam (butang") <em>@B.T("Tanya APAD")</em> @B.T("dan halaman") <a href="/awam/sembang">/awam/sembang</a>@B.T(") dan dalam aplikasi mudah alih awam. Ia menggunakan model AI dalaman yang sama seperti Pembantu AI dan hanya menjawab daripada maklumat awam: dokumen yang ditanda")
+    <em>@B.T("Awam")</em>@B.T(", soalan lazim, pejabat dan talian APAD, kelas lesen, serta data langsung awam (status aduan, bas seterusnya, notis perjalanan).")</p>
 <ul class="kecil">
-    <li>Suis, had penggunaan, sumber data langsung dan tempoh simpanan: <a href="/pentadbiran/parameter#k-llm_awam">Parameter sistem</a> (kumpulan Chatbot awam).</li>
-    <li>Arahan (prompt), model, suhu dan panjang jawapan: <a href="/pentadbiran/pembantu-ai?edit=@PmhsAiClient.KodAwam#borang">Pembantu AI, fungsi Chatbot awam</a>. Uji jawapan di skrin yang sama.</li>
-    <li>Dokumen rujukan: <a href="/pentadbiran/pembantu-ai#dokumen">Pangkalan pengetahuan</a>; tandakan <em>Awam</em> bagi dokumen yang boleh dipetik.</li>
+    <li>@B.T("Suis, had penggunaan, sumber data langsung dan tempoh simpanan:") <a href="/pentadbiran/parameter#k-llm_awam">@B.T("Parameter sistem")</a> @B.T("(kumpulan Chatbot awam).")</li>
+    <li>@B.T("Arahan (prompt), model, suhu dan panjang jawapan:") <a href="/pentadbiran/pembantu-ai?edit=@PmhsAiClient.KodAwam#borang">@B.T("Pembantu AI, fungsi Chatbot awam")</a>@B.T(". Uji jawapan di skrin yang sama.")</li>
+    <li>@B.T("Dokumen rujukan:") <a href="/pentadbiran/pembantu-ai#dokumen">@B.T("Pangkalan pengetahuan")</a>@B.T("; tandakan") <em>@B.T("Awam")</em> @B.T("bagi dokumen yang boleh dipetik.")</li>
 </ul>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>Ringkasan @Hari hari</h2>
+    <h2>@B.F("Ringkasan {0} hari", Hari)</h2>
     @if (ringkasan is { } r)
     {
         <div class="kad-kpi">
-            <div class="kad"><span class="nilai">@(r.Sesi.ToString("N0", CultureInfo.InvariantCulture))</span><span>Perbualan</span></div>
-            <div class="kad"><span class="nilai">@(r.Soalan.ToString("N0", CultureInfo.InvariantCulture))</span><span>Soalan</span></div>
-            <div class="kad bergerak"><span class="nilai">@(r.Positif.ToString("N0", CultureInfo.InvariantCulture))</span><span>Membantu 👍</span></div>
-            <div class="kad amaran"><span class="nilai">@(r.Negatif.ToString("N0", CultureInfo.InvariantCulture))</span><span>Tidak membantu 👎</span></div>
-            <div class="kad amaran"><span class="nilai">@(r.Ralat.ToString("N0", CultureInfo.InvariantCulture))</span><span>Gagal / tamat masa</span></div>
-            <div class="kad"><span class="nilai">@((r.PurataMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s")</span><span>Purata masa jawapan</span></div>
-            <div class="kad"><span class="nilai">@(r.Berjalan.ToString(CultureInfo.InvariantCulture))</span><span>Sedang dijawab sekarang</span></div>
+            <div class="kad"><span class="nilai">@(r.Sesi.ToString("N0", CultureInfo.InvariantCulture))</span><span>@B.T("Perbualan")</span></div>
+            <div class="kad"><span class="nilai">@(r.Soalan.ToString("N0", CultureInfo.InvariantCulture))</span><span>@B.T("Soalan")</span></div>
+            <div class="kad bergerak"><span class="nilai">@(r.Positif.ToString("N0", CultureInfo.InvariantCulture))</span><span>@B.T("Membantu 👍")</span></div>
+            <div class="kad amaran"><span class="nilai">@(r.Negatif.ToString("N0", CultureInfo.InvariantCulture))</span><span>@B.T("Tidak membantu 👎")</span></div>
+            <div class="kad amaran"><span class="nilai">@(r.Ralat.ToString("N0", CultureInfo.InvariantCulture))</span><span>@B.T("Gagal / tamat masa")</span></div>
+            <div class="kad"><span class="nilai">@((r.PurataMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) + " s")</span><span>@B.T("Purata masa jawapan")</span></div>
+            <div class="kad"><span class="nilai">@(r.Berjalan.ToString(CultureInfo.InvariantCulture))</span><span>@B.T("Sedang dijawab sekarang")</span></div>
         </div>
     }
 </section>
@@ -38,15 +37,15 @@
 @if (sesi is { } s)
 {
     <section class="panel" id="perbualan">
-        <h2>Perbualan @Label.Masa(s.DiciptaPada) · @(s.Saluran == "APLIKASI" ? "Aplikasi" : "Portal") · @(s.Bahasa == "en" ? "English" : "Bahasa Melayu")</h2>
-        <p class="kecil">Teks pelawat disimpan selepas No. KP, telefon dan e-mel disamarkan. <a href="@PautanSenarai()">Kembali ke senarai</a></p>
+        <h2>@B.F("Perbualan {0} · {1} · {2}", Label.Masa(s.DiciptaPada), s.Saluran == "APLIKASI" ? B.T("Aplikasi") : "Portal", s.Bahasa == "en" ? "English" : "Bahasa Melayu")</h2>
+        <p class="kecil">@B.T("Teks pelawat disimpan selepas No. KP, telefon dan e-mel disamarkan.") <a href="@PautanSenarai()">@B.T("Kembali ke senarai")</a></p>
         <div class="ai-mesej-senarai tanya-transkrip">
             @foreach (var m in s.Mesej)
             {
                 <article class="ai-mesej @(m.Peranan == "user" ? "pengguna" : "pembantu")">
                     @if (string.IsNullOrEmpty(m.Kandungan))
                     {
-                        <p class="kecil">(Teks tidak disimpan)</p>
+                        <p class="kecil">@B.T("(Teks tidak disimpan)")</p>
                     }
                     else
                     {
@@ -55,12 +54,12 @@
                     @if (m.Peranan == "assistant")
                     {
                         <footer class="kecil">
-                            @if (Sumber(m.Rujukan) is { Count: > 0 } sumber) { <span>Rujukan: @string.Join("; ", sumber)</span> }
+                            @if (Sumber(m.Rujukan) is { Count: > 0 } sumber) { <span>@B.F("Rujukan: {0}", string.Join("; ", sumber))</span> }
                             <span>@m.Model · @(((m.TempohMs ?? 0) / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)) s
-                                @if (m.MaklumBalas == 1) { <span> · 👍 membantu</span> }
-                                @if (m.MaklumBalas == -1) { <strong> · 👎 tidak membantu</strong> }
+                                @if (m.MaklumBalas == 1) { <span> @B.T("· 👍 membantu")</span> }
+                                @if (m.MaklumBalas == -1) { <strong> @B.T("· 👎 tidak membantu")</strong> }
                             </span>
-                            @if (!string.IsNullOrEmpty(m.Ulasan)) { <span>Ulasan pelawat: “@m.Ulasan”</span> }
+                            @if (!string.IsNullOrEmpty(m.Ulasan)) { <span>@B.F("Ulasan pelawat: “{0}”", m.Ulasan)</span> }
                         </footer>
                     }
                 </article>
@@ -70,75 +69,75 @@
 }
 
 <section class="panel" id="senarai">
-    <h2>Perbualan terkini</h2>
+    <h2>@B.T("Perbualan terkini")</h2>
     <form method="get" class="penapis" data-enhance="false">
-        <label>Tempoh
+        <label>@B.T("Tempoh")
             <select name="hari">
                 @foreach (var h in new[] { 1, 7, 30, 90 })
                 {
-                    <option value="@h" selected="@(h == Hari)">@h hari</option>
+                    <option value="@h" selected="@(h == Hari)">@B.F("{0} hari", h)</option>
                 }
             </select>
         </label>
-        <label>Maklum balas
+        <label>@B.T("Maklum balas")
             <select name="maklumBalas">
-                <option value="" selected="@string.IsNullOrEmpty(MaklumBalas)">Semua</option>
-                <option value="negatif" selected="@(MaklumBalas == "negatif")">Tidak membantu 👎</option>
-                <option value="positif" selected="@(MaklumBalas == "positif")">Membantu 👍</option>
-                <option value="ada" selected="@(MaklumBalas == "ada")">Ada maklum balas</option>
+                <option value="" selected="@string.IsNullOrEmpty(MaklumBalas)">@B.T("Semua")</option>
+                <option value="negatif" selected="@(MaklumBalas == "negatif")">@B.T("Tidak membantu 👎")</option>
+                <option value="positif" selected="@(MaklumBalas == "positif")">@B.T("Membantu 👍")</option>
+                <option value="ada" selected="@(MaklumBalas == "ada")">@B.T("Ada maklum balas")</option>
             </select>
         </label>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     <div class="jadual-skrol">
         <table>
-            <thead><tr><th>Masa</th><th>Saluran</th><th>Soalan pertama</th><th>Soalan</th><th>👍</th><th>👎</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Masa")</th><th>@B.T("Saluran")</th><th>@B.T("Soalan pertama")</th><th>@B.T("Soalan")</th><th>👍</th><th>👎</th><th></th></tr></thead>
             <tbody>
-                @if (senarai.Count == 0) { <tr><td colspan="7">Tiada perbualan.</td></tr> }
+                @if (senarai.Count == 0) { <tr><td colspan="7">@B.T("Tiada perbualan.")</td></tr> }
                 @foreach (var p in senarai)
                 {
                     <tr>
                         <td class="kecil">@Label.Masa(p.DikemasKiniPada)</td>
-                        <td>@(p.Saluran == "APLIKASI" ? "Aplikasi" : "Portal") · @p.Bahasa.ToUpperInvariant()</td>
-                        <td>@(p.SoalanPertama ?? "(teks tidak disimpan)")</td>
+                        <td>@(p.Saluran == "APLIKASI" ? B.T("Aplikasi") : "Portal") · @p.Bahasa.ToUpperInvariant()</td>
+                        <td>@(p.SoalanPertama ?? B.T("(teks tidak disimpan)"))</td>
                         <td>@p.Soalan</td>
                         <td>@p.Positif</td>
                         <td>@(p.Negatif > 0 ? p.Negatif.ToString(CultureInfo.InvariantCulture) : "")</td>
-                        <td><a href="@PautanSenarai(p.Id)#perbualan">Lihat</a></td>
+                        <td><a href="@PautanSenarai(p.Id)#perbualan">@B.T("Lihat")</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-    <p class="bantuan">Gunakan jawapan yang tidak membantu untuk menambah atau membetulkan dokumen awam dan soalan lazim.</p>
+    <p class="bantuan">@B.T("Gunakan jawapan yang tidak membantu untuk menambah atau membetulkan dokumen awam dan soalan lazim.")</p>
 </section>
 
 @if (dipilihTeks is not null)
 {
     <section class="panel" id="borang-teks">
-        <h2>Kemas kini teks: @dipilihTeks.Keterangan</h2>
+        <h2>@B.F("Kemas kini teks: {0}", B.D(dipilihTeks.Keterangan))</h2>
         <EditForm Model="BorangT" FormName="teks" OnSubmit="SimpanTeksAsync" Enhance="false" class="borang">
             <input type="hidden" name="BorangT.Kunci" value="@BorangT.Kunci" />
             <label>Bahasa Melayu <InputTextArea class="teks" @bind-Value="BorangT.TeksMs" required maxlength="1000" rows="3" /></label>
-            <label>Bahasa Inggeris <InputTextArea class="teks" @bind-Value="BorangT.TeksEn" required maxlength="1000" rows="3" /></label>
-            <div class="tindakan"><button type="submit">Simpan</button> <a href="/pentadbiran/chatbot-awam">Batal</a></div>
+            <label>@B.T("Bahasa Inggeris") <InputTextArea class="teks" @bind-Value="BorangT.TeksEn" required maxlength="1000" rows="3" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Simpan")</button> <a href="/pentadbiran/chatbot-awam">@B.T("Batal")</a></div>
         </EditForm>
     </section>
 }
 
 <section class="panel" id="teks">
-    <h2>Teks paparan</h2>
+    <h2>@B.T("Teks paparan")</h2>
     <table>
-        <thead><tr><th>Teks</th><th>Bahasa Melayu</th><th>Bahasa Inggeris</th><th>Dikemas kini</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Teks")</th><th>Bahasa Melayu</th><th>@B.T("Bahasa Inggeris")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
         <tbody>
             @foreach (var t in teks)
             {
                 <tr>
-                    <td><strong>@t.Keterangan</strong></td>
+                    <td><strong>@B.D(t.Keterangan)</strong></td>
                     <td class="kecil">@t.TeksMs</td>
                     <td class="kecil">@t.TeksEn</td>
                     <td class="kecil">@Label.Masa(t.DikemasKiniPada)<br />@t.DikemasKiniOleh</td>
-                    <td><a href="/pentadbiran/chatbot-awam?teks=@t.Kunci#borang-teks">Kemas kini</a></td>
+                    <td><a href="/pentadbiran/chatbot-awam?teks=@t.Kunci#borang-teks">@B.T("Kemas kini")</a></td>
                 </tr>
             }
         </tbody>
@@ -146,10 +145,10 @@
 </section>
 
 <section class="panel" id="cadangan">
-    <h2>Cadangan soalan</h2>
-    <p class="kecil">Butang soalan yang dipaparkan apabila perbualan baharu dibuka (paling banyak 8 yang aktif, mengikut susunan).</p>
+    <h2>@B.T("Cadangan soalan")</h2>
+    <p class="kecil">@B.T("Butang soalan yang dipaparkan apabila perbualan baharu dibuka (paling banyak 8 yang aktif, mengikut susunan).")</p>
     <table>
-        <thead><tr><th>Susunan</th><th>Bahasa Melayu</th><th>Bahasa Inggeris</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Susunan")</th><th>Bahasa Melayu</th><th>@B.T("Bahasa Inggeris")</th><th>@B.T("Status")</th><th></th></tr></thead>
         <tbody>
             @foreach (var c in cadangan)
             {
@@ -157,12 +156,12 @@
                     <td>@c.Susunan</td>
                     <td>@c.TeksMs</td>
                     <td>@c.TeksEn</td>
-                    <td>@(c.Aktif ? "Aktif" : "Tidak aktif")</td>
+                    <td>@(c.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                     <td>
-                        <a href="/pentadbiran/chatbot-awam?cadangan=@c.Id#borang-cadangan">Kemas kini</a>
+                        <a href="/pentadbiran/chatbot-awam?cadangan=@c.Id#borang-cadangan">@B.T("Kemas kini")</a>
                         <form method="post" @formname="@($"padam-cadangan-{c.Id}")" @onsubmit="() => PadamCadanganAsync(c.Id)" data-enhance="false" class="sebaris">
                             <AntiforgeryToken />
-                            <button type="submit" class="kecil bahaya" data-sahkan="Padam cadangan ini?">Padam</button>
+                            <button type="submit" class="kecil bahaya" data-sahkan="@B.T("Padam cadangan ini?")">@B.T("Padam")</button>
                         </form>
                     </td>
                 </tr>
@@ -171,14 +170,14 @@
     </table>
     <EditForm Model="BorangC" FormName="cadangan" OnSubmit="SimpanCadanganAsync" Enhance="false" class="borang" id="borang-cadangan">
         <input type="hidden" name="BorangC.Id" value="@BorangC.Id" />
-        <h3>@(BorangC.Id is null ? "Cadangan baharu" : "Kemas kini cadangan")</h3>
+        <h3>@(BorangC.Id is null ? B.T("Cadangan baharu") : B.T("Kemas kini cadangan"))</h3>
         <label>Bahasa Melayu <InputText @bind-Value="BorangC.TeksMs" required maxlength="200" /></label>
-        <label>Bahasa Inggeris <InputText @bind-Value="BorangC.TeksEn" required maxlength="200" /></label>
+        <label>@B.T("Bahasa Inggeris") <InputText @bind-Value="BorangC.TeksEn" required maxlength="200" /></label>
         <div class="dua-medan">
-            <label>Susunan <InputNumber @bind-Value="BorangC.Susunan" min="0" max="32000" /></label>
-            <label class="pilihan"><InputCheckbox @bind-Value="BorangC.Aktif" /> Aktif</label>
+            <label>@B.T("Susunan") <InputNumber @bind-Value="BorangC.Susunan" min="0" max="32000" /></label>
+            <label class="pilihan"><InputCheckbox @bind-Value="BorangC.Aktif" /> @B.T("Aktif")</label>
         </div>
-        <div class="tindakan"><button type="submit">Simpan</button> @if (BorangC.Id is not null) { <a href="/pentadbiran/chatbot-awam#cadangan">Batal</a> }</div>
+        <div class="tindakan"><button type="submit">@B.T("Simpan")</button> @if (BorangC.Id is not null) { <a href="/pentadbiran/chatbot-awam#cadangan">@B.T("Batal")</a> }</div>
     </EditForm>
 </section>
 
@@ -250,7 +249,7 @@
         if (h.Berjaya)
         {
             PmhsAiClient.LupakanStatusAwam();
-            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Teks disimpan.")}#teks");
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString(B.T("Teks disimpan."))}#teks");
             return;
         }
         ralat = h.Ralat;
@@ -262,7 +261,7 @@
         if (h.Berjaya)
         {
             PmhsAiClient.LupakanStatusAwam();
-            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Cadangan soalan disimpan.")}#cadangan");
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString(B.T("Cadangan soalan disimpan."))}#cadangan");
             return;
         }
         ralat = h.Ralat;
@@ -274,7 +273,7 @@
         if (h.Berjaya)
         {
             PmhsAiClient.LupakanStatusAwam();
-            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString("Cadangan dipadam.")}#cadangan");
+            Nav.NavigateTo($"/pentadbiran/chatbot-awam?mesej={Uri.EscapeDataString(B.T("Cadangan dipadam."))}#cadangan");
         }
         else
         {

@@ -3,38 +3,38 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 
-<PageTitle>Teksi &amp; kereta sewa · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Teksi & kereta sewa · PMHS 2.0")</PageTitle>
 
-<h1>Teksi &amp; kereta sewa</h1>
+<h1>@B.T("Teksi & kereta sewa")</h1>
 
 @if (data is not null)
 {
     var r = data.Ringkasan;
     <div class="kad-kpi">
-        <div class="kad"><span>Kenderaan berdaftar</span><span class="nilai">@r.Jumlah</span><span class="kecil">Teksi @r.Teksi · Kereta sewa @r.KeretaSewa</span></div>
-        <div class="kad bergerak"><span>Strim telematik aktif</span><span class="nilai">@Peratus(r.PeratusGpsAktif)</span><span class="kecil">@r.GpsAktif kenderaan</span></div>
-        <div class="kad"><span>Perjalanan hari ini</span><span class="nilai">@r.PerjalananHariIni</span><span class="kecil">@Label.Ringgit(r.TambangHariIniSen) tambang</span></div>
-        <div class="kad amaran"><span>Amaran hari ini</span><span class="nilai">@r.AmaranHariIni</span><span class="kecil">@r.KenderaanBeramaran kenderaan</span></div>
+        <div class="kad"><span>@B.T("Kenderaan berdaftar")</span><span class="nilai">@r.Jumlah</span><span class="kecil">@B.F("Teksi {0} · Kereta sewa {1}", r.Teksi, r.KeretaSewa)</span></div>
+        <div class="kad bergerak"><span>@B.T("Strim telematik aktif")</span><span class="nilai">@Peratus(r.PeratusGpsAktif)</span><span class="kecil">@B.F("{0} kenderaan", r.GpsAktif)</span></div>
+        <div class="kad"><span>@B.T("Perjalanan hari ini")</span><span class="nilai">@r.PerjalananHariIni</span><span class="kecil">@B.F("{0} tambang", Label.Ringgit(r.TambangHariIniSen))</span></div>
+        <div class="kad amaran"><span>@B.T("Amaran hari ini")</span><span class="nilai">@r.AmaranHariIni</span><span class="kecil">@B.F("{0} kenderaan", r.KenderaanBeramaran)</span></div>
     </div>
 }
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Carian <input type="search" name="carian" value="@Carian" placeholder="No. pendaftaran, syarikat, pemandu" /></label>
+        <label>@B.T("Carian") <input type="search" name="carian" value="@Carian" placeholder="@B.T("No. pendaftaran, syarikat, pemandu")" /></label>
         <label>
-            Kategori
+            @B.T("Kategori")
             <select name="kategori">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var (kod, nama, _) in kategori)
                 {
-                    <option value="@kod" selected="@(Kategori == kod)">@kod · @nama</option>
+                    <option value="@kod" selected="@(Kategori == kod)">@kod · @B.D(nama)</option>
                 }
             </select>
         </label>
         <label>
-            Negeri (kedudukan terkini)
+            @B.T("Negeri (kedudukan terkini)")
             <select name="negeri">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var n in negeri)
                 {
                     <option value="@n.Kod" selected="@(Negeri == n.Kod)">@n.Nama</option>
@@ -44,71 +44,70 @@
         <label>
             GPS
             <select name="gps">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var g in new[] { "AKTIF", "TIDAK_AKTIF", "TIADA" })
                 {
                     <option value="@g" selected="@(Gps == g)">@Label.StatusGps(g)</option>
                 }
             </select>
         </label>
-        <label class="pilihan"><input type="checkbox" name="amaran" value="true" checked="@Amaran" /> Ada amaran hari ini</label>
+        <label class="pilihan"><input type="checkbox" name="amaran" value="true" checked="@Amaran" /> @B.T("Ada amaran hari ini")</label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Tapis</button>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
 
     @if (data is null || data.Kenderaan.Count == 0)
     {
-        <p>Tiada teksi atau kereta sewa. Daftarkan kenderaan dengan kategori permit TB, TE, TLT, KS atau KSPS di <a href="/pentadbiran/kenderaan">Kenderaan</a>.</p>
+        <p>@B.T("Tiada teksi atau kereta sewa. Daftarkan kenderaan dengan kategori permit TB, TE, TLT, KS atau KSPS di") <a href="/pentadbiran/kenderaan">@B.T("Kenderaan")</a>.</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="repositori-teksi">
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Pemandu &amp; PSV</th><th>GPS &amp; kawasan</th><th>Permit / PUSPAKOM</th>
-                    <th>Hari ini</th><th>Amaran hari ini</th><th>Tindakan</th></tr></thead>
+                <thead><tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Pemandu & PSV")</th><th>@B.T("GPS & kawasan")</th><th>@B.T("Permit / PUSPAKOM")</th>
+                    <th>@B.T("Hari ini")</th><th>@B.T("Amaran hari ini")</th><th>@B.T("Tindakan")</th></tr></thead>
                 <tbody>
                     @foreach (var k in data.Kenderaan)
                     {
                         <tr class="@(k.AmaranHariIni > 0 ? "baris-ralat" : "")">
                             <td><strong>@k.NoPendaftaran</strong><br /><span class="label-kecil">@k.Kategori</span> <span class="kecil">@NamaKategori(k.Kategori)</span></td>
                             <td>@(k.NamaSyarikat ?? k.SyarikatId)</td>
-                            <td>@(k.NamaPemandu ?? "Tiada penugasan")<br />
+                            <td>@(k.NamaPemandu ?? B.T("Tiada penugasan"))<br />
                                 @if (k.NamaPemandu is not null)
                                 {
-                                    <span class="@Label.KelasLesen(k.StatusPsv)">PSV @Label.StatusLesen(k.StatusPsv)</span> <span class="kecil">@Label.Tarikh(k.PsvLuput)</span>
+                                    <span class="@Label.KelasLesen(k.StatusPsv)">@B.F("PSV {0}", Label.StatusLesen(k.StatusPsv))</span> <span class="kecil">@Label.Tarikh(k.PsvLuput)</span>
                                 }
                             </td>
                             <td><span class="@Label.KelasGps(k.StatusGps)">@Label.StatusGps(k.StatusGps)</span><br />
                                 @if (k.Latitud is { } lat && k.Longitud is { } lon)
                                 {
-                                    <span class="kecil">@(k.Daerah ?? "-"), @(k.Negeri ?? "di luar sempadan")
-                                        · @((k.KelajuanKmj ?? 0).ToString("0", CultureInfo.InvariantCulture)) km/j · @Label.Jam(k.MasaKedudukan)</span>
+                                    <span class="kecil">@B.F("{0}, {1} · {2} km/j · {3}", k.Daerah ?? "-", k.Negeri ?? B.T("di luar sempadan"), (k.KelajuanKmj ?? 0).ToString("0", CultureInfo.InvariantCulture), Label.Jam(k.MasaKedudukan))</span>
                                 }
                             </td>
                             <td>Permit <span class="@Label.KelasDokumen(k.StatusPermit)">@Label.StatusDokumen(k.StatusPermit)</span><br />
                                 PUSPAKOM <span class="@Label.KelasDokumen(k.StatusPuspakom)">@Label.StatusDokumen(k.StatusPuspakom)</span></td>
-                            <td>@k.PerjalananHariIni perjalanan<br /><span class="kecil">@Label.Km(k.KmHariIni) km · @Label.Ringgit(k.TambangHariIniSen)</span></td>
+                            <td>@B.F("{0} perjalanan", k.PerjalananHariIni)<br /><span class="kecil">@Label.Km(k.KmHariIni) km · @Label.Ringgit(k.TambangHariIniSen)</span></td>
                             <td>
                                 @if (k.AmaranHariIni > 0)
                                 {
-                                    <strong>@k.AmaranHariIni</strong> <span><NamaKod Kategori="jenis_amaran" Kod="@(k.AmaranTerakhirJenis ?? "")" Lalai="@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")" /></span><br /><span class="kecil">@k.AmaranTerakhirMesej</span>
+                                    <strong>@k.AmaranHariIni</strong> <span><NamaKod Kategori="jenis_amaran" Kod="@(k.AmaranTerakhirJenis ?? "")" Lalai="@Label.JenisAmaran(k.AmaranTerakhirJenis ?? "")" /></span><br /><span class="kecil">@B.D(k.AmaranTerakhirMesej)</span>
                                 }
                                 else
                                 {
-                                    <span class="kecil">Tiada</span>
+                                    <span class="kecil">@B.T("Tiada")</span>
                                 }
                             </td>
                             <td>
-                                <a href="/teksi/perjalanan?no=@k.NoPendaftaran">Perjalanan</a><br />
-                                <a href="@JejakHariIni(k.NoPendaftaran)">Peta jejak</a>
+                                <a href="/teksi/perjalanan?no=@k.NoPendaftaran">@B.T("Perjalanan")</a><br />
+                                <a href="@JejakHariIni(k.NoPendaftaran)">@B.T("Peta jejak")</a>
                                 @if (k.PemanduId is { } pid)
                                 {
-                                    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad"><br /><a href="/pemandu/@pid">Profil pemandu</a></AuthorizeView>
+                                    <AuthorizeView Roles="@Label.PegawaiApad" Context="apad"><br /><a href="/pemandu/@pid">@B.T("Profil pemandu")</a></AuthorizeView>
                                 }
                                 <AuthorizeView Roles="@Label.UrusTeksi" Context="apad">
-                                    <br /><a href="/teksi/notifikasi?no=@k.NoPendaftaran&amaran=@k.AmaranTerakhirId">Hantar notifikasi</a>
+                                    <br /><a href="/teksi/notifikasi?no=@k.NoPendaftaran&amaran=@k.AmaranTerakhirId">@B.T("Hantar notifikasi")</a>
                                 </AuthorizeView>
                             </td>
                         </tr>
@@ -117,9 +116,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Perjalanan dan tambang datang daripada meter teksi melalui penyedia telematik. Tambang disemak dengan <a href="/teksi/tarif">tarif</a>; jarak meter
-        dibandingkan dengan jejak GPS hab. Negeri/daerah ikut sempadan yang diimport di <a href="/teksi/kawasan">Laporan kawasan</a>.
-        GUESS: kod kategori permit TB/TE/TLT/KS/KSPS; teksi lapangan terbang, kereta sewa antara bandar dan pandu sendiri tiada tarif meter.</p>
+    <p class="bantuan">@B.T("Perjalanan dan tambang datang daripada meter teksi melalui penyedia telematik. Tambang disemak dengan") <a href="/teksi/tarif">@B.T("tarif")</a>@B.T("; jarak meter dibandingkan dengan jejak GPS hab. Negeri/daerah ikut sempadan yang diimport di") <a href="/teksi/kawasan">@B.T("Laporan kawasan")</a>@B.T(". GUESS: kod kategori permit TB/TE/TLT/KS/KSPS; teksi lapangan terbang, kereta sewa antara bandar dan pandu sendiri tiada tarif meter.")</p>
 </section>
 
 @code {
@@ -143,7 +140,7 @@
 
     private IReadOnlyList<KategoriTeksi> kategori = [];
 
-    private string NamaKategori(string? kod) => kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod ?? "-";
+    private string NamaKategori(string? kod) => B.D(kategori.FirstOrDefault(k => k.Kod == kod)?.Nama ?? kod ?? "-");
 
     protected override async Task OnInitializedAsync()
     {

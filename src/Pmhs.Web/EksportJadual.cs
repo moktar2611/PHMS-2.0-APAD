@@ -92,7 +92,7 @@ public static class EksportJadual
     }
 
     private static Jadual Bina(List<string> lajur, List<Dictionary<int, string?>> baris, bool terpotong) =>
-        new(lajur.Select(Tajuk).ToList(),
+        new(lajur.Select(TajukLajur).ToList(),
             baris.Select(b => (IReadOnlyList<string?>)Enumerable.Range(0, lajur.Count).Select(i => b.GetValueOrDefault(i)).ToList()).ToList(),
             terpotong);
 
@@ -134,7 +134,7 @@ public static class EksportJadual
                 if (p.Name is "geoJson" or "geometri" or "laluanGeoJson" or "tandatangan") continue;
                 var kunci = awalan.Length == 0 ? p.Name : $"{awalan}.{p.Name}";
                 if (p.Value.ValueKind == JsonValueKind.Object && awalan.Length == 0) Ratakan(p.Value, kunci, b, lajur, indeks);
-                else Letak(kunci, Nilai(p.Value), b, lajur, indeks);
+                else Letak(kunci, TerjemahanJson.MedanTeks(p.Name) ? Bahasa.KiniD(Nilai(p.Value)) : Nilai(p.Value), b, lajur, indeks);
             }
             return;
         }
@@ -155,8 +155,8 @@ public static class EksportJadual
     private static string? Nilai(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.Null or JsonValueKind.Undefined => null,
-        JsonValueKind.True => "Ya",
-        JsonValueKind.False => "Tidak",
+        JsonValueKind.True => Bahasa.Kini("Ya"),
+        JsonValueKind.False => Bahasa.Kini("Tidak"),
         JsonValueKind.String => MasaTempatan(v.GetString()),
         JsonValueKind.Number => v.GetRawText(),
         JsonValueKind.Array => string.Join("; ", v.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.Object ? x.GetRawText() : Nilai(x))),
@@ -187,6 +187,9 @@ public static class EksportJadual
         return sb.ToString();
     }
 
+    private static string TajukLajur(string kunci) =>
+        Tajuk(kunci) is var ms && Bahasa.KiniInggeris && TerjemahanEn.Lajur.TryGetValue(ms, out var en) ? en : ms;
+
     public static byte[] Csv(Jadual j)
     {
         var sb = new StringBuilder();
@@ -206,12 +209,12 @@ public static class EksportJadual
     public static byte[] Xlsx(Jadual j, string tajuk, string pengguna)
     {
         using var buku = new XLWorkbook();
-        var helaian = buku.AddWorksheet("Laporan");
+        var helaian = buku.AddWorksheet(Bahasa.Kini("Laporan"));
         helaian.Cell(1, 1).Value = tajuk;
         helaian.Cell(1, 1).Style.Font.Bold = true;
         helaian.Cell(1, 1).Style.Font.FontSize = 14;
-        helaian.Cell(2, 1).Value = $"PMHS 2.0 · Agensi Pengangkutan Awam Darat · dijana {DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)):dd/MM/yyyy HH:mm} oleh {pengguna}"
-            + (j.Terpotong ? $" · DIPOTONG pada {j.Baris.Count:N0} baris" : "");
+        helaian.Cell(2, 1).Value = Bahasa.KiniF("{0} · Agensi Pengangkutan Awam Darat · dijana {1:dd/MM/yyyy HH:mm} oleh {2}", "PMHS 2.0", DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)), pengguna)
+            + (j.Terpotong ? " · " + Bahasa.KiniF("DIPOTONG pada {0:N0} baris", j.Baris.Count) : "");
         for (var c = 0; c < j.Lajur.Count; c++)
         {
             var sel = helaian.Cell(4, c + 1);

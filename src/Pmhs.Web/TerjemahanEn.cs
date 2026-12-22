@@ -4,11 +4,19 @@ namespace Pmhs.Web;
 
 /// <summary>
 /// English text for <see cref="Bahasa"/>, keyed by the BM text written in the markup. Add an entry when a BM text in the
-/// layout or a public page changes; a missing entry shows the BM text.
+/// page changes; a missing entry shows the BM text.
 /// </summary>
-public static class TerjemahanEn
+public static partial class TerjemahanEn
 {
-    public static readonly IReadOnlyDictionary<string, string> Teks = new Dictionary<string, string>(StringComparer.Ordinal)
+    private static readonly Lazy<FrozenDictionary<string, string>> Semua = new(Gabung);
+
+    /// <summary>Every page text: signed-in pages (<c>TerjemahanEnStaf.cs</c>) and the layout and public pages (below).</summary>
+    public static IReadOnlyDictionary<string, string> Teks => Semua.Value;
+
+    private static FrozenDictionary<string, string> Gabung() =>
+        Staf.Concat(Awam).DistinctBy(kv => kv.Key).ToFrozenDictionary(StringComparer.Ordinal);
+
+    private static readonly Dictionary<string, string> Awam = new(StringComparer.Ordinal)
     {
         ["Ralat sistem"] = "System error",
         ["Permintaan anda tidak dapat diproses sekarang. Cuba sebentar lagi."] = "Your request could not be processed right now. Please try again shortly.",
@@ -105,7 +113,7 @@ public static class TerjemahanEn
         ["Kenderaan tidak selamat / kotor"] = "Unsafe / dirty vehicle",
         ["Keterangan"] = "Description",
         ["Kod QR ini tidak sah atau telah dibatalkan."] = "This QR code is invalid or has been cancelled.",
-        ["Kontrak"] = "Contracts",
+        ["Kontrak"] = "Contract",
         ["Kredit karbon"] = "Carbon credits",
         ["Kumpulan lesen"] = "Licence groups",
         ["Lain-lain"] = "Other",
@@ -252,5 +260,5 @@ public static class TerjemahanEn
         ["{0:0.0} / 5 ({1} penilaian)"] = "{0:0.0} / 5 ({1} ratings)",
         ["{0} bintang"] = "{0} stars",
         ["{0} insiden hentaman, {1} aduan berasas dalam {2} hari lepas"] = "{0} impact incidents, {1} substantiated complaints in the last {2} days",
-    }.ToFrozenDictionary(StringComparer.Ordinal);
+    };
 }

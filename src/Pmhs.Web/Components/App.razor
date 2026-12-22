@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Pmhs.Web.styles.css"]" />
     @* No <ImportMap />: no JS modules are used, and its inline script would need a CSP exception. *@
+    @* Before every other script: they call pmhsT() for their texts. *@
+    <script src="@Assets["js/bahasa.js"]"></script>
     <HeadOutlet />
 </head>
 

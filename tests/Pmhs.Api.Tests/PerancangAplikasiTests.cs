@@ -202,6 +202,15 @@ public sealed class PerancangAplikasiTests(ApiFactory factory) : IClassFixture<A
         return new DateTimeOffset(d.Year, d.Month, d.Day, d.Hour, d.Minute, 0, d.Offset);
     }
 
+    /// <summary>A time ahead that is still today in Malaysia, so tests about "today" also pass just before midnight.</summary>
+    private static DateTimeOffset NantiHariIni(int minit)
+    {
+        var kini = MinitPenuh(Kini());
+        var akhirHari = new DateTimeOffset(kini.Year, kini.Month, kini.Day, 23, 59, 0, kini.Offset);
+        var nanti = kini.AddMinutes(minit);
+        return nanti < akhirHari ? nanti : akhirHari;
+    }
+
     private static string Q(double v) => v.ToString(CultureInfo.InvariantCulture);
 
     [Fact]
@@ -417,7 +426,7 @@ public sealed class PerancangAplikasiTests(ApiFactory factory) : IClassFixture<A
         Assert.Equal("RNR", senarai[0].GetProperty("kategori").GetString());
 
         var h = new[] { await HentianAsync(4.60, 101.50), await HentianAsync(4.60, 101.51) };
-        await LaluanAsync(syarikat, h, MinitPenuh(Kini().AddMinutes(30)), bas: bas);
+        await LaluanAsync(syarikat, h, NantiHariIni(30), bas: bas);
         var tugasan = await Pemandu(kp).GetFromJsonAsync<Tugasan>("/api/aplikasi-pemandu/v1/tugasan", Json);
         Assert.Single(tugasan!.Bas);
     }
@@ -446,7 +455,7 @@ public sealed class PerancangAplikasiTests(ApiFactory factory) : IClassFixture<A
         var (id, kp, syarikat, bas) = await PemanduBertugasAsync();
         var penilai = factory.Services.GetRequiredService<PenilaiAplikasi>();
         var h = new[] { await HentianAsync(4.70, 101.50), await HentianAsync(4.70, 101.51) };
-        await LaluanAsync(syarikat, h, MinitPenuh(Kini().AddMinutes(40)), bas: bas);
+        await LaluanAsync(syarikat, h, NantiHariIni(40), bas: bas);
 
         // The trip starts (as the evaluator would record it) before the driver did any checklist.
         await using var conn = new NpgsqlConnection(factory.ConnectionString);

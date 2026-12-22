@@ -2,42 +2,42 @@
 @attribute [Authorize(Roles = Label.PentadbirSistem)]
 @inject PmhsApiClient Api
 
-<PageTitle>Jejak audit · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Jejak audit · PMHS 2.0")</PageTitle>
 
-<h1>Jejak audit</h1>
+<h1>@B.T("Jejak audit")</h1>
 
-<ButangEksport Sumber="@("api/pentadbiran/audit" + PmhsApiClient.Pertanyaan(("pelaku", Pelaku), ("tindakan", Tindakan), ("sasaran", Sasaran)))" Tajuk="Jejak audit" />
-<p>Rekod setiap perubahan yang dibuat melalui PMHS. Rekod tidak boleh diubah atau dipadam.</p>
+<ButangEksport Sumber="@("api/pentadbiran/audit" + PmhsApiClient.Pertanyaan(("pelaku", Pelaku), ("tindakan", Tindakan), ("sasaran", Sasaran)))" Tajuk="@B.T("Jejak audit")" />
+<p>@B.T("Rekod setiap perubahan yang dibuat melalui PMHS. Rekod tidak boleh diubah atau dipadam.")</p>
 
 <form method="get" class="penapis" data-enhance="false">
-    <label>Pelaku <input name="pelaku" value="@Pelaku" /></label>
+    <label>@B.T("Pelaku") <input name="pelaku" value="@Pelaku" /></label>
     <label>
-        Tindakan
+        @B.T("Tindakan")
         <select name="tindakan">
-            <option value="">Semua</option>
+            <option value="">@B.T("Semua")</option>
             @foreach (var t in Label.TindakanAudit)
             {
                 <option value="@t.Kod" selected="@(t.Kod == Tindakan)">@t.Nama</option>
             }
         </select>
     </label>
-    <label>Sasaran <input name="sasaran" value="@Sasaran" /></label>
-    <button type="submit">Tapis</button>
+    <label>@B.T("Sasaran") <input name="sasaran" value="@Sasaran" /></label>
+    <button type="submit">@B.T("Tapis")</button>
 </form>
 
 @if (halaman is null)
 {
-    <p>Memuatkan…</p>
+    <p>@B.T("Memuatkan…")</p>
 }
 else if (halaman.Rekod.Count == 0)
 {
-    <p>Tiada rekod.</p>
+    <p>@B.T("Tiada rekod.")</p>
 }
 else
 {
     <div class="jadual-skrol">
         <table data-testid="audit">
-            <thead><tr><th>Masa (MYT)</th><th>Pelaku</th><th>Tindakan</th><th>Sasaran</th><th>Alamat IP</th><th>Butiran</th></tr></thead>
+            <thead><tr><th>@B.T("Masa (MYT)")</th><th>@B.T("Pelaku")</th><th>@B.T("Tindakan")</th><th>@B.T("Sasaran")</th><th>@B.T("Alamat IP")</th><th>@B.T("Butiran")</th></tr></thead>
             <tbody>
                 @foreach (var r in halaman.Rekod)
                 {
@@ -50,7 +50,7 @@ else
                         <td>
                             @if (!string.IsNullOrEmpty(r.Butiran))
                             {
-                                <details><summary>Lihat</summary><pre>@r.Butiran</pre></details>
+                                <details><summary>@B.T("Lihat")</summary><pre>@r.Butiran</pre></details>
                             }
                         </td>
                     </tr>
@@ -58,15 +58,15 @@ else
             </tbody>
         </table>
     </div>
-    <nav class="halaman" aria-label="Halaman">
+    <nav class="halaman" aria-label="@B.T("Halaman")">
         @if (halaman.Halaman > 1)
         {
-            <a href="@Pautan(halaman.Halaman - 1)">« Sebelum</a>
+            <a href="@Pautan(halaman.Halaman - 1)">@B.T("« Sebelum")</a>
         }
-        <span>Halaman @halaman.Halaman</span>
+        <span>@B.F("Halaman {0}", halaman.Halaman)</span>
         @if (halaman.AdaSeterusnya)
         {
-            <a href="@Pautan(halaman.Halaman + 1)">Seterusnya »</a>
+            <a href="@Pautan(halaman.Halaman + 1)">@B.T("Seterusnya »")</a>
         }
     </nav>
 }

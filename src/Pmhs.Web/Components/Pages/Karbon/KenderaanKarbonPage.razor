@@ -3,57 +3,57 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 
-<PageTitle>Pelepasan kenderaan · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pelepasan kenderaan · PMHS 2.0")</PageTitle>
 
-<h1>Pelepasan karbon mengikut kenderaan</h1>
+<h1>@B.T("Pelepasan karbon mengikut kenderaan")</h1>
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Bulan <input type="month" name="bulan" value="@BulanTeks" /></label>
+        <label>@B.T("Bulan") <input type="month" name="bulan" value="@BulanTeks" /></label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
         <label>
-            Mod
+            @B.T("Mod")
             <select name="mod">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var m in mod)
                 {
-                    <option value="@m.Kod" selected="@(m.Kod == Mod)">@m.Nama</option>
+                    <option value="@m.Kod" selected="@(m.Kod == Mod)">@B.D(m.Nama)</option>
                 }
             </select>
         </label>
         <label>
-            Tenaga
+            @B.T("Tenaga")
             <select name="tenaga">
-                <option value="">Semua</option>
+                <option value="">@B.T("Semua")</option>
                 @foreach (var t in faktor.JenisTenaga)
                 {
-                    <option value="@t.Kod" selected="@(t.Kod == Tenaga)">@t.Nama</option>
+                    <option value="@t.Kod" selected="@(t.Kod == Tenaga)">@B.D(t.Nama)</option>
                 }
             </select>
         </label>
-        <label>No. pendaftaran <input type="search" name="carian" value="@Carian" class="pendek" /></label>
-        <button type="submit">Tapis</button>
-        <a href="/karbon/data/kenderaan.csv@(PmhsApiClient.Pertanyaan(("bulan", BulanTeks), ("syarikat", Syarikat), ("mod", Mod), ("tenaga", Tenaga)))">Muat turun CSV</a>
+        <label>@B.T("No. pendaftaran") <input type="search" name="carian" value="@Carian" class="pendek" /></label>
+        <button type="submit">@B.T("Tapis")</button>
+        <a href="/karbon/data/kenderaan.csv@(PmhsApiClient.Pertanyaan(("bulan", BulanTeks), ("syarikat", Syarikat), ("mod", Mod), ("tenaga", Tenaga)))">@B.T("Muat turun CSV")</a>
     </form>
 
     @if (senarai.Count == 0)
     {
-        <p>Tiada data pelepasan bagi penapis ini. Pelepasan dikira daripada data GPS telematik kenderaan berdaftar.</p>
+        <p>@B.T("Tiada data pelepasan bagi penapis ini. Pelepasan dikira daripada data GPS telematik kenderaan berdaftar.")</p>
     }
     else
     {
         <div class="kad-kpi">
-            <div class="kad"><span>Kenderaan</span><span class="nilai">@Label.Nombor(senarai.Count)</span></div>
-            <div class="kad"><span>Pelepasan</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgCo2e))</span></div>
+            <div class="kad"><span>@B.T("Kenderaan")</span><span class="nilai">@Label.Nombor(senarai.Count)</span></div>
+            <div class="kad"><span>@B.T("Pelepasan")</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgCo2e))</span></div>
             <div class="kad tiada"><span>Km</span><span class="nilai">@senarai.Sum(k => k.Km).ToString("N0", CultureInfo.InvariantCulture)</span></div>
-            <div class="kad bergerak"><span>Penjimatan</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgPenjimatan))</span></div>
+            <div class="kad bergerak"><span>@B.T("Penjimatan")</span><span class="nilai">@Label.Tan(senarai.Sum(k => k.KgPenjimatan))</span></div>
         </div>
         <div class="jadual-skrol">
             <table data-testid="karbon-kenderaan">
-                <thead><tr><th>No. pendaftaran</th><th>Syarikat</th><th>Mod</th><th>Tenaga</th><th>Tahun</th><th>Hari</th><th>Km</th>
-                    <th>Pelepasan (kg)</th><th>Garis dasar (kg)</th><th>Penjimatan (kg)</th><th>g/km</th></tr></thead>
+                <thead><tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Mod")</th><th>@B.T("Tenaga")</th><th>@B.T("Tahun")</th><th>@B.T("Hari")</th><th>Km</th>
+                    <th>@B.T("Pelepasan (kg)")</th><th>@B.T("Garis dasar (kg)")</th><th>@B.T("Penjimatan (kg)")</th><th>g/km</th></tr></thead>
                 <tbody>
                     @foreach (var k in senarai)
                     {
@@ -63,8 +63,8 @@
                             <td>@NamaMod(k.ModKod)</td>
                             <td>
                                 @NamaTenaga(k.JenisTenaga)
-                                @if (k.JenisTenagaDaftar is null) { <span class="label-kecil" title="Jenis tenaga belum didaftarkan; garis dasar mod digunakan">garis dasar</span> }
-                                @if (!k.AdaFaktor) { <span class="status amaran" title="Tiada faktor bagi tenaga ini dalam mod ini">tiada faktor</span> }
+                                @if (k.JenisTenagaDaftar is null) { <span class="label-kecil" title="@B.T("Jenis tenaga belum didaftarkan; garis dasar mod digunakan")">@B.T("garis dasar")</span> }
+                                @if (!k.AdaFaktor) { <span class="status amaran" title="@B.T("Tiada faktor bagi tenaga ini dalam mod ini")">@B.T("tiada faktor")</span> }
                             </td>
                             <td>@(k.TahunDibuat?.ToString(CultureInfo.InvariantCulture) ?? "-")</td>
                             <td>@k.Hari</td>
@@ -79,8 +79,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Penjimatan = pelepasan garis dasar (jarak yang sama dengan tenaga garis dasar mod) tolak pelepasan sebenar. Kenderaan elektrik, hibrid dan gas
-        menjana penjimatan yang menjadi asas kredit karbon pengendali.</p>
+    <p class="bantuan">@B.T("Penjimatan = pelepasan garis dasar (jarak yang sama dengan tenaga garis dasar mod) tolak pelepasan sebenar. Kenderaan elektrik, hibrid dan gas menjana penjimatan yang menjadi asas kredit karbon pengendali.")</p>
 </section>
 
 @code {
@@ -96,9 +95,9 @@
 
     private string BulanTeks => Bulan ?? Label.HariIni().ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    private string NamaMod(string kod) => mod.FirstOrDefault(m => m.Kod == kod).Nama ?? kod;
+    private string NamaMod(string kod) => B.D(mod.FirstOrDefault(m => m.Kod == kod).Nama ?? kod);
 
-    private string NamaTenaga(string? kod) => kod is null ? "-" : faktor.JenisTenaga.FirstOrDefault(t => t.Kod == kod)?.Nama ?? kod;
+    private string NamaTenaga(string? kod) => kod is null ? "-" : B.D(faktor.JenisTenaga.FirstOrDefault(t => t.Kod == kod)?.Nama ?? kod);
 
     protected override async Task OnInitializedAsync()
     {

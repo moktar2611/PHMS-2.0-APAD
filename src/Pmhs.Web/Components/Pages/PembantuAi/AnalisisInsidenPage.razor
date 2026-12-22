@@ -3,57 +3,56 @@
 @inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
-<PageTitle>Ringkasan punca insiden · Pembantu AI · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Ringkasan punca insiden · Pembantu AI · PMHS 2.0")</PageTitle>
 
 <div class="tajuk">
-    <h1><Ikon Nama="ai" /> Ringkasan punca insiden</h1>
-    <a href="/amaran?semua=true">Senarai amaran</a>
+    <h1><Ikon Nama="ai" /> @B.T("Ringkasan punca insiden")</h1>
+    <a href="/amaran?semua=true">@B.T("Senarai amaran")</a>
 </div>
 <SenaraiRalat Ralat="ralat" />
 
 @if (insiden is null)
 {
-    <p class="notis">Amaran tidak dijumpai atau anda tidak mempunyai akses kepadanya.</p>
+    <p class="notis">@B.T("Amaran tidak dijumpai atau anda tidak mempunyai akses kepadanya.")</p>
 }
 else
 {
     var a = insiden.Amaran;
     <section class="panel">
         <dl class="ai-amaran">
-            <dt>Masa (MYT)</dt><dd>@Label.Masa(a.Masa)</dd>
-            <dt>Kenderaan</dt><dd>@a.NoPendaftaran · @a.SyarikatId</dd>
-            <dt>Jenis</dt><dd><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /> · <span class="tahap-@a.Tahap.ToLowerInvariant()">@Label.Tahap(a.Tahap)</span></dd>
-            <dt>Butiran</dt><dd>@a.Mesej</dd>
+            <dt>@B.T("Masa (MYT)")</dt><dd>@Label.Masa(a.Masa)</dd>
+            <dt>@B.T("Kenderaan")</dt><dd>@a.NoPendaftaran · @a.SyarikatId</dd>
+            <dt>@B.T("Jenis")</dt><dd><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /> · <span class="tahap-@a.Tahap.ToLowerInvariant()">@Label.Tahap(a.Tahap)</span></dd>
+            <dt>@B.T("Butiran")</dt><dd>@B.D(a.Mesej)</dd>
         </dl>
-        <p><a href="@PautanMainSemula(a)">@(a.RakamanId is null ? "Main semula jejak ±5 minit" : "Playback rakaman hentaman")</a></p>
+        <p><a href="@PautanMainSemula(a)">@(a.RakamanId is null ? B.T("Main semula jejak ±5 minit") : B.T("Playback rakaman hentaman"))</a></p>
     </section>
 
     <section class="panel">
-        <h2>Analisis AI</h2>
+        <h2>@B.T("Analisis AI")</h2>
         @if (insiden.Analisis is { } h)
         {
             <div class="ai-hasil">
                 <div class="ai-teks" data-md>@h.Kandungan</div>
             </div>
-            <p class="kecil">Dijana oleh @h.DiciptaOleh, @Label.Masa(h.DiciptaPada) · model @h.Model</p>
+            <p class="kecil">@B.F("Dijana oleh {0}, {1} · model {2}", h.DiciptaOleh, Label.Masa(h.DiciptaPada), h.Model)</p>
         }
         else
         {
-            <p>Belum ada analisis untuk amaran ini.</p>
+            <p>@B.T("Belum ada analisis untuk amaran ini.")</p>
         }
         @if (boleh)
         {
             <form method="post" @formname="jana" @onsubmit="JanaAsync" data-enhance="false" data-ai-jana>
                 <AntiforgeryToken />
-                <button type="submit">@(insiden.Analisis is null ? "Jana ringkasan AI" : "Jana semula")</button>
+                <button type="submit">@(insiden.Analisis is null ? B.T("Jana ringkasan AI") : B.T("Jana semula"))</button>
             </form>
         }
         else
         {
-            <p class="kecil">Fungsi ini tidak dibuka untuk peranan anda, atau dimatikan oleh pentadbir.</p>
+            <p class="kecil">@B.T("Fungsi ini tidak dibuka untuk peranan anda, atau dimatikan oleh pentadbir.")</p>
         }
-        <p class="bantuan">AI hanya menggunakan data amaran, GPS 10 minit sebelum hingga 5 minit selepas, amaran lain kenderaan yang sama dalam 2 jam
-            dan ringkasan rakaman hentaman. Identiti pemandu tidak dihantar. Ini cadangan untuk membantu siasatan, bukan keputusan.</p>
+        <p class="bantuan">@B.T("AI hanya menggunakan data amaran, GPS 10 minit sebelum hingga 5 minit selepas, amaran lain kenderaan yang sama dalam 2 jam dan ringkasan rakaman hentaman. Identiti pemandu tidak dihantar. Ini cadangan untuk membantu siasatan, bukan keputusan.")</p>
     </section>
 }
 

@@ -4,10 +4,10 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>@(Baru ? "Tambah pengguna" : "Kemas kini pengguna") · PMHS 2.0</PageTitle>
+<PageTitle>@(Baru ? B.T("Tambah pengguna") : B.T("Kemas kini pengguna")) · PMHS 2.0</PageTitle>
 
-<p><a href="/pentadbiran/pengguna">« Senarai pengguna</a></p>
-<h1>@(Baru ? "Tambah pengguna" : $"Pengguna: {pengguna?.NamaPengguna}")</h1>
+<p><a href="/pentadbiran/pengguna">@B.T("« Senarai pengguna")</a></p>
+<h1>@(Baru ? B.T("Tambah pengguna") : B.F("Pengguna: {0}", pengguna?.NamaPengguna))</h1>
 
 <Notis Mesej="@mesej" />
 <SenaraiRalat Ralat="ralat" />
@@ -15,41 +15,40 @@
 @if (kataLaluanSementara is not null)
 {
     <div class="notis penting" role="status" data-testid="kata-laluan-sementara">
-        <p><strong>Kata laluan sementara:</strong> <code>@kataLaluanSementara</code></p>
-        <p>Serahkan kepada pengguna melalui saluran selamat. Kata laluan ini tidak akan dipaparkan lagi.
-            Pengguna mesti menukar kata laluan dan mendaftar aplikasi pengesah (2FA) semasa log masuk pertama.</p>
+        <p><strong>@B.T("Kata laluan sementara:")</strong> <code>@kataLaluanSementara</code></p>
+        <p>@B.T("Serahkan kepada pengguna melalui saluran selamat. Kata laluan ini tidak akan dipaparkan lagi. Pengguna mesti menukar kata laluan dan mendaftar aplikasi pengesah (2FA) semasa log masuk pertama.")</p>
         @if (Baru)
         {
-            <p><a href="/pentadbiran/pengguna">Kembali ke senarai pengguna</a></p>
+            <p><a href="/pentadbiran/pengguna">@B.T("Kembali ke senarai pengguna")</a></p>
         }
     </div>
 }
 
 @if (!Baru && pengguna is null && ralat is null)
 {
-    <p>Pengguna tidak dijumpai.</p>
+    <p>@B.T("Pengguna tidak dijumpai.")</p>
 }
 else if (!(Baru && kataLaluanSementara is not null))
 {
     <EditForm Model="Borang" FormName="pengguna" OnSubmit="SimpanAsync" Enhance="false" class="borang">
         <label>
-            Nama pengguna
+            @B.T("Nama pengguna")
             @if (Baru)
             {
                 <InputText @bind-Value="Borang.NamaPengguna" autocomplete="off" required />
-                <span class="bantuan">Huruf kecil, nombor, titik, sempang atau garis bawah. Tidak boleh ditukar kemudian.</span>
+                <span class="bantuan">@B.T("Huruf kecil, nombor, titik, sempang atau garis bawah. Tidak boleh ditukar kemudian.")</span>
             }
             else
             {
                 <input value="@pengguna?.NamaPengguna" disabled />
             }
         </label>
-        <label>Nama pertama <InputText @bind-Value="Borang.NamaPertama" required /></label>
-        <label>Nama akhir <InputText @bind-Value="Borang.NamaAkhir" /></label>
-        <label>Emel <InputText type="email" @bind-Value="Borang.Emel" required /></label>
+        <label>@B.T("Nama pertama") <InputText @bind-Value="Borang.NamaPertama" required /></label>
+        <label>@B.T("Nama akhir") <InputText @bind-Value="Borang.NamaAkhir" /></label>
+        <label>@B.T("Emel") <InputText type="email" @bind-Value="Borang.Emel" required /></label>
 
         <fieldset>
-            <legend>Peranan</legend>
+            <legend>@B.T("Peranan")</legend>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PentadbirSistem" /> @Label.Peranan[0].Nama <span class="bantuan">@Label.Peranan[0].Keterangan</span></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiBppp" /> @Label.Peranan[1].Nama <span class="bantuan">@Label.Peranan[1].Keterangan</span></label>
             <label class="pilihan"><InputCheckbox @bind-Value="Borang.PegawaiBat" /> @Label.Peranan[2].Nama <span class="bantuan">@Label.Peranan[2].Keterangan</span></label>
@@ -58,9 +57,9 @@ else if (!(Baru && kataLaluanSementara is not null))
         </fieldset>
 
         <label>
-            Syarikat (untuk pengendali syarikat sahaja)
+            @B.T("Syarikat (untuk pengendali syarikat sahaja)")
             <InputSelect @bind-Value="Borang.SyarikatId">
-                <option value="">— Tiada —</option>
+                <option value="">@B.T("— Tiada —")</option>
                 @foreach (var s in syarikat)
                 {
                     <option value="@s.Id">@s.Id · @s.Nama</option>
@@ -68,34 +67,34 @@ else if (!(Baru && kataLaluanSementara is not null))
             </InputSelect>
         </label>
 
-        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Akaun aktif</label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Akaun aktif")</label>
 
         <div class="tindakan">
-            <button type="submit">@(Baru ? "Cipta pengguna" : "Simpan perubahan")</button>
+            <button type="submit">@(Baru ? B.T("Cipta pengguna") : B.T("Simpan perubahan"))</button>
         </div>
     </EditForm>
 
     @if (!Baru && pengguna is not null)
     {
         <section class="panel">
-            <h2>Keselamatan akaun</h2>
+            <h2>@B.T("Keselamatan akaun")</h2>
             <dl>
-                <dt>Aplikasi pengesah (2FA)</dt><dd>@(pengguna.Ada2Fa ? "Didaftar" : "Belum didaftar")</dd>
-                <dt>Tindakan wajib</dt><dd>@(pengguna.TindakanWajib.Count == 0 ? "-" : string.Join(", ", pengguna.TindakanWajib))</dd>
-                <dt>Dicipta</dt><dd>@Label.Masa(pengguna.DiciptaPada)</dd>
+                <dt>@B.T("Aplikasi pengesah (2FA)")</dt><dd>@(pengguna.Ada2Fa ? B.T("Didaftar") : B.T("Belum didaftar"))</dd>
+                <dt>@B.T("Tindakan wajib")</dt><dd>@(pengguna.TindakanWajib.Count == 0 ? "-" : string.Join(", ", pengguna.TindakanWajib))</dd>
+                <dt>@B.T("Dicipta")</dt><dd>@Label.Masa(pengguna.DiciptaPada)</dd>
             </dl>
             <div class="tindakan">
                 <form method="post" @formname="kata-laluan" @onsubmit="SetSemulaKataLaluanAsync" data-enhance="false">
                     <AntiforgeryToken />
-                    <button type="submit">Set semula kata laluan</button>
+                    <button type="submit">@B.T("Set semula kata laluan")</button>
                 </form>
                 <form method="post" @formname="2fa" @onsubmit="SetSemula2FaAsync" data-enhance="false">
                     <AntiforgeryToken />
-                    <button type="submit">Set semula 2FA (telefon hilang)</button>
+                    <button type="submit">@B.T("Set semula 2FA (telefon hilang)")</button>
                 </form>
             </div>
-            <p class="bantuan">Kedua-dua tindakan menamatkan semua sesi pengguna dan direkodkan dalam jejak audit.</p>
-            <p><a href="/pentadbiran/audit?sasaran=@Uri.EscapeDataString(pengguna.NamaPengguna)">Lihat jejak audit pengguna ini</a></p>
+            <p class="bantuan">@B.T("Kedua-dua tindakan menamatkan semua sesi pengguna dan direkodkan dalam jejak audit.")</p>
+            <p><a href="/pentadbiran/audit?sasaran=@Uri.EscapeDataString(pengguna.NamaPengguna)">@B.T("Lihat jejak audit pengguna ini")</a></p>
         </section>
     }
 }
@@ -135,7 +134,7 @@ else if (!(Baru && kataLaluanSementara is not null))
             if (h.Berjaya)
             {
                 kataLaluanSementara = h.Nilai!.KataLaluanSementara;
-                mesej = $"Pengguna {masuk.NamaPengguna.Trim().ToLowerInvariant()} dicipta.";
+                mesej = B.F("Pengguna {0} dicipta.", masuk.NamaPengguna.Trim().ToLowerInvariant());
                 return;
             }
             ralat = h.Ralat;
@@ -145,7 +144,7 @@ else if (!(Baru && kataLaluanSementara is not null))
         var k = await Api.KemasKiniPenggunaAsync(Id!, masuk with { NamaPengguna = pengguna?.NamaPengguna ?? "" });
         if (k.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/pengguna?mesej={Uri.EscapeDataString($"Pengguna {pengguna?.NamaPengguna} dikemas kini.")}");
+            Nav.NavigateTo($"/pentadbiran/pengguna?mesej={Uri.EscapeDataString(B.F("Pengguna {0} dikemas kini.", pengguna?.NamaPengguna))}");
             return;
         }
         ralat = k.Ralat;
@@ -157,7 +156,7 @@ else if (!(Baru && kataLaluanSementara is not null))
         if (h.Berjaya)
         {
             kataLaluanSementara = h.Nilai;
-            mesej = "Kata laluan diset semula. Semua sesi pengguna telah ditamatkan.";
+            mesej = B.T("Kata laluan diset semula. Semua sesi pengguna telah ditamatkan.");
         }
         else
         {
@@ -171,7 +170,7 @@ else if (!(Baru && kataLaluanSementara is not null))
         if (h.Berjaya)
         {
             pengguna = await Api.PenggunaAsync(Id!);
-            mesej = "2FA diset semula. Pengguna akan diminta mendaftar aplikasi pengesah semasa log masuk seterusnya.";
+            mesej = B.T("2FA diset semula. Pengguna akan diminta mendaftar aplikasi pengesah semasa log masuk seterusnya.");
         }
         else
         {

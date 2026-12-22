@@ -3,19 +3,19 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Carian pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Carian pemandu · PMHS 2.0")</PageTitle>
 
-<h1>Carian pemandu</h1>
+<h1>@B.T("Carian pemandu")</h1>
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>Carian baharu</h2>
+    <h2>@B.T("Carian baharu")</h2>
     <EditForm Model="Borang" FormName="carian" OnSubmit="CariAsync" Enhance="false" class="borang">
-        <label>No. kad pengenalan pemandu <InputText @bind-Value="Borang.NoKp" required placeholder="cth. 900101-14-5678" /></label>
+        <label>@B.T("No. kad pengenalan pemandu") <InputText @bind-Value="Borang.NoKp" required placeholder="@B.T("cth. 900101-14-5678")" /></label>
         <label>
-            Tujuan carian
+            @B.T("Tujuan carian")
             <InputSelect @bind-Value="Borang.Tujuan" required>
-                <option value="">-- Pilih --</option>
+                <option value="">@B.T("-- Pilih --")</option>
                 @foreach (var t in Label.TujuanCarian)
                 {
                     <option value="@t.Kod">@t.Nama</option>
@@ -24,25 +24,23 @@
         </label>
         <label class="pilihan">
             <InputCheckbox @bind-Value="Borang.Akuan" />
-            Saya mengaku carian ini untuk tujuan yang dinyatakan sahaja, dengan pengetahuan pemandu, dan bersetuju dengan caj carian
-            yang akan dimasukkan ke dalam bil bulanan syarikat.
+            @B.T("Saya mengaku carian ini untuk tujuan yang dinyatakan sahaja, dengan pengetahuan pemandu, dan bersetuju dengan caj carian yang akan dimasukkan ke dalam bil bulanan syarikat.")
         </label>
-        <div class="tindakan"><button type="submit">Cari</button></div>
+        <div class="tindakan"><button type="submit">@B.T("Cari")</button></div>
     </EditForm>
-    <p class="bantuan">Carian yang menjumpai rekod dicaj (GUESS: RM 5.00 setiap carian, ditetapkan oleh APAD). Carian tanpa padanan tidak dicaj.
-        Keputusan boleh dibuka semula tanpa caj dalam tempoh 24 jam. Anda menerima ringkasan prestasi sahaja, bukan rekod penuh.</p>
+    <p class="bantuan">@B.T("Carian yang menjumpai rekod dicaj (GUESS: RM 5.00 setiap carian, ditetapkan oleh APAD). Carian tanpa padanan tidak dicaj. Keputusan boleh dibuka semula tanpa caj dalam tempoh 24 jam. Anda menerima ringkasan prestasi sahaja, bukan rekod penuh.")</p>
 </section>
 
 @if (hasil is not null)
 {
     <section class="panel" data-testid="hasil-carian">
         <div class="tajuk">
-            <h2>Keputusan carian #@hasil.CarianId</h2>
-            <span class="kecil">@(hasil.CajBaharu ? $"Caj: {Label.Ringgit(hasil.CajSen)}" : "Tiada caj baharu") · boleh dilihat hingga @Label.Masa(hasil.BolehDilihatHingga)</span>
+            <h2>@B.F("Keputusan carian #{0}", hasil.CarianId)</h2>
+            <span class="kecil">@B.F("{0} · boleh dilihat hingga {1}", hasil.CajBaharu ? B.F("Caj: {0}", Label.Ringgit(hasil.CajSen)) : B.T("Tiada caj baharu"), Label.Masa(hasil.BolehDilihatHingga))</span>
         </div>
         @if (!hasil.Dijumpai)
         {
-            <p>Tiada pemandu dengan no. kad pengenalan ini dalam Pangkalan Data Pemandu. Carian ini tidak dicaj.</p>
+            <p>@B.T("Tiada pemandu dengan no. kad pengenalan ini dalam Pangkalan Data Pemandu. Carian ini tidak dicaj.")</p>
         }
     </section>
     @if (hasil.Ringkasan is { } r)
@@ -52,24 +50,24 @@
 }
 
 <section class="panel">
-    <h2>Sejarah carian syarikat</h2>
+    <h2>@B.T("Sejarah carian syarikat")</h2>
     @if (sejarah.Count == 0)
     {
-        <p>Belum ada carian.</p>
+        <p>@B.T("Belum ada carian.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>#</th><th>Masa</th><th>Pengguna</th><th>Tujuan</th><th>Pemandu</th><th>Caj</th><th>Bil</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>@B.T("Masa")</th><th>@B.T("Pengguna")</th><th>@B.T("Tujuan")</th><th>@B.T("Pemandu")</th><th>@B.T("Caj")</th><th>@B.T("Bil")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var c in sejarah)
                     {
                         <tr>
                             <td>@c.Id</td><td>@Label.Masa(c.Masa)</td><td>@c.Pengguna</td><td>@Label.Tujuan(c.Tujuan)</td>
-                            <td>@(c.NamaPemandu is null ? "Tiada padanan" : $"{c.NamaPemandu} ({c.NoKpBertopeng})")</td>
+                            <td>@(c.NamaPemandu is null ? B.T("Tiada padanan") : $"{c.NamaPemandu} ({c.NoKpBertopeng})")</td>
                             <td>@Label.Ringgit(c.CajSen)</td><td>@(c.NoBil ?? "-")</td>
-                            <td>@if (c.PemanduId is not null) { <a href="/pengendali/carian?id=@c.Id">Lihat</a> }</td>
+                            <td>@if (c.PemanduId is not null) { <a href="/pengendali/carian?id=@c.Id">@B.T("Lihat")</a> }</td>
                         </tr>
                     }
                 </tbody>

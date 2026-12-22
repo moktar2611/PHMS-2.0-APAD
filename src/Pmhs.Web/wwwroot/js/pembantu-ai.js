@@ -32,11 +32,11 @@
         const item = rujukan.map((r) => {
             const tajuk = esc(r.tajuk || "");
             const sumber = r.sumber ? (/^https?:\/\//.test(r.sumber)
-                ? ` · <a href="${esc(r.sumber)}" target="_blank" rel="noopener noreferrer">sumber</a>`
+                ? ` · <a href="${esc(r.sumber)}" target="_blank" rel="noopener noreferrer">${pmhsT("sumber")}</a>`
                 : ` · ${esc(r.sumber)}`) : "";
             return `<li>[${r.no}] ${tajuk}${sumber}</li>`;
         }).join("");
-        return `<details class="ai-rujukan"><summary>Rujukan (${rujukan.length})</summary><ol class="tanpa-nombor">${item}</ol></details>`;
+        return `<details class="ai-rujukan"><summary>${pmhsT("Rujukan")} (${rujukan.length})</summary><ol class="tanpa-nombor">${item}</ol></details>`;
     }
 
     function mula(akar) {
@@ -80,7 +80,7 @@
             if (!soalan || pembatal) return;
             kotak.value = "";
             tambah("pengguna", `<div class="ai-teks">${markdown(soalan)}</div>`);
-            const jawapan = tambah("pembantu menaip", '<div class="ai-teks"><p class="ai-menunggu">Sedang berfikir…</p></div><footer></footer>');
+            const jawapan = tambah("pembantu menaip", `<div class="ai-teks"><p class="ai-menunggu">${pmhsT("Sedang berfikir…")}</p></div><footer></footer>`);
             const teksEl = jawapan.querySelector(".ai-teks");
             const kaki = jawapan.querySelector("footer");
             let teks = "";
@@ -98,9 +98,9 @@
                     credentials: "same-origin",
                 });
                 if (!res.ok || !(res.headers.get("content-type") || "").startsWith("text/event-stream")) {
-                    let mesej = `Permintaan gagal (${res.status}).`;
+                    let mesej = pmhsT("Permintaan gagal ({0}).", res.status);
                     try { const j = await res.json(); mesej = j.title || (j.errors && Object.values(j.errors).flat().join(" ")) || mesej; } catch { /* not JSON */ }
-                    if (res.status === 401 || res.redirected) mesej = "Sesi anda telah tamat. Sila muat semula halaman dan log masuk.";
+                    if (res.status === 401 || res.redirected) mesej = pmhsT("Sesi anda telah tamat. Sila muat semula halaman dan log masuk.");
                     throw new Error(mesej);
                 }
                 const pembaca = res.body.getReader();
@@ -131,14 +131,14 @@
                             const saat = ((data.tempohMs ?? (performance.now() - masaMula)) / 1000).toFixed(1);
                             kaki.innerHTML = rujukanHtml(rujukan) + `<span class="kecil">${saat} s${data.tokenKeluar ? ` · ${data.tokenKeluar} token` : ""}</span>`;
                         } else if (nama === "ralat") {
-                            throw new Error(data.mesej || "Pelayan model gagal.");
+                            throw new Error(data.mesej || pmhsT("Pelayan model gagal."));
                         }
                     }
                 }
-                if (!teks) teksEl.innerHTML = '<p class="kecil">(Tiada jawapan.)</p>';
+                if (!teks) teksEl.innerHTML = `<p class="kecil">${pmhsT("(Tiada jawapan.)")}</p>`;
             } catch (err) {
                 if (err.name === "AbortError") {
-                    kaki.innerHTML = '<span class="kecil">Dihentikan.</span>';
+                    kaki.innerHTML = `<span class="kecil">${pmhsT("Dihentikan.")}</span>`;
                     if (!teks) teksEl.innerHTML = "";
                 } else {
                     if (!teks) teksEl.innerHTML = "";
@@ -162,7 +162,7 @@
             f.dataset.sedia = "1";
             f.addEventListener("submit", () => {
                 const b = f.querySelector("button[type=submit]");
-                if (b) { b.disabled = true; b.textContent = "Sedang menjana… (boleh mengambil masa)"; }
+                if (b) { b.disabled = true; b.textContent = pmhsT("Sedang menjana… (boleh mengambil masa)"); }
             });
         });
         document.querySelectorAll(".ai-teks[data-md]:not([data-sedia])").forEach((el) => {
@@ -180,7 +180,7 @@
                 const fail = inp.files && inp.files[0];
                 const sasaran = inp.form?.querySelector(`[name="${inp.dataset.aiFail}"]`);
                 if (!fail || !sasaran) return;
-                if (fail.size > 500000) { alert("Fail terlalu besar (maksimum 500 KB teks)."); inp.value = ""; return; }
+                if (fail.size > 500000) { alert(pmhsT("Fail terlalu besar (maksimum 500 KB teks).")); inp.value = ""; return; }
                 sasaran.value = await fail.text();
                 const tajuk = inp.form.querySelector('[name="BorangDok.Tajuk"]');
                 if (tajuk && !tajuk.value) tajuk.value = fail.name.replace(/\.(txt|md)$/i, "");

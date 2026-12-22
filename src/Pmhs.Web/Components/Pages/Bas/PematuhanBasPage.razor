@@ -3,39 +3,39 @@
 @using System.Globalization
 @inject PmhsApiClient Api
 
-<PageTitle>Pematuhan perkhidmatan bas · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pematuhan perkhidmatan bas · PMHS 2.0")</PageTitle>
 
-<h1>Pematuhan perkhidmatan bas</h1>
+<h1>@B.T("Pematuhan perkhidmatan bas")</h1>
 
 <section class="panel">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Dari <input type="date" name="dari" value="@Iso(dari)" /></label>
-        <label>Hingga <input type="date" name="hingga" value="@Iso(hingga)" /></label>
+        <label>@B.T("Dari") <input type="date" name="dari" value="@Iso(dari)" /></label>
+        <label>@B.T("Hingga") <input type="date" name="hingga" value="@Iso(hingga)" /></label>
         <AuthorizeView Roles="@Label.PegawaiApad" Context="apad">
-            <label>Syarikat (ID) <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
+            <label>@B.T("Syarikat (ID)") <input type="search" name="syarikat" value="@Syarikat" class="pendek" /></label>
         </AuthorizeView>
-        <button type="submit">Papar</button>
+        <button type="submit">@B.T("Papar")</button>
     </form>
 
     @if (laporan is null || laporan.Laluan.Count == 0)
     {
-        <p>Tiada perjalanan dalam tempoh ini.</p>
+        <p>@B.T("Tiada perjalanan dalam tempoh ini.")</p>
     }
     else
     {
         var l = laporan.Laluan;
         <div class="kad-kpi">
-            <div class="kad"><span>Perjalanan dirancang</span><span class="nilai">@l.Sum(x => x.Dirancang)</span></div>
-            <div class="kad bergerak"><span>Dijalankan</span><span class="nilai">@l.Sum(x => x.Dijalankan)</span></div>
-            <div class="kad amaran"><span>Tidak dijalankan</span><span class="nilai">@l.Sum(x => x.TidakDijalankan)</span></div>
-            <div class="kad"><span>Km sebenar</span><span class="nilai">@l.Sum(x => x.JarakSebenarKm).ToString("N0", CultureInfo.InvariantCulture)</span></div>
-            <div class="kad"><span>Penumpang</span><span class="nilai">@l.Sum(x => x.Penumpang).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+            <div class="kad"><span>@B.T("Perjalanan dirancang")</span><span class="nilai">@l.Sum(x => x.Dirancang)</span></div>
+            <div class="kad bergerak"><span>@B.T("Dijalankan")</span><span class="nilai">@l.Sum(x => x.Dijalankan)</span></div>
+            <div class="kad amaran"><span>@B.T("Tidak dijalankan")</span><span class="nilai">@l.Sum(x => x.TidakDijalankan)</span></div>
+            <div class="kad"><span>@B.T("Km sebenar")</span><span class="nilai">@l.Sum(x => x.JarakSebenarKm).ToString("N0", CultureInfo.InvariantCulture)</span></div>
+            <div class="kad"><span>@B.T("Penumpang")</span><span class="nilai">@l.Sum(x => x.Penumpang).ToString("N0", CultureInfo.InvariantCulture)</span></div>
         </div>
         <div class="jadual-skrol">
             <table>
                 <thead>
-                    <tr><th>Laluan</th><th>Syarikat</th><th>Permit</th><th>Dirancang</th><th>Dijalankan</th><th>Tidak dijalankan</th><th>Dibatalkan</th>
-                        <th>% tepat masa</th><th>% patuh</th><th>Km rancang</th><th>Km sebenar</th><th>Penumpang</th><th>Kutipan</th></tr>
+                    <tr><th>@B.T("Laluan")</th><th>@B.T("Syarikat")</th><th>Permit</th><th>@B.T("Dirancang")</th><th>@B.T("Dijalankan")</th><th>@B.T("Tidak dijalankan")</th><th>@B.T("Dibatalkan")</th>
+                        <th>@B.T("% tepat masa")</th><th>@B.T("% patuh")</th><th>@B.T("Km rancang")</th><th>@B.T("Km sebenar")</th><th>@B.T("Penumpang")</th><th>@B.T("Kutipan")</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var x in l)
@@ -60,8 +60,7 @@
             </table>
         </div>
     }
-    <p class="bantuan">Ringkasan ini ialah data sumber bagi tuntutan dana ISBSF/SBST: perjalanan dirancang lawan dijalankan, km perkhidmatan, penumpang
-        dan kutipan tambang bagi setiap laluan. Tuntutan bulanan dikira di <a href="/dana/tuntutan">Dana ISBSF/SBST</a>.</p>
+    <p class="bantuan">@B.T("Ringkasan ini ialah data sumber bagi tuntutan dana ISBSF/SBST: perjalanan dirancang lawan dijalankan, km perkhidmatan, penumpang dan kutipan tambang bagi setiap laluan. Tuntutan bulanan dikira di") <a href="/dana/tuntutan">@B.T("Dana ISBSF/SBST")</a>.</p>
 </section>
 
 @code {

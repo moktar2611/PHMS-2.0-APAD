@@ -4,13 +4,11 @@
 @inject IMemoryCache Cache
 @inject IHttpContextAccessor Http
 
-<PageTitle>Import data pukal · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Import data pukal · PMHS 2.0")</PageTitle>
 
-<h1>Import data pukal</h1>
+<h1>@B.T("Import data pukal")</h1>
 
-<p>Masukkan syarikat, kenderaan dan pemandu secara pukal daripada fail CSV, contohnya semasa migrasi daripada PMHS 1.0 atau ketika
-    menerima pengendali baharu. Import mengikut urutan: <strong>syarikat dahulu</strong>, kemudian kenderaan dan pemandu. Setiap fail
-    disemak dahulu; tiada apa yang disimpan sehingga anda menekan <em>Import</em>, dan fail yang ada ralat tidak akan diimport langsung.</p>
+<p>@B.T("Masukkan syarikat, kenderaan dan pemandu secara pukal daripada fail CSV, contohnya semasa migrasi daripada PMHS 1.0 atau ketika menerima pengendali baharu. Import mengikut urutan:") <strong>@B.T("syarikat dahulu")</strong>@B.T(", kemudian kenderaan dan pemandu. Setiap fail disemak dahulu; tiada apa yang disimpan sehingga anda menekan") <em>Import</em>@B.T(", dan fail yang ada ralat tidak akan diimport langsung.")</p>
 
 <Notis Mesej="@Mesej" />
 
@@ -18,25 +16,25 @@
 {
     var h = t.Hasil;
     <section class="panel" data-testid="hasil-semakan">
-        <h2>Hasil semakan: @t.NamaFail</h2>
+        <h2>@B.F("Hasil semakan: {0}", t.NamaFail)</h2>
         <dl class="ringkas">
-            <dt>Jenis data</dt><dd>@NamaJenis(t.Jenis)</dd>
-            <dt>Baris data</dt><dd>@h.Jumlah</dd>
-            <dt>Rekod baharu</dt><dd>@h.Baharu</dd>
-            <dt>Rekod sedia ada</dt><dd>@(t.Sedia == "KEMASKINI" ? $"{h.DiKemasKini} akan dikemas kini" : $"{h.Dilangkau} akan dilangkau")</dd>
-            <dt>Ralat</dt><dd><strong class="@(h.BilanganRalat > 0 ? "amaran-teks" : "")">@h.BilanganRalat</strong></dd>
+            <dt>@B.T("Jenis data")</dt><dd>@NamaJenis(t.Jenis)</dd>
+            <dt>@B.T("Baris data")</dt><dd>@h.Jumlah</dd>
+            <dt>@B.T("Rekod baharu")</dt><dd>@h.Baharu</dd>
+            <dt>@B.T("Rekod sedia ada")</dt><dd>@(t.Sedia == "KEMASKINI" ? B.F("{0} akan dikemas kini", h.DiKemasKini) : B.F("{0} akan dilangkau", h.Dilangkau))</dd>
+            <dt>@B.T("Ralat")</dt><dd><strong class="@(h.BilanganRalat > 0 ? "amaran-teks" : "")">@h.BilanganRalat</strong></dd>
         </dl>
         @if (h.BilanganRalat > 0)
         {
-            <p class="amaran-teks">Betulkan ralat di bawah dalam fail asal, kemudian pilih fail itu dan semak sekali lagi.
-                @if (h.BilanganRalat > h.Ralat.Count) { <span>Hanya @h.Ralat.Count ralat pertama dipaparkan.</span> }</p>
+            <p class="amaran-teks">@B.T("Betulkan ralat di bawah dalam fail asal, kemudian pilih fail itu dan semak sekali lagi.")
+                @if (h.BilanganRalat > h.Ralat.Count) { <span>@B.F("Hanya {0} ralat pertama dipaparkan.", h.Ralat.Count)</span> }</p>
             <div class="jadual-skrol">
                 <table data-testid="ralat-import">
-                    <thead><tr><th>Baris</th><th>Lajur</th><th>Masalah</th></tr></thead>
+                    <thead><tr><th>@B.T("Baris")</th><th>@B.T("Lajur")</th><th>@B.T("Masalah")</th></tr></thead>
                     <tbody>
                         @foreach (var r in h.Ralat)
                         {
-                            <tr><td>@r.Baris</td><td><code>@r.Medan</code></td><td>@r.Mesej</td></tr>
+                            <tr><td>@r.Baris</td><td><code>@r.Medan</code></td><td>@B.D(r.Mesej)</td></tr>
                         }
                     </tbody>
                 </table>
@@ -44,26 +42,26 @@
         }
         else if (h.Baharu + h.DiKemasKini == 0)
         {
-            <p>Tiada perubahan: semua rekod dalam fail ini sudah wujud.</p>
+            <p>@B.T("Tiada perubahan: semua rekod dalam fail ini sudah wujud.")</p>
         }
         else
         {
             <form method="post" action="/pentadbiran/data/import/@Token" data-enhance="false" class="tindakan">
                 <AntiforgeryToken />
                 <input type="hidden" name="sahkan" value="1" />
-                <button type="submit">Import @(h.Baharu + h.DiKemasKini) rekod</button>
-                <a href="/pentadbiran/import">Batal</a>
+                <button type="submit">@B.F("Import {0} rekod", h.Baharu + h.DiKemasKini)</button>
+                <a href="/pentadbiran/import">@B.T("Batal")</a>
             </form>
         }
     </section>
 }
 
 <section class="panel">
-    <h2>Pilih fail</h2>
+    <h2>@B.T("Pilih fail")</h2>
     <form method="post" action="/pentadbiran/data/import" enctype="multipart/form-data" class="borang" data-enhance="false">
         <AntiforgeryToken />
         <label>
-            Jenis data
+            @B.T("Jenis data")
             <select name="jenis" required>
                 @foreach (var j in PmhsApiClient.JenisImport)
                 {
@@ -71,37 +69,33 @@
                 }
             </select>
         </label>
-        <label>Fail CSV (UTF-8, koma atau koma bertitik) <input type="file" name="fail" accept=".csv,text/csv" required /></label>
+        <label>@B.T("Fail CSV (UTF-8, koma atau koma bertitik)") <input type="file" name="fail" accept=".csv,text/csv" required /></label>
         <fieldset>
-            <legend>Rekod yang sudah wujud</legend>
-            <label class="pilihan"><input type="radio" name="sedia" value="LANGKAU" checked="@(tertunda?.Sedia != "KEMASKINI")" /> Langkau (kekalkan data dalam PMHS)</label>
-            <label class="pilihan"><input type="radio" name="sedia" value="KEMASKINI" checked="@(tertunda?.Sedia == "KEMASKINI")" /> Kemas kini dengan nilai dalam fail</label>
+            <legend>@B.T("Rekod yang sudah wujud")</legend>
+            <label class="pilihan"><input type="radio" name="sedia" value="LANGKAU" checked="@(tertunda?.Sedia != "KEMASKINI")" /> @B.T("Langkau (kekalkan data dalam PMHS)")</label>
+            <label class="pilihan"><input type="radio" name="sedia" value="KEMASKINI" checked="@(tertunda?.Sedia == "KEMASKINI")" /> @B.T("Kemas kini dengan nilai dalam fail")</label>
         </fieldset>
-        <div class="tindakan"><button type="submit">Semak fail</button></div>
+        <div class="tindakan"><button type="submit">@B.T("Semak fail")</button></div>
     </form>
 </section>
 
 <section class="panel">
-    <h2>Format fail</h2>
-    <p>Baris pertama ialah nama lajur. Lajur yang tidak diperlukan boleh ditinggalkan; sel kosong bermaksud tiada nilai. Tarikh ditulis
-        YYYY-MM-DD atau DD/MM/YYYY; aktif ditulis 1/0 atau Ya/Tidak.</p>
+    <h2>@B.T("Format fail")</h2>
+    <p>@B.T("Baris pertama ialah nama lajur. Lajur yang tidak diperlukan boleh ditinggalkan; sel kosong bermaksud tiada nilai. Tarikh ditulis YYYY-MM-DD atau DD/MM/YYYY; aktif ditulis 1/0 atau Ya/Tidak.")</p>
     <div class="jadual-skrol">
         <table>
-            <thead><tr><th>Jenis</th><th>Lajur (wajib ditebalkan)</th><th>Templat</th></tr></thead>
+            <thead><tr><th>@B.T("Jenis")</th><th>@B.T("Lajur (wajib ditebalkan)")</th><th>@B.T("Templat")</th></tr></thead>
             <tbody>
-                <tr><td>Syarikat</td><td><strong>id, nama</strong>, no_lesen, aktif</td><td><a href="/pentadbiran/data/import/syarikat/templat.csv" data-enhance-nav="false" download>templat-syarikat.csv</a></td></tr>
-                <tr><td>Kenderaan</td><td><strong>no_pendaftaran, syarikat_id, mod_kod</strong>, had_laju_kmj, aktif, kategori_permit, no_permit, permit_luput,
-                    kapasiti_penumpang, btm_kg, bdm_kg, puspakom_luput, puspakom_keputusan, jenis_tenaga, tahun_dibuat</td>
+                <tr><td>@B.T("Syarikat")</td><td><strong>id, nama</strong>, no_lesen, aktif</td><td><a href="/pentadbiran/data/import/syarikat/templat.csv" data-enhance-nav="false" download>templat-syarikat.csv</a></td></tr>
+                <tr><td>@B.T("Kenderaan")</td><td><strong>no_pendaftaran, syarikat_id, mod_kod</strong>, had_laju_kmj, aktif, kategori_permit, no_permit, permit_luput, kapasiti_penumpang, btm_kg, bdm_kg, puspakom_luput, puspakom_keputusan, jenis_tenaga, tahun_dibuat</td>
                     <td><a href="/pentadbiran/data/import/kenderaan/templat.csv" data-enhance-nav="false" download>templat-kenderaan.csv</a></td></tr>
-                <tr><td>Pemandu</td><td><strong>no_kp, nama</strong>, no_telefon, syarikat_id, status (AKTIF, DIGANTUNG, TIDAK_AKTIF)</td>
+                <tr><td>@B.T("Pemandu")</td><td><strong>no_kp, nama</strong>, no_telefon, syarikat_id, status (AKTIF, DIGANTUNG, TIDAK_AKTIF)</td>
                     <td><a href="/pentadbiran/data/import/pemandu/templat.csv" data-enhance-nav="false" download>templat-pemandu.csv</a></td></tr>
             </tbody>
         </table>
     </div>
-    <p class="bantuan">Kod mod kenderaan, kategori permit dan jenis tenaga mesti sama dengan senarai dalam Pentadbiran. No. KP pemandu tidak
-        boleh diubah melalui import. Pemandu baharu disemak dengan JPJ, PDRM dan AADK secara berperingkat oleh kerja latar
-        (Parameter sistem, kumpulan "Import data pukal"). Setiap import direkodkan dalam jejak audit. Had saiz: 20 MB dan
-        <code>import.baris_maks</code> baris.</p>
+    <p class="bantuan">@B.T("Kod mod kenderaan, kategori permit dan jenis tenaga mesti sama dengan senarai dalam Pentadbiran. No. KP pemandu tidak boleh diubah melalui import. Pemandu baharu disemak dengan JPJ, PDRM dan AADK secara berperingkat oleh kerja latar (Parameter sistem, kumpulan \"Import data pukal\"). Setiap import direkodkan dalam jejak audit. Had saiz: 20 MB dan")
+        <code>import.baris_maks</code> @B.T("baris.")</p>
 </section>
 
 @code {
@@ -119,9 +113,9 @@
         }
         else if (Token is not null && Mesej is null)
         {
-            Mesej = "Semakan telah tamat tempoh. Pilih fail dan semak sekali lagi.";
+            Mesej = B.T("Semakan telah tamat tempoh. Pilih fail dan semak sekali lagi.");
         }
     }
 
-    private static string NamaJenis(string j) => j switch { "syarikat" => "Syarikat pengendali", "kenderaan" => "Kenderaan", _ => "Pemandu" };
+    private string NamaJenis(string j) => j switch { "syarikat" => B.T("Syarikat pengendali"), "kenderaan" => B.T("Kenderaan"), _ => B.T("Pemandu") };
 }

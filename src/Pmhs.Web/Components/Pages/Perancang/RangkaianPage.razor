@@ -5,61 +5,59 @@
 @inject LabelKod Kod
 @inject NavigationManager Nav
 
-<PageTitle>Journey Planner: rangkaian &amp; mod · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Journey Planner: rangkaian & mod · PMHS 2.0")</PageTitle>
 
-<h1>Journey Planner: rangkaian &amp; mod</h1>
+<h1>@B.T("Journey Planner: rangkaian & mod")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
-<p class="bantuan">Jadual rel dan pengendali lain (MRT, LRT, Monorel, BRT, ERL, KTM, bas Rapid, feri) dimasukkan sebagai suapan
-    <a href="https://gtfs.org/schedule/" rel="noopener noreferrer" target="_blank">GTFS</a> (fail zip). Perancang Perjalanan menggabungkan jadual ini dengan
-    perjalanan bas PMHS (masa nyata), termasuk pertukaran berjalan kaki antara hentian bas dan stesen. Peraturan mod menentukan mod setiap laluan GTFS;
-    laluan tanpa mod tidak dipaparkan. Senarai mod dan stesen untuk teksi / e-hailing dalam <a href="/pentadbiran/senarai-kod">Senarai kod</a>
-    ("Mod dalam Journey Planner", "Stesen untuk teksi / e-hailing"); jarak, masa menunggu dan anggaran tambang dalam
-    <a href="/pentadbiran/parameter">Parameter sistem</a> kumpulan Journey Planner.</p>
+<p class="bantuan">@B.T("Jadual rel dan pengendali lain (MRT, LRT, Monorel, BRT, ERL, KTM, bas Rapid, feri) dimasukkan sebagai suapan")
+    <a href="https://gtfs.org/schedule/" rel="noopener noreferrer" target="_blank">GTFS</a> @B.T("(fail zip). Perancang Perjalanan menggabungkan jadual ini dengan perjalanan bas PMHS (masa nyata), termasuk pertukaran berjalan kaki antara hentian bas dan stesen. Peraturan mod menentukan mod setiap laluan GTFS; laluan tanpa mod tidak dipaparkan. Senarai mod dan stesen untuk teksi / e-hailing dalam") <a href="/pentadbiran/senarai-kod">@B.T("Senarai kod")</a>
+    @B.T("(\"Mod dalam Journey Planner\", \"Stesen untuk teksi / e-hailing\"); jarak, masa menunggu dan anggaran tambang dalam")
+    <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("kumpulan Journey Planner.")</p>
 
 <section class="panel">
-    <h2>Suapan jadual (GTFS) (@suapan.Count)</h2>
+    <h2>@B.F("Suapan jadual (GTFS) ({0})", suapan.Count)</h2>
     <div class="jadual-skrol">
         <table data-testid="senarai-suapan">
-            <thead><tr><th>Suapan</th><th>Status import</th><th>Data</th><th>Sah</th><th>Kemas kini data</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Suapan")</th><th>@B.T("Status import")</th><th>Data</th><th>@B.T("Sah")</th><th>@B.T("Kemas kini data")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in suapan)
                 {
                     var tamat = s.SahHingga is { } sh && sh < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
                     <tr>
                         <td><strong>@s.Nama</strong> <span class="kecil">(@s.Kod)</span>
-                            @if (!s.Aktif) { <span class="status">Tidak aktif</span> }
+                            @if (!s.Aktif) { <span class="status">@B.T("Tidak aktif")</span> }
                             <br /><span class="kecil">@s.Pengendali</span>
-                            @if (s.Url is not null) { <br /><span class="kecil">@s.Url @(s.MuatAuto ? "· muat turun automatik" : "")</span> }
+                            @if (s.Url is not null) { <br /><span class="kecil">@s.Url @(s.MuatAuto ? B.T("· muat turun automatik") : "")</span> }
                         </td>
                         <td>
-                            @if (s.StatusImport is null) { <span class="status">Belum diimport</span> }
+                            @if (s.StatusImport is null) { <span class="status">@B.T("Belum diimport")</span> }
                             else { <span class="status @(s.StatusImport == "BERJAYA" ? "baik" : "bahaya")">@s.StatusImport</span> }
-                            @if (s.DiimportPada is { } d) { <br /><span class="kecil">Import: @Label.Masa(d)</span> }
-                            @if (s.DisemakPada is { } dk && s.Url is not null) { <br /><span class="kecil">Disemak: @Label.Masa(dk)</span> }
+                            @if (s.DiimportPada is { } d) { <br /><span class="kecil">@B.F("Import: {0}", Label.Masa(d))</span> }
+                            @if (s.DisemakPada is { } dk && s.Url is not null) { <br /><span class="kecil">@B.F("Disemak: {0}", Label.Masa(dk))</span> }
                             @if (s.MesejImport is not null) { <br /><span class="kecil">@s.MesejImport</span> }
                         </td>
-                        <td class="kecil">@s.BilHentian hentian<br />@s.BilLaluan laluan<br />@s.BilPerjalanan perjalanan
-                            @if (s.LaluanTanpaMod > 0) { <br /><span class="status amaran">@s.LaluanTanpaMod laluan tanpa mod</span> }
+                        <td class="kecil">@B.F("{0} hentian", s.BilHentian)<br />@B.F("{0} laluan", s.BilLaluan)<br />@B.F("{0} perjalanan", s.BilPerjalanan)
+                            @if (s.LaluanTanpaMod > 0) { <br /><span class="status amaran">@B.F("{0} laluan tanpa mod", s.LaluanTanpaMod)</span> }
                         </td>
                         <td class="kecil">@(s.SahDari?.ToString("dd/MM/yyyy") ?? "-") – @(s.SahHingga?.ToString("dd/MM/yyyy") ?? "-")
-                            @if (tamat) { <br /><span class="status bahaya">Jadual tamat tempoh</span> }
+                            @if (tamat) { <br /><span class="status bahaya">@B.T("Jadual tamat tempoh")</span> }
                         </td>
                         <td>
                             <form method="post" action="/perancang/data/rangkaian/@s.Id/import" enctype="multipart/form-data" class="sebaris kecil" data-enhance="false">
                                 <AntiforgeryToken />
-                                <input type="file" name="fail" accept=".zip,application/zip" aria-label="Fail GTFS untuk @s.Nama" />
-                                <button type="submit" class="sekunder kecil">Muat naik</button>
+                                <input type="file" name="fail" accept=".zip,application/zip" aria-label="@B.F("Fail GTFS untuk {0}", s.Nama)" />
+                                <button type="submit" class="sekunder kecil">@B.T("Muat naik")</button>
                             </form>
                             @if (s.Url is not null)
                             {
                                 <form method="post" action="/perancang/data/rangkaian/@s.Id/import" class="sebaris" data-enhance="false">
                                     <AntiforgeryToken />
-                                    <button type="submit" class="sekunder kecil">Muat turun dari URL sekarang</button>
+                                    <button type="submit" class="sekunder kecil">@B.T("Muat turun dari URL sekarang")</button>
                                 </form>
                             }
                         </td>
-                        <td><a href="/perancang/rangkaian?suapan=@s.Id">Kemas kini</a><br /><a href="/perancang/rangkaian?laluan=@s.Id#laluan">Laluan</a></td>
+                        <td><a href="/perancang/rangkaian?suapan=@s.Id">@B.T("Kemas kini")</a><br /><a href="/perancang/rangkaian?laluan=@s.Id#laluan">@B.T("Laluan")</a></td>
                     </tr>
                 }
             </tbody>
@@ -68,19 +66,19 @@
 </section>
 
 <section class="panel">
-    <h2>@(Suapan.Id is null ? "Suapan baharu" : $"Kemas kini suapan: {Suapan.Nama}")</h2>
+    <h2>@(Suapan.Id is null ? B.T("Suapan baharu") : B.F("Kemas kini suapan: {0}", Suapan.Nama))</h2>
     <EditForm Model="Suapan" FormName="suapan" OnSubmit="SimpanSuapanAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Suapan.Id" value="@Suapan.Id" />
-        <label>Kod <InputText @bind-Value="Suapan.Kod" required placeholder="cth. RAPID_REL" /></label>
-        <label>Nama <InputText @bind-Value="Suapan.Nama" required placeholder="cth. Rapid KL (rel)" /></label>
-        <label>Pengendali <InputText @bind-Value="Suapan.Pengendali" placeholder="cth. Prasarana / KTMB" /></label>
-        <label style="grid-column: span 2">URL zip GTFS (https, pilihan) <InputText @bind-Value="Suapan.Url" placeholder="https://..." /></label>
-        <label>Atribusi / lesen <InputText @bind-Value="Suapan.Atribusi" placeholder="cth. Sumber: data.gov.my (CC BY 4.0)" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Suapan.MuatAuto" /> Muat turun automatik</label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Suapan.Aktif" /> Aktif dalam perancang</label>
+        <label>@B.T("Kod") <InputText @bind-Value="Suapan.Kod" required placeholder="@B.T("cth. RAPID_REL")" /></label>
+        <label>@B.T("Nama") <InputText @bind-Value="Suapan.Nama" required placeholder="@B.T("cth. Rapid KL (rel)")" /></label>
+        <label>@B.T("Pengendali") <InputText @bind-Value="Suapan.Pengendali" placeholder="@B.T("cth. Prasarana / KTMB")" /></label>
+        <label style="grid-column: span 2">@B.T("URL zip GTFS (https, pilihan)") <InputText @bind-Value="Suapan.Url" placeholder="https://..." /></label>
+        <label>@B.T("Atribusi / lesen") <InputText @bind-Value="Suapan.Atribusi" placeholder="@B.T("cth. Sumber: data.gov.my (CC BY 4.0)")" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Suapan.MuatAuto" /> @B.T("Muat turun automatik")</label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Suapan.Aktif" /> @B.T("Aktif dalam perancang")</label>
         <div class="tindakan">
-            <button type="submit">@(Suapan.Id is null ? "Cipta" : "Simpan")</button>
-            @if (Suapan.Id is not null) { <a href="/perancang/rangkaian">Batal</a> }
+            <button type="submit">@(Suapan.Id is null ? B.T("Cipta") : B.T("Simpan"))</button>
+            @if (Suapan.Id is not null) { <a href="/perancang/rangkaian">@B.T("Batal")</a> }
         </div>
     </EditForm>
     @if (Suapan.Id is not null)
@@ -88,20 +86,19 @@
         <EditForm Model="Padam" FormName="padam-suapan" OnSubmit="PadamAsync" Enhance="false" class="sebaris">
             <input type="hidden" name="Padam.Jenis" value="suapan" />
             <input type="hidden" name="Padam.Id" value="@Suapan.Id" />
-            <button type="submit" class="bahaya kecil">Padam suapan dan semua jadualnya</button>
+            <button type="submit" class="bahaya kecil">@B.T("Padam suapan dan semua jadualnya")</button>
         </EditForm>
     }
-    <p class="bantuan">Muat turun automatik mengambil semula fail dari URL mengikut parameter "jp.jam_muat_semula_gtfs"; jika fail tidak berubah, data tidak
-        diimport semula. Import menggantikan semua jadual suapan itu sekali gus.</p>
+    <p class="bantuan">@B.T("Muat turun automatik mengambil semula fail dari URL mengikut parameter \"jp.jam_muat_semula_gtfs\"; jika fail tidak berubah, data tidak diimport semula. Import menggantikan semua jadual suapan itu sekali gus.")</p>
 </section>
 
 @if (laluanSuapan is not null)
 {
     <section class="panel" id="laluan">
-        <h2>Laluan: @(suapan.FirstOrDefault(s => s.Id == LaluanId)?.Nama) (@laluanSuapan.Count)</h2>
+        <h2>@B.F("Laluan: {0} ({1})", suapan.FirstOrDefault(s => s.Id == LaluanId)?.Nama, laluanSuapan.Count)</h2>
         <div class="jadual-skrol">
             <table data-testid="senarai-laluan-gtfs">
-                <thead><tr><th>Laluan</th><th>route_id</th><th>route_type</th><th>Mod</th><th>Perjalanan</th></tr></thead>
+                <thead><tr><th>@B.T("Laluan")</th><th>route_id</th><th>route_type</th><th>@B.T("Mod")</th><th>@B.T("Perjalanan")</th></tr></thead>
                 <tbody>
                     @foreach (var l in laluanSuapan)
                     {
@@ -109,7 +106,7 @@
                             <td>@if (l.Warna is not null) { <span class="titik-mod" style="background:#@l.Warna"></span> } <strong>@l.NamaPendek</strong> @l.NamaPanjang</td>
                             <td class="kecil">@l.RouteId</td>
                             <td>@l.JenisGtfs</td>
-                            <td>@(l.Mod is null ? "—" : NamaMod(l.Mod)) @if (l.Mod is null) { <span class="status amaran">Tidak dipaparkan</span> }</td>
+                            <td>@(l.Mod is null ? "—" : NamaMod(l.Mod)) @if (l.Mod is null) { <span class="status amaran">@B.T("Tidak dipaparkan")</span> }</td>
                             <td>@l.BilPerjalanan</td>
                         </tr>
                     }
@@ -120,24 +117,22 @@
 }
 
 <section class="panel">
-    <h2>Peraturan mod laluan GTFS</h2>
-    <p class="bantuan">Peraturan pertama yang sepadan (mengikut susunan; peraturan khusus suapan didahulukan) menentukan mod. Corak ialah ungkapan nalar
-        (regular expression, tidak sensitif huruf) ke atas "route_id|nama pendek|nama panjang". Jenis laluan ialah route_type GTFS (0 trem/LRT, 1 metro,
-        2 rel, 3 bas, 4 feri, 12 monorel).</p>
+    <h2>@B.T("Peraturan mod laluan GTFS")</h2>
+    <p class="bantuan">@B.T("Peraturan pertama yang sepadan (mengikut susunan; peraturan khusus suapan didahulukan) menentukan mod. Corak ialah ungkapan nalar (regular expression, tidak sensitif huruf) ke atas \"route_id|nama pendek|nama panjang\". Jenis laluan ialah route_type GTFS (0 trem/LRT, 1 metro, 2 rel, 3 bas, 4 feri, 12 monorel).")</p>
     <div class="jadual-skrol">
         <table data-testid="senarai-peraturan">
-            <thead><tr><th>Susunan</th><th>Suapan</th><th>Jenis laluan</th><th>Corak</th><th>Mod</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Susunan")</th><th>@B.T("Suapan")</th><th>@B.T("Jenis laluan")</th><th>@B.T("Corak")</th><th>@B.T("Mod")</th><th>@B.T("Status")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in peraturan)
                 {
                     <tr>
                         <td>@r.Susunan</td>
-                        <td>@(r.KodSuapan ?? "Semua")</td>
+                        <td>@(r.KodSuapan ?? B.T("Semua"))</td>
                         <td>@(r.JenisLaluan?.ToString(CultureInfo.InvariantCulture) ?? "-")</td>
                         <td><code>@(r.Corak ?? "-")</code></td>
                         <td>@NamaMod(r.Mod)</td>
-                        <td>@(r.Aktif ? "Aktif" : "Tidak aktif")</td>
-                        <td><a href="/perancang/rangkaian?peraturan=@r.Id#peraturan">Kemas kini</a></td>
+                        <td>@(r.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                        <td><a href="/perancang/rangkaian?peraturan=@r.Id#peraturan">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
@@ -145,24 +140,24 @@
     </div>
     <EditForm Model="Peraturan" FormName="peraturan" OnSubmit="SimpanPeraturanAsync" Enhance="false" class="borang sebaris" id="peraturan">
         <input type="hidden" name="Peraturan.Id" value="@Peraturan.Id" />
-        <label>Suapan
+        <label>@B.T("Suapan")
             <InputSelect @bind-Value="Peraturan.SuapanId">
-                <option value="">Semua suapan</option>
+                <option value="">@B.T("Semua suapan")</option>
                 @foreach (var s in suapan) { <option value="@s.Id">@s.Nama</option> }
             </InputSelect>
         </label>
-        <label>Jenis laluan (route_type) <InputNumber @bind-Value="Peraturan.JenisLaluan" /></label>
-        <label>Corak <InputText @bind-Value="Peraturan.Corak" placeholder="cth. Kelana Jaya|^KJ\|" /></label>
-        <label>Mod
+        <label>@B.T("Jenis laluan (route_type)") <InputNumber @bind-Value="Peraturan.JenisLaluan" /></label>
+        <label>@B.T("Corak") <InputText @bind-Value="Peraturan.Corak" placeholder="@B.T("cth. Kelana Jaya|^KJ\\|")" /></label>
+        <label>@B.T("Mod")
             <InputSelect @bind-Value="Peraturan.Mod">
-                @foreach (var m in modAwam) { <option value="@m.Kod">@m.Nama</option> }
+                @foreach (var m in modAwam) { <option value="@m.Kod">@B.D(m.Nama)</option> }
             </InputSelect>
         </label>
-        <label>Susunan <InputNumber @bind-Value="Peraturan.Susunan" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Peraturan.Aktif" /> Aktif</label>
+        <label>@B.T("Susunan") <InputNumber @bind-Value="Peraturan.Susunan" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Peraturan.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Peraturan.Id is null ? "Tambah peraturan" : "Simpan peraturan")</button>
-            @if (Peraturan.Id is not null) { <a href="/perancang/rangkaian">Batal</a> }
+            <button type="submit">@(Peraturan.Id is null ? B.T("Tambah peraturan") : B.T("Simpan peraturan"))</button>
+            @if (Peraturan.Id is not null) { <a href="/perancang/rangkaian">@B.T("Batal")</a> }
         </div>
     </EditForm>
     @if (Peraturan.Id is not null)
@@ -170,26 +165,25 @@
         <EditForm Model="Padam" FormName="padam-peraturan" OnSubmit="PadamAsync" Enhance="false" class="sebaris">
             <input type="hidden" name="Padam.Jenis" value="peraturan" />
             <input type="hidden" name="Padam.Id" value="@Peraturan.Id" />
-            <button type="submit" class="bahaya kecil">Padam peraturan</button>
+            <button type="submit" class="bahaya kecil">@B.T("Padam peraturan")</button>
         </EditForm>
     }
 </section>
 
 <section class="panel">
-    <h2>Paparan mod</h2>
-    <p class="bantuan">Warna dan ikon (kumpulan) setiap mod dalam perancang awam, papan pelepasan dan aplikasi mudah alih. Warna laluan daripada GTFS
-        (route_color) didahulukan jika ada.</p>
+    <h2>@B.T("Paparan mod")</h2>
+    <p class="bantuan">@B.T("Warna dan ikon (kumpulan) setiap mod dalam perancang awam, papan pelepasan dan aplikasi mudah alih. Warna laluan daripada GTFS (route_color) didahulukan jika ada.")</p>
     <table data-testid="senarai-paparan">
-        <thead><tr><th>Mod</th><th>Kumpulan</th><th>Warna</th><th>Nama (English)</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Mod")</th><th>@B.T("Kumpulan")</th><th>@B.T("Warna")</th><th>@B.T("Nama (English)")</th><th></th></tr></thead>
         <tbody>
             @foreach (var m in paparan)
             {
                 <tr>
-                    <td>@m.Nama <span class="kecil">(@m.Kod)</span></td>
+                    <td>@B.D(m.Nama) <span class="kecil">(@m.Kod)</span></td>
                     <td>@m.Kumpulan</td>
                     <td><span class="cip-bas" style="background:@m.Warna;color:@TeksJp.TeksAtas(m.Warna)">@m.Warna</span></td>
                     <td>@m.NamaEn</td>
-                    <td><a href="/perancang/rangkaian?paparan=@m.Kod#paparan">Kemas kini</a></td>
+                    <td><a href="/perancang/rangkaian?paparan=@m.Kod#paparan">@B.T("Kemas kini")</a></td>
                 </tr>
             }
         </tbody>
@@ -198,26 +192,25 @@
     {
         <EditForm Model="Paparan" FormName="paparan" OnSubmit="SimpanPaparanAsync" Enhance="false" class="borang sebaris" id="paparan">
             <input type="hidden" name="Paparan.Kod" value="@Paparan.Kod" />
-            <label>Mod <input value="@Paparan.Kod" disabled /></label>
-            <label>Kumpulan
+            <label>@B.T("Mod") <input value="@Paparan.Kod" disabled /></label>
+            <label>@B.T("Kumpulan")
                 <InputSelect @bind-Value="Paparan.Kumpulan">
                     @foreach (var k in new[] { "BAS", "REL", "FERI", "TEKSI", "EHAILING", "LAIN" }) { <option value="@k">@k</option> }
                 </InputSelect>
             </label>
-            <label>Warna <input type="color" name="Paparan.Warna" value="@Paparan.Warna" /></label>
-            <label>Nama (English) <InputText @bind-Value="Paparan.NamaEn" /></label>
-            <div class="tindakan"><button type="submit">Simpan</button> <a href="/perancang/rangkaian">Batal</a></div>
+            <label>@B.T("Warna") <input type="color" name="Paparan.Warna" value="@Paparan.Warna" /></label>
+            <label>@B.T("Nama (English)") <InputText @bind-Value="Paparan.NamaEn" /></label>
+            <div class="tindakan"><button type="submit">@B.T("Simpan")</button> <a href="/perancang/rangkaian">@B.T("Batal")</a></div>
         </EditForm>
     }
 </section>
 
 <section class="panel">
-    <h2>Pautan tempahan teksi / e-hailing</h2>
-    <p class="bantuan">Butang "Tempah" pada sambungan teksi / e-hailing dan anggaran perjalanan terus. Templat: <code>{dari_lat}</code> <code>{dari_lon}</code>
-        <code>{ke_lat}</code> <code>{ke_lon}</code> <code>{dari_nama}</code> <code>{ke_nama}</code>. Gunakan pautan rasmi yang disahkan oleh platform berdaftar
-        (https:// atau skema aplikasi platform).</p>
+    <h2>@B.T("Pautan tempahan teksi / e-hailing")</h2>
+    <p class="bantuan">@B.T("Butang \"Tempah\" pada sambungan teksi / e-hailing dan anggaran perjalanan terus. Templat:") <code>{dari_lat}</code> <code>{dari_lon}</code>
+        <code>{ke_lat}</code> <code>{ke_lon}</code> <code>{dari_nama}</code> <code>{ke_nama}</code>@B.T(". Gunakan pautan rasmi yang disahkan oleh platform berdaftar (https:// atau skema aplikasi platform).")</p>
     <table data-testid="senarai-tempahan">
-        <thead><tr><th>Nama</th><th>Jenis</th><th>Templat</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>@B.T("Nama")</th><th>@B.T("Jenis")</th><th>@B.T("Templat")</th><th>@B.T("Status")</th><th></th></tr></thead>
         <tbody>
             @foreach (var t in tempahan)
             {
@@ -225,27 +218,27 @@
                     <td>@t.Nama</td>
                     <td>@t.Jenis</td>
                     <td class="kecil"><code>@t.TemplatUrl</code></td>
-                    <td>@(t.Aktif ? "Aktif" : "Tidak aktif")</td>
-                    <td><a href="/perancang/rangkaian?tempahan=@t.Id#tempahan">Kemas kini</a></td>
+                    <td>@(t.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
+                    <td><a href="/perancang/rangkaian?tempahan=@t.Id#tempahan">@B.T("Kemas kini")</a></td>
                 </tr>
             }
         </tbody>
     </table>
     <EditForm Model="Tempahan" FormName="tempahan" OnSubmit="SimpanTempahanAsync" Enhance="false" class="borang sebaris" id="tempahan">
         <input type="hidden" name="Tempahan.Id" value="@Tempahan.Id" />
-        <label>Nama <InputText @bind-Value="Tempahan.Nama" required /></label>
-        <label>Jenis
+        <label>@B.T("Nama") <InputText @bind-Value="Tempahan.Nama" required /></label>
+        <label>@B.T("Jenis")
             <InputSelect @bind-Value="Tempahan.Jenis">
-                <option value="EHAILING">E-hailing</option>
-                <option value="TEKSI">Teksi</option>
+                <option value="EHAILING">@B.T("E-hailing")</option>
+                <option value="TEKSI">@B.T("Teksi")</option>
             </InputSelect>
         </label>
-        <label style="grid-column: span 2">Templat URL <InputText @bind-Value="Tempahan.TemplatUrl" required placeholder="https://...?lat={dari_lat}&lon={dari_lon}" /></label>
-        <label>Susunan <InputNumber @bind-Value="Tempahan.Susunan" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Tempahan.Aktif" /> Aktif</label>
+        <label style="grid-column: span 2">@B.T("Templat URL") <InputText @bind-Value="Tempahan.TemplatUrl" required placeholder="@B.T("https://...?lat={dari_lat}&lon={dari_lon}")" /></label>
+        <label>@B.T("Susunan") <InputNumber @bind-Value="Tempahan.Susunan" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Tempahan.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Tempahan.Id is null ? "Tambah" : "Simpan")</button>
-            @if (Tempahan.Id is not null) { <a href="/perancang/rangkaian">Batal</a> }
+            <button type="submit">@(Tempahan.Id is null ? B.T("Tambah") : B.T("Simpan"))</button>
+            @if (Tempahan.Id is not null) { <a href="/perancang/rangkaian">@B.T("Batal")</a> }
         </div>
     </EditForm>
     @if (Tempahan.Id is not null)
@@ -253,7 +246,7 @@
         <EditForm Model="Padam" FormName="padam-tempahan" OnSubmit="PadamAsync" Enhance="false" class="sebaris">
             <input type="hidden" name="Padam.Jenis" value="tempahan" />
             <input type="hidden" name="Padam.Id" value="@Tempahan.Id" />
-            <button type="submit" class="bahaya kecil">Padam pautan</button>
+            <button type="submit" class="bahaya kecil">@B.T("Padam pautan")</button>
         </EditForm>
     }
 </section>
@@ -286,7 +279,7 @@
     private IReadOnlyList<PautanTempahanAdmin> tempahan = [];
     private IReadOnlyList<string>? ralat;
 
-    private string NamaMod(string kod) => modAwam.FirstOrDefault(m => m.Kod == kod)?.Nama ?? kod;
+    private string NamaMod(string kod) => B.D(modAwam.FirstOrDefault(m => m.Kod == kod)?.Nama ?? kod);
 
     protected override async Task OnInitializedAsync()
     {
@@ -318,7 +311,7 @@
     {
         var h = await Api.SimpanSuapanAsync(Suapan.Id, new SuapanMasuk((Suapan.Kod ?? "").Trim().ToUpperInvariant(), Suapan.Nama ?? "", Suapan.Pengendali,
             Suapan.Url, Suapan.MuatAuto, Suapan.Aktif, Suapan.Atribusi));
-        if (h.Berjaya) Kembali("Suapan disimpan. Muat naik fail zip GTFS atau muat turun dari URL untuk mengimport jadual.");
+        if (h.Berjaya) Kembali(B.T("Suapan disimpan. Muat naik fail zip GTFS atau muat turun dari URL untuk mengimport jadual."));
         else ralat = h.Ralat;
     }
 
@@ -326,14 +319,14 @@
     {
         var h = await Api.SimpanPeraturanAsync(Peraturan.Id, new PeraturanMasuk(Peraturan.SuapanId, Peraturan.JenisLaluan, Peraturan.Corak, Peraturan.Mod ?? "",
             Peraturan.Susunan, Peraturan.Aktif));
-        if (h.Berjaya) Kembali("Peraturan disimpan dan mod laluan dikira semula.");
+        if (h.Berjaya) Kembali(B.T("Peraturan disimpan dan mod laluan dikira semula."));
         else ralat = h.Ralat;
     }
 
     private async Task SimpanPaparanAsync()
     {
         var h = await Api.SimpanPaparanModAsync(Paparan.Kod ?? "", new PaparanModMasuk(Paparan.Kumpulan ?? "BAS", Paparan.Warna ?? "#1545b3", Paparan.NamaEn));
-        if (h.Berjaya) Kembali("Paparan mod disimpan.");
+        if (h.Berjaya) Kembali(B.T("Paparan mod disimpan."));
         else ralat = h.Ralat;
     }
 
@@ -341,7 +334,7 @@
     {
         var h = await Api.SimpanPautanTempahanAsync(Tempahan.Id, new PautanTempahanMasuk(Tempahan.Nama ?? "", Tempahan.Jenis ?? "", Tempahan.TemplatUrl ?? "",
             Tempahan.Susunan, Tempahan.Aktif));
-        if (h.Berjaya) Kembali("Pautan tempahan disimpan.");
+        if (h.Berjaya) Kembali(B.T("Pautan tempahan disimpan."));
         else ralat = h.Ralat;
     }
 
@@ -353,9 +346,9 @@
             "suapan" => await Api.PadamSuapanAsync(id),
             "peraturan" => await Api.PadamPeraturanAsync(id),
             "tempahan" => await Api.PadamPautanTempahanAsync(id),
-            _ => new Hasil<bool>(false, ["Tindakan tidak dikenali."]),
+            _ => new Hasil<bool>(false, [B.T("Tindakan tidak dikenali.")]),
         };
-        if (h.Berjaya) Kembali("Dipadam.");
+        if (h.Berjaya) Kembali(B.T("Dipadam."));
         else ralat = h.Ralat;
     }
 

@@ -2,26 +2,24 @@
 @attribute [Authorize(Roles = Label.StafPmhs)]
 @inject PmhsApiClient Api
 
-<PageTitle>Kualiti data · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Kualiti data · PMHS 2.0")</PageTitle>
 
-<h1>Kualiti data</h1>
+<h1>@B.T("Kualiti data")</h1>
 
-<p>Rekod yang menyebabkan pemantauan menjadi buta atau tidak lengkap: kenderaan tanpa isyarat GPS, permit dan PUSPAKOM yang tiada
-    atau akan tamat, pemandu yang belum disemak dengan agensi atau lesen PSV yang akan tamat. Had masa ditetapkan dalam
-    Parameter sistem (kumpulan "Kualiti data"). Ringkasan yang sama dihantar setiap minggu melalui notifikasi.</p>
+<p>@B.T("Rekod yang menyebabkan pemantauan menjadi buta atau tidak lengkap: kenderaan tanpa isyarat GPS, permit dan PUSPAKOM yang tiada atau akan tamat, pemandu yang belum disemak dengan agensi atau lesen PSV yang akan tamat. Had masa ditetapkan dalam Parameter sistem (kumpulan \"Kualiti data\"). Ringkasan yang sama dihantar setiap minggu melalui notifikasi.")</p>
 
 <Notis Mesej="@Mesej" />
 
 <AuthorizeView Roles="@Label.PegawaiApad" Context="pegawai">
     <form method="get" class="penapis" data-enhance="false">
-        <label>Syarikat (ID, kosong = semua) <input name="syarikat" value="@Syarikat" placeholder="cth. SYK001" /></label>
-        <button type="submit">Papar</button>
+        <label>@B.T("Syarikat (ID, kosong = semua)") <input name="syarikat" value="@Syarikat" placeholder="@B.T("cth. SYK001")" /></label>
+        <button type="submit">@B.T("Papar")</button>
     </form>
 </AuthorizeView>
 
 @if (laporan is null)
 {
-    <p class="notis ralat">Laporan tidak dapat dimuatkan sekarang.</p>
+    <p class="notis ralat">@B.T("Laporan tidak dapat dimuatkan sekarang.")</p>
 }
 else
 {
@@ -29,7 +27,7 @@ else
         @foreach (var s in laporan.Senarai)
         {
             <a class="kad @(s.Jumlah > 0 ? "amaran" : "bergerak")" href="@(s.Jumlah > 0 ? "#" + s.Kod.ToLowerInvariant() : null)">
-                <span>@s.Tajuk</span><span class="nilai">@s.Jumlah</span>
+                <span>@B.D(s.Tajuk)</span><span class="nilai">@s.Jumlah</span>
             </a>
         }
     </div>
@@ -37,11 +35,11 @@ else
     @foreach (var s in laporan.Senarai.Where(s => s.Jumlah > 0))
     {
         <section class="panel" id="@s.Kod.ToLowerInvariant()">
-            <h2>@s.Tajuk (@s.Jumlah)</h2>
-            <p class="bantuan">@s.Penerangan @if (s.Jumlah > s.Baris.Count) { <span>@s.Baris.Count pertama dipaparkan.</span> }</p>
+            <h2>@B.D(s.Tajuk) (@s.Jumlah)</h2>
+            <p class="bantuan">@B.D(s.Penerangan) @if (s.Jumlah > s.Baris.Count) { <span>@B.F("{0} pertama dipaparkan.", s.Baris.Count)</span> }</p>
             <div class="jadual-skrol">
                 <table>
-                    <thead><tr><th>Rujukan</th><th>Nama / mod</th><th>Syarikat</th><th>Butiran</th></tr></thead>
+                    <thead><tr><th>@B.T("Rujukan")</th><th>@B.T("Nama / mod")</th><th>@B.T("Syarikat")</th><th>@B.T("Butiran")</th></tr></thead>
                     <tbody>
                         @foreach (var r in s.Baris)
                         {
@@ -50,8 +48,8 @@ else
                                     @if (s.Kod.StartsWith("PEMANDU", StringComparison.Ordinal) || s.Kod == "PSV")
                                     {
                                         <AuthorizeView Roles="@Label.PegawaiApad" Context="p">
-                                            <Authorized><a href="/pemandu/@r.Rujukan">Profil</a></Authorized>
-                                            <NotAuthorized><a href="/pengendali/pemandu">Pemandu syarikat</a></NotAuthorized>
+                                            <Authorized><a href="/pemandu/@r.Rujukan">@B.T("Profil")</a></Authorized>
+                                            <NotAuthorized><a href="/pengendali/pemandu">@B.T("Pemandu syarikat")</a></NotAuthorized>
                                         </AuthorizeView>
                                     }
                                     else
@@ -61,7 +59,7 @@ else
                                 </td>
                                 <td>@r.Nama</td>
                                 <td>@r.SyarikatId</td>
-                                <td>@r.Butiran</td>
+                                <td>@B.D(r.Butiran)</td>
                             </tr>
                         }
                     </tbody>
@@ -69,18 +67,16 @@ else
             </div>
         </section>
     }
-    <p class="bantuan">Dijana @Label.Masa(laporan.Dijana).</p>
+    <p class="bantuan">@B.F("Dijana {0}.", Label.Masa(laporan.Dijana))</p>
 }
 
 <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
     <section class="panel">
-        <h2>Ringkasan mingguan</h2>
-        <p>Dihantar automatik pada hari dan jam dalam Parameter sistem (kumpulan "Ringkasan mingguan") kepada peranan dalam peraturan
-            notifikasi <em>Ringkasan mingguan (APAD)</em> dan kepada setiap syarikat. E-mel mengikut tetapan peraturan itu.
-            Butang ini menghantar ringkasan minggu ini sekarang (sekali sahaja bagi setiap minggu).</p>
+        <h2>@B.T("Ringkasan mingguan")</h2>
+        <p>@B.T("Dihantar automatik pada hari dan jam dalam Parameter sistem (kumpulan \"Ringkasan mingguan\") kepada peranan dalam peraturan notifikasi") <em>@B.T("Ringkasan mingguan (APAD)")</em> @B.T("dan kepada setiap syarikat. E-mel mengikut tetapan peraturan itu. Butang ini menghantar ringkasan minggu ini sekarang (sekali sahaja bagi setiap minggu).")</p>
         <form method="post" @formname="hantar-ringkasan" @onsubmit="HantarAsync" data-enhance="false">
             <AntiforgeryToken />
-            <button type="submit" class="sekunder">Hantar ringkasan sekarang</button>
+            <button type="submit" class="sekunder">@B.T("Hantar ringkasan sekarang")</button>
         </form>
     </section>
 </AuthorizeView>
@@ -101,7 +97,7 @@ else
     private async Task HantarAsync()
     {
         var n = await Api.HantarRingkasanAsync();
-        var mesej = n is null ? "Ringkasan tidak dapat dihantar." : n == 0 ? "Ringkasan minggu ini sudah dihantar." : $"{n} ringkasan dihantar.";
+        var mesej = n is null ? B.T("Ringkasan tidak dapat dihantar.") : n == 0 ? B.T("Ringkasan minggu ini sudah dihantar.") : B.F("{0} ringkasan dihantar.", n);
         Nav.NavigateTo("/kualiti-data?mesej=" + Uri.EscapeDataString(mesej));
     }
 }

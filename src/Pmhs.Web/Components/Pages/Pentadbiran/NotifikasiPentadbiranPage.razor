@@ -3,141 +3,139 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Notifikasi · Pentadbiran · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Notifikasi · Pentadbiran · PMHS 2.0")</PageTitle>
 
-<h1>Peraturan notifikasi</h1>
-<p>Tentukan peristiwa yang menghantar notifikasi dalam aplikasi, siapa yang menerimanya dan kata-katanya. Pengendali hanya menerima
-    notifikasi syarikat sendiri dan pemandu hanya yang berkaitan dengan dirinya. Kekerapan semakan, tempoh simpanan dan tempoh peringatan
-    tamat tempoh ditetapkan dalam <a href="/pentadbiran/parameter">Parameter sistem</a> (kumpulan Notifikasi dalam aplikasi).</p>
+<h1>@B.T("Peraturan notifikasi")</h1>
+<p>@B.T("Tentukan peristiwa yang menghantar notifikasi dalam aplikasi, siapa yang menerimanya dan kata-katanya. Pengendali hanya menerima notifikasi syarikat sendiri dan pemandu hanya yang berkaitan dengan dirinya. Kekerapan semakan, tempoh simpanan dan tempoh peringatan tamat tempoh ditetapkan dalam") <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("(kumpulan Notifikasi dalam aplikasi).")</p>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 @if (dipilih is not null)
 {
     <section class="panel" id="borang">
-        <h2>Kemas kini: @dipilih.Nama</h2>
-        <p class="kecil">@dipilih.Keterangan</p>
+        <h2>@B.F("Kemas kini: {0}", B.D(dipilih.Nama))</h2>
+        <p class="kecil">@B.D(dipilih.Keterangan)</p>
         <EditForm Model="Borang" FormName="jenis" OnSubmit="SimpanAsync" Enhance="false" class="borang">
             <input type="hidden" name="Borang.Kod" value="@Borang.Kod" />
-            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif (hantar notifikasi bagi peristiwa ini)</label>
-            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Emel" /> E-mel juga (penerima pegawai dan pengendali yang mempunyai alamat e-mel; pemandu menerima dalam aplikasi sahaja)</label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif (hantar notifikasi bagi peristiwa ini)")</label>
+            <label class="pilihan"><InputCheckbox @bind-Value="Borang.Emel" /> @B.T("E-mel juga (penerima pegawai dan pengendali yang mempunyai alamat e-mel; pemandu menerima dalam aplikasi sahaja)")</label>
             <fieldset>
-                <legend>Penerima</legend>
+                <legend>@B.T("Penerima")</legend>
                 <div class="grid-peranan">
-                    @if (Boleh("pentadbir-sistem")) { <label><InputCheckbox @bind-Value="Borang.Pentadbir" /> Pentadbir Sistem</label> }
-                    @if (Boleh("pegawai-bppp")) { <label><InputCheckbox @bind-Value="Borang.Bppp" /> Pegawai BPPP</label> }
-                    @if (Boleh("pegawai-bat")) { <label><InputCheckbox @bind-Value="Borang.Bat" /> Pegawai BAT</label> }
-                    @if (Boleh("pegawai-uppl")) { <label><InputCheckbox @bind-Value="Borang.Uppl" /> Pegawai UPPL</label> }
-                    @if (Boleh("pengendali-syarikat")) { <label><InputCheckbox @bind-Value="Borang.Pengendali" /> Pengendali Syarikat (syarikat berkenaan sahaja)</label> }
-                    @if (Boleh("pemandu")) { <label><InputCheckbox @bind-Value="Borang.Pemandu" /> Pemandu (aplikasi; dirinya sahaja)</label> }
+                    @if (Boleh("pentadbir-sistem")) { <label><InputCheckbox @bind-Value="Borang.Pentadbir" /> @B.T("Pentadbir Sistem")</label> }
+                    @if (Boleh("pegawai-bppp")) { <label><InputCheckbox @bind-Value="Borang.Bppp" /> @B.T("Pegawai BPPP")</label> }
+                    @if (Boleh("pegawai-bat")) { <label><InputCheckbox @bind-Value="Borang.Bat" /> @B.T("Pegawai BAT")</label> }
+                    @if (Boleh("pegawai-uppl")) { <label><InputCheckbox @bind-Value="Borang.Uppl" /> @B.T("Pegawai UPPL")</label> }
+                    @if (Boleh("pengendali-syarikat")) { <label><InputCheckbox @bind-Value="Borang.Pengendali" /> @B.T("Pengendali Syarikat (syarikat berkenaan sahaja)")</label> }
+                    @if (Boleh("pemandu")) { <label><InputCheckbox @bind-Value="Borang.Pemandu" /> @B.T("Pemandu (aplikasi; dirinya sahaja)")</label> }
                 </div>
             </fieldset>
             <label>
-                Tahap
+                @B.T("Tahap")
                 <InputSelect @bind-Value="Borang.Tahap">
                     @foreach (var t in Tahap) { <option value="@t">@Label.Tahap(t)</option> }
                 </InputSelect>
                 @if (dipilih.TahapMinimum is not null || dipilih.Kod.EndsWith("_LUPUT", StringComparison.Ordinal))
                 {
-                    <span class="bantuan">Untuk peristiwa ini tahap diambil daripada peristiwa itu sendiri; nilai ini digunakan jika tiada.</span>
+                    <span class="bantuan">@B.T("Untuk peristiwa ini tahap diambil daripada peristiwa itu sendiri; nilai ini digunakan jika tiada.")</span>
                 }
             </label>
             @if (dipilih.TahapMinimum is not null)
             {
                 <label>
-                    Tahap minimum
+                    @B.T("Tahap minimum")
                     <InputSelect @bind-Value="Borang.TahapMinimum">
-                        @foreach (var t in Tahap.Skip(1)) { <option value="@t">@Label.Tahap(t) dan ke atas</option> }
+                        @foreach (var t in Tahap.Skip(1)) { <option value="@t">@B.F("{0} dan ke atas", Label.Tahap(t))</option> }
                     </InputSelect>
-                    <span class="bantuan">Amaran di bawah tahap ini tidak menghantar notifikasi (masih dipaparkan di skrin Amaran).</span>
+                    <span class="bantuan">@B.T("Amaran di bawah tahap ini tidak menghantar notifikasi (masih dipaparkan di skrin Amaran).")</span>
                 </label>
             }
-            <label>Tajuk <InputText @bind-Value="Borang.TajukTemplat" required maxlength="200" /></label>
-            <label>Isi <InputTextArea class="teks" @bind-Value="Borang.IsiTemplat" required maxlength="1000" rows="3" /></label>
+            <label>@B.T("Tajuk") <InputText @bind-Value="Borang.TajukTemplat" required maxlength="200" /></label>
+            <label>@B.T("Isi") <InputTextArea class="teks" @bind-Value="Borang.IsiTemplat" required maxlength="1000" rows="3" /></label>
             @if (!string.IsNullOrWhiteSpace(dipilih.PembolehUbah))
             {
-                <p class="pemboleh-ubah kecil">Boleh digunakan dalam tajuk dan isi:
+                <p class="pemboleh-ubah kecil">@B.T("Boleh digunakan dalam tajuk dan isi:")
                     @foreach (var p in dipilih.PembolehUbah.Split(' ', StringSplitOptions.RemoveEmptyEntries)) { <code>@p</code> }
                 </p>
             }
-            <div class="tindakan"><button type="submit">Simpan</button> <a href="/pentadbiran/notifikasi">Batal</a></div>
+            <div class="tindakan"><button type="submit">@B.T("Simpan")</button> <a href="/pentadbiran/notifikasi">@B.T("Batal")</a></div>
         </EditForm>
     </section>
 }
 
 <section class="panel">
-    <h2>Peristiwa</h2>
+    <h2>@B.T("Peristiwa")</h2>
     <div class="jadual-skrol">
         <table class="jenis-notif">
-            <thead><tr><th>Peristiwa</th><th>Penerima</th><th>Tahap</th><th>Status</th><th>Dikemas kini</th><th></th></tr></thead>
+            <thead><tr><th>@B.T("Peristiwa")</th><th>@B.T("Penerima")</th><th>@B.T("Tahap")</th><th>@B.T("Status")</th><th>@B.T("Dikemas kini")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var j in jenis)
                 {
                     <tr class="@(j.Aktif ? "" : "mati")">
-                        <td><span class="modul">@j.Modul</span><br /><strong>@j.Nama</strong><br /><span class="kecil">@j.Keterangan</span></td>
-                        <td>@(j.Kod == "PENGUMUMAN_DALAMAN" ? "Dipilih setiap kali dihantar" : j.Peranan.Length == 0 ? "Tiada" : string.Join(", ", j.Peranan.Select(Label.PerananRingkas)))</td>
-                        <td>@Label.Tahap(j.Tahap)@(j.TahapMinimum is null ? "" : $" (min. {Label.Tahap(j.TahapMinimum)})")</td>
-                        <td>@(j.Aktif ? "Aktif" : "Dimatikan")@(j.Aktif && j.Emel ? " + e-mel" : "")</td>
+                        <td><span class="modul">@B.D(j.Modul)</span><br /><strong>@B.D(j.Nama)</strong><br /><span class="kecil">@B.D(j.Keterangan)</span></td>
+                        <td>@(j.Kod == "PENGUMUMAN_DALAMAN" ? B.T("Dipilih setiap kali dihantar") : j.Peranan.Length == 0 ? B.T("Tiada") : string.Join(", ", j.Peranan.Select(Label.PerananRingkas)))</td>
+                        <td>@Label.Tahap(j.Tahap)@(j.TahapMinimum is null ? "" : B.F(" (min. {0})", Label.Tahap(j.TahapMinimum)))</td>
+                        <td>@(j.Aktif ? B.T("Aktif") : B.T("Dimatikan"))@(j.Aktif && j.Emel ? B.T(" + e-mel") : "")</td>
                         <td class="kecil">@Label.Masa(j.DikemasKiniPada)<br />@j.DikemasKiniOleh</td>
-                        <td><a href="/pentadbiran/notifikasi?edit=@j.Kod#borang">Kemas kini</a></td>
+                        <td><a href="/pentadbiran/notifikasi?edit=@j.Kod#borang">@B.T("Kemas kini")</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-    <p class="bantuan">GUESS: penerima, tahap dan kata-kata awal belum disahkan oleh APAD. Peranan itu sendiri ditetapkan dalam kod atas sebab keselamatan; hanya penghalaan boleh diubah di sini.</p>
+    <p class="bantuan">@B.T("GUESS: penerima, tahap dan kata-kata awal belum disahkan oleh APAD. Peranan itu sendiri ditetapkan dalam kod atas sebab keselamatan; hanya penghalaan boleh diubah di sini.")</p>
 </section>
 
 <section class="panel" id="pengumuman">
-    <h2>Hantar pengumuman dalaman</h2>
+    <h2>@B.T("Hantar pengumuman dalaman")</h2>
     <EditForm Model="Umum" FormName="pengumuman" OnSubmit="HantarAsync" Enhance="false" class="borang">
-        <label>Tajuk <InputText @bind-Value="Umum.Tajuk" required maxlength="150" /></label>
-        <label>Isi <InputTextArea class="teks" @bind-Value="Umum.Isi" required maxlength="1000" rows="3" /></label>
+        <label>@B.T("Tajuk") <InputText @bind-Value="Umum.Tajuk" required maxlength="150" /></label>
+        <label>@B.T("Isi") <InputTextArea class="teks" @bind-Value="Umum.Isi" required maxlength="1000" rows="3" /></label>
         <fieldset>
-            <legend>Kepada</legend>
+            <legend>@B.T("Kepada")</legend>
             <div class="grid-peranan">
-                <label><InputCheckbox @bind-Value="Umum.Pentadbir" /> Pentadbir Sistem</label>
-                <label><InputCheckbox @bind-Value="Umum.Bppp" /> Pegawai BPPP</label>
-                <label><InputCheckbox @bind-Value="Umum.Bat" /> Pegawai BAT</label>
-                <label><InputCheckbox @bind-Value="Umum.Uppl" /> Pegawai UPPL</label>
-                <label><InputCheckbox @bind-Value="Umum.Pengendali" /> Pengendali Syarikat</label>
-                <label><InputCheckbox @bind-Value="Umum.Pemandu" /> Pemandu</label>
+                <label><InputCheckbox @bind-Value="Umum.Pentadbir" /> @B.T("Pentadbir Sistem")</label>
+                <label><InputCheckbox @bind-Value="Umum.Bppp" /> @B.T("Pegawai BPPP")</label>
+                <label><InputCheckbox @bind-Value="Umum.Bat" /> @B.T("Pegawai BAT")</label>
+                <label><InputCheckbox @bind-Value="Umum.Uppl" /> @B.T("Pegawai UPPL")</label>
+                <label><InputCheckbox @bind-Value="Umum.Pengendali" /> @B.T("Pengendali Syarikat")</label>
+                <label><InputCheckbox @bind-Value="Umum.Pemandu" /> @B.T("Pemandu")</label>
             </div>
         </fieldset>
         <label>
-            Syarikat (pilihan)
+            @B.T("Syarikat (pilihan)")
             <InputSelect @bind-Value="Umum.SyarikatId">
-                <option value="">Semua syarikat</option>
+                <option value="">@B.T("Semua syarikat")</option>
                 @foreach (var s in syarikat) { <option value="@s.Id">@s.Id · @s.Nama</option> }
             </InputSelect>
-            <span class="bantuan">Jika dipilih, pengendali dan pemandu syarikat itu sahaja yang menerimanya. Pegawai APAD tetap menerimanya.</span>
+            <span class="bantuan">@B.T("Jika dipilih, pengendali dan pemandu syarikat itu sahaja yang menerimanya. Pegawai APAD tetap menerimanya.")</span>
         </label>
         <label>
-            Tahap
+            @B.T("Tahap")
             <InputSelect @bind-Value="Umum.Tahap">
                 @foreach (var t in Tahap) { <option value="@t">@Label.Tahap(t)</option> }
             </InputSelect>
         </label>
-        <div class="tindakan"><button type="submit">Hantar</button></div>
+        <div class="tindakan"><button type="submit">@B.T("Hantar")</button></div>
     </EditForm>
 </section>
 
 <section class="panel">
-    <h2>Notifikasi terkini</h2>
+    <h2>@B.T("Notifikasi terkini")</h2>
     <div class="jadual-skrol">
         <table>
-            <thead><tr><th>Masa</th><th>Peristiwa</th><th>Tajuk</th><th>Penerima</th><th>Syarikat</th><th>Dibaca</th></tr></thead>
+            <thead><tr><th>@B.T("Masa")</th><th>@B.T("Peristiwa")</th><th>@B.T("Tajuk")</th><th>@B.T("Penerima")</th><th>@B.T("Syarikat")</th><th>@B.T("Dibaca")</th></tr></thead>
             <tbody>
                 @if (terkini.Count == 0)
                 {
-                    <tr><td colspan="6">Belum ada notifikasi.</td></tr>
+                    <tr><td colspan="6">@B.T("Belum ada notifikasi.")</td></tr>
                 }
                 @foreach (var n in terkini)
                 {
                     <tr class="tahap-@n.Tahap.ToLowerInvariant()">
                         <td class="kecil">@Label.Masa(n.DiciptaPada)</td>
-                        <td>@n.NamaJenis</td>
-                        <td>@n.Tajuk</td>
+                        <td>@B.D(n.NamaJenis)</td>
+                        <td>@B.D(n.Tajuk)</td>
                         <td>@string.Join(", ", n.Peranan.Select(Label.PerananRingkas))</td>
                         <td>@(n.SyarikatId ?? "-")</td>
                         <td>@n.Dibaca</td>
@@ -193,7 +191,7 @@
             Borang.Tahap ?? dipilih.Tahap, dipilih.TahapMinimum is null ? null : Borang.TahapMinimum, Borang.TajukTemplat ?? "", Borang.IsiTemplat ?? "", Borang.Emel));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString($"Peraturan \"{dipilih.Nama}\" disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString(B.F("Peraturan \"{0}\" disimpan.", dipilih.Nama))}");
             return;
         }
         ralat = h.Ralat;
@@ -205,7 +203,7 @@
             string.IsNullOrEmpty(Umum.SyarikatId) ? null : Umum.SyarikatId, Umum.Tahap ?? "MAKLUMAN"));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString("Pengumuman dihantar.")}");
+            Nav.NavigateTo($"/pentadbiran/notifikasi?mesej={Uri.EscapeDataString(B.T("Pengumuman dihantar."))}");
             return;
         }
         ralat = h.Ralat;

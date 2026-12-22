@@ -4,20 +4,20 @@
 @inject PmhsAiClient Ai
 @inject NavigationManager Nav
 
-<PageTitle>Amaran · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Amaran · PMHS 2.0")</PageTitle>
 
 <div class="tajuk" data-langsung-selang="@selang">
-    <h1>Amaran</h1>
+    <h1>@B.T("Amaran")</h1>
 
-<ButangEksport Sumber="@("api/amaran" + PmhsApiClient.Pertanyaan(("semua", Semua ? "true" : null), ("had", "5000")))" Tajuk="Senarai amaran" />
+<ButangEksport Sumber="@("api/amaran" + PmhsApiClient.Pertanyaan(("semua", Semua ? "true" : null), ("had", "5000")))" Tajuk="@B.T("Senarai amaran")" />
     <span>
         @if (Semua)
         {
-            <a href="/amaran">Belum diakui sahaja</a>
+            <a href="/amaran">@B.T("Belum diakui sahaja")</a>
         }
         else
         {
-            <a href="/amaran?semua=true">Termasuk yang telah diakui</a>
+            <a href="/amaran?semua=true">@B.T("Termasuk yang telah diakui")</a>
         }
     </span>
 </div>
@@ -26,19 +26,19 @@
 
 @if (dilarang)
 {
-    <p class="notis">Peranan anda tidak membenarkan paparan amaran.</p>
+    <p class="notis">@B.T("Peranan anda tidak membenarkan paparan amaran.")</p>
 }
 else
 {
     <div class="jadual-skrol" data-langsung="senarai-amaran">
     @if (senarai.Count == 0)
     {
-        <p>Tiada amaran.</p>
+        <p>@B.T("Tiada amaran.")</p>
     }
     else
     {
         <table data-testid="senarai-amaran">
-            <thead><tr><th>Masa (MYT)</th><th>No. pendaftaran</th><th>Syarikat</th><th>Jenis</th><th>Tahap</th><th>Butiran</th><th>Main semula</th>@if (ai) { <th>Pembantu AI</th> }<th>Status</th></tr></thead>
+            <thead><tr><th>@B.T("Masa (MYT)")</th><th>@B.T("No. pendaftaran")</th><th>@B.T("Syarikat")</th><th>@B.T("Jenis")</th><th>@B.T("Tahap")</th><th>@B.T("Butiran")</th><th>@B.T("Main semula")</th>@if (ai) { <th>@B.T("Pembantu AI")</th> }<th>@B.T("Status")</th></tr></thead>
             <tbody>
                 @foreach (var a in senarai)
                 {
@@ -48,23 +48,23 @@ else
                         <td>@a.SyarikatId</td>
                         <td><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /></td>
                         <td><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></td>
-                        <td>@a.Mesej @if (a.Sumber != "PMHS") { <span class="label-kecil" title="Dikesan oleh peranti penyedia">@a.Sumber</span> }</td>
-                        <td><a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? "Jejak ±5 minit" : "Playback hentaman")</a></td>
+                        <td>@B.D(a.Mesej) @if (a.Sumber != "PMHS") { <span class="label-kecil" title="@B.T("Dikesan oleh peranti penyedia")">@a.Sumber</span> }</td>
+                        <td><a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? B.T("Jejak ±5 minit") : B.T("Playback hentaman"))</a></td>
                         @if (ai)
                         {
-                            <td><a href="/pembantu-ai/insiden/@a.Id"><Ikon Nama="ai" /> Ringkasan punca</a></td>
+                            <td><a href="/pembantu-ai/insiden/@a.Id"><Ikon Nama="ai" /> @B.T("Ringkasan punca")</a></td>
                         }
                         <td>
                             @if (a.DiakuiPada is null)
                             {
                                 <form method="post" @formname="@($"akui-{a.Id}")" @onsubmit="() => AkuiAsync(a.Id)" data-enhance="false">
                                     <AntiforgeryToken />
-                                    <button type="submit">Akui</button>
+                                    <button type="submit">@B.T("Akui")</button>
                                 </form>
                             }
                             else
                             {
-                                <span class="kecil">Diakui oleh @a.DiakuiOleh, @Label.Masa(a.DiakuiPada)</span>
+                                <span class="kecil">@B.F("Diakui oleh {0}, {1}", a.DiakuiOleh, Label.Masa(a.DiakuiPada))</span>
                             }
                         </td>
                     </tr>

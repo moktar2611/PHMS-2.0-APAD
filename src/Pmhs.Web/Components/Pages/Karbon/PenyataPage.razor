@@ -5,72 +5,72 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Penyata kredit karbon · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Penyata kredit karbon · PMHS 2.0")</PageTitle>
 
 @if (data is null)
 {
-    <h1>Penyata kredit karbon</h1>
-    <p>Penyata tidak dijumpai.</p>
+    <h1>@B.T("Penyata kredit karbon")</h1>
+    <p>@B.T("Penyata tidak dijumpai.")</p>
 }
 else
 {
     var p = data.Penyata;
-    <h1>Penyata @p.NoPenyata</h1>
+    <h1>@B.F("Penyata {0}", p.NoPenyata)</h1>
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
 
     <section class="panel">
         <p><span class="@Label.KelasPenyata(p.Status)"><NamaKod Kategori="status_penyata_karbon" Kod="@p.Status" Lalai="@Label.StatusPenyata(p.Status)" /></span>
-            @(p.NamaSyarikat ?? p.SyarikatId) · bulan @p.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture)</p>
+            @B.F("{0} · bulan {1}", p.NamaSyarikat ?? p.SyarikatId, p.Bulan.ToString("MM/yyyy", CultureInfo.InvariantCulture))</p>
         <div class="kad-kpi">
-            <div class="kad"><span>Pelepasan sebenar</span><span class="nilai">@Label.Tan(p.KgCo2e)</span><span class="kecil-nilai">@p.Km.ToString("N0", CultureInfo.InvariantCulture) km · @p.Kenderaan kenderaan</span></div>
-            <div class="kad tiada"><span>Garis dasar</span><span class="nilai">@Label.Tan(p.KgCo2eDasar)</span></div>
-            <div class="kad bergerak"><span>Penjimatan bersih</span><span class="nilai">@Label.Tan(p.KgPenjimatan)</span></div>
-            <div class="kad berhenti"><span>Penampan @p.PenampanPeratus%</span><span class="nilai">@p.UnitPenampan</span><span class="kecil-nilai">unit ditahan APAD</span></div>
-            <div class="kad"><span>Kredit kepada pengendali</span><span class="nilai">@p.UnitKredit</span><span class="kecil-nilai">unit (tCO2e)</span></div>
+            <div class="kad"><span>@B.T("Pelepasan sebenar")</span><span class="nilai">@Label.Tan(p.KgCo2e)</span><span class="kecil-nilai">@B.F("{0} km · {1} kenderaan", p.Km.ToString("N0", CultureInfo.InvariantCulture), p.Kenderaan)</span></div>
+            <div class="kad tiada"><span>@B.T("Garis dasar")</span><span class="nilai">@Label.Tan(p.KgCo2eDasar)</span></div>
+            <div class="kad bergerak"><span>@B.T("Penjimatan bersih")</span><span class="nilai">@Label.Tan(p.KgPenjimatan)</span></div>
+            <div class="kad berhenti"><span>@B.F("Penampan {0}%", p.PenampanPeratus)</span><span class="nilai">@p.UnitPenampan</span><span class="kecil-nilai">@B.T("unit ditahan APAD")</span></div>
+            <div class="kad"><span>@B.T("Kredit kepada pengendali")</span><span class="nilai">@p.UnitKredit</span><span class="kecil-nilai">@B.T("unit (tCO2e)")</span></div>
         </div>
         @if (p.SiriMula is not null)
         {
-            <p>No. siri: <code>@p.SiriMula</code> hingga <code>@p.SiriAkhir</code></p>
+            <p>@B.T("No. siri:") <code>@p.SiriMula</code> @B.T("hingga") <code>@p.SiriAkhir</code></p>
         }
         @if (p.KenderaanTanpaFaktor > 0)
         {
-            <p class="nota-karbon">@p.KenderaanTanpaFaktor kenderaan menggunakan tenaga tanpa faktor bagi modnya dan dikira pada garis dasar (tiada penjimatan).</p>
+            <p class="nota-karbon">@B.F("{0} kenderaan menggunakan tenaga tanpa faktor bagi modnya dan dikira pada garis dasar (tiada penjimatan).", p.KenderaanTanpaFaktor)</p>
         }
         <dl>
-            <dt>Dicipta</dt><dd>@p.DiciptaOleh, @Label.Masa(p.DiciptaPada)</dd>
-            @if (p.DikiraPada is { } dk) { <dt>Dikira</dt><dd>@Label.Masa(dk)</dd> }
-            @if (p.DisahkanOleh is not null) { <dt>Disahkan</dt><dd>@p.DisahkanOleh, @Label.Masa(p.DisahkanPada)</dd> }
-            @if (p.DiterbitkanOleh is not null) { <dt>Diterbitkan</dt><dd>@p.DiterbitkanOleh, @Label.Masa(p.DiterbitkanPada)</dd> }
-            @if (p.DibatalkanOleh is not null) { <dt>Dibatalkan</dt><dd>@p.DibatalkanOleh, @Label.Masa(p.DibatalkanPada)</dd> }
-            @if (p.Catatan is not null) { <dt>Catatan</dt><dd>@p.Catatan</dd> }
+            <dt>@B.T("Dicipta")</dt><dd>@p.DiciptaOleh, @Label.Masa(p.DiciptaPada)</dd>
+            @if (p.DikiraPada is { } dk) { <dt>@B.T("Dikira")</dt><dd>@Label.Masa(dk)</dd> }
+            @if (p.DisahkanOleh is not null) { <dt>@B.T("Disahkan")</dt><dd>@p.DisahkanOleh, @Label.Masa(p.DisahkanPada)</dd> }
+            @if (p.DiterbitkanOleh is not null) { <dt>@B.T("Diterbitkan")</dt><dd>@p.DiterbitkanOleh, @Label.Masa(p.DiterbitkanPada)</dd> }
+            @if (p.DibatalkanOleh is not null) { <dt>@B.T("Dibatalkan")</dt><dd>@p.DibatalkanOleh, @Label.Masa(p.DibatalkanPada)</dd> }
+            @if (p.Catatan is not null) { <dt>@B.T("Catatan")</dt><dd>@B.D(p.Catatan)</dd> }
         </dl>
 
         <AuthorizeView Roles="@Label.UrusKarbon">
             <div class="tindakan">
                 @if (p.Status == "DRAF")
                 {
-                    <form method="post" @formname="kira" @onsubmit='() => TindakanAsync("kira", "Penyata dikira semula daripada data GPS terkini.")' data-enhance="false">
-                        <AntiforgeryToken /><button type="submit" class="sekunder">Kira semula</button>
+                    <form method="post" @formname="kira" @onsubmit='() => TindakanAsync("kira", B.T("Penyata dikira semula daripada data GPS terkini."))' data-enhance="false">
+                        <AntiforgeryToken /><button type="submit" class="sekunder">@B.T("Kira semula")</button>
                     </form>
-                    <form method="post" @formname="sahkan" @onsubmit='() => TindakanAsync("sahkan", "Penyata disahkan. Menunggu penerbitan oleh pegawai kedua.")' data-enhance="false" class="tindakan">
+                    <form method="post" @formname="sahkan" @onsubmit='() => TindakanAsync("sahkan", B.T("Penyata disahkan. Menunggu penerbitan oleh pegawai kedua."))' data-enhance="false" class="tindakan">
                         <AntiforgeryToken />
-                        <input type="text" name="catatan" placeholder="Catatan semakan (pilihan)" maxlength="500" />
-                        <button type="submit">Sahkan</button>
+                        <input type="text" name="catatan" placeholder="@B.T("Catatan semakan (pilihan)")" maxlength="500" />
+                        <button type="submit">@B.T("Sahkan")</button>
                     </form>
                 }
                 @if (p.Status == "DISAHKAN")
                 {
-                    <form method="post" @formname="terbitkan" @onsubmit='() => TindakanAsync("terbitkan", "Kredit diterbitkan ke akaun pengendali.")' data-enhance="false">
-                        <AntiforgeryToken /><button type="submit">Terbitkan @p.UnitKredit unit kredit</button>
+                    <form method="post" @formname="terbitkan" @onsubmit='() => TindakanAsync("terbitkan", B.T("Kredit diterbitkan ke akaun pengendali."))' data-enhance="false">
+                        <AntiforgeryToken /><button type="submit">@B.F("Terbitkan {0} unit kredit", p.UnitKredit)</button>
                     </form>
                 }
                 @if (p.Status != "DIBATALKAN")
                 {
-                    <form method="post" @formname="batal" @onsubmit='() => TindakanAsync("batal", "Penyata dibatalkan.")' data-enhance="false" class="tindakan">
+                    <form method="post" @formname="batal" @onsubmit='() => TindakanAsync("batal", B.T("Penyata dibatalkan."))' data-enhance="false" class="tindakan">
                         <AntiforgeryToken />
-                        <input type="text" name="catatan" placeholder="Sebab pembatalan" required maxlength="500" />
-                        <button type="submit" class="bahaya">Batal penyata</button>
+                        <input type="text" name="catatan" placeholder="@B.T("Sebab pembatalan")" required maxlength="500" />
+                        <button type="submit" class="bahaya">@B.T("Batal penyata")</button>
                     </form>
                 }
             </div>
@@ -78,17 +78,17 @@ else
     </section>
 
     <section class="panel">
-        <h2>Kenderaan (@data.Kenderaan.Count)</h2>
+        <h2>@B.F("Kenderaan ({0})", data.Kenderaan.Count)</h2>
         <div class="jadual-skrol">
             <table data-testid="penyata-kenderaan">
-                <thead><tr><th>No. pendaftaran</th><th>Mod</th><th>Tenaga</th><th>Hari</th><th>Km</th><th>Pelepasan (kg)</th><th>Garis dasar (kg)</th><th>Penjimatan (kg)</th></tr></thead>
+                <thead><tr><th>@B.T("No. pendaftaran")</th><th>@B.T("Mod")</th><th>@B.T("Tenaga")</th><th>@B.T("Hari")</th><th>Km</th><th>@B.T("Pelepasan (kg)")</th><th>@B.T("Garis dasar (kg)")</th><th>@B.T("Penjimatan (kg)")</th></tr></thead>
                 <tbody>
                     @foreach (var k in data.Kenderaan)
                     {
                         <tr>
                             <td>@k.NoPendaftaran</td>
                             <td>@k.ModKod</td>
-                            <td>@(k.JenisTenaga ?? "-") @if (!k.AdaFaktor) { <span class="status amaran">tiada faktor</span> }</td>
+                            <td>@(k.JenisTenaga ?? "-") @if (!k.AdaFaktor) { <span class="status amaran">@B.T("tiada faktor")</span> }</td>
                             <td>@k.Hari</td>
                             <td>@Label.Km(k.Km)</td>
                             <td>@Label.Kg(k.KgCo2e)</td>
@@ -104,37 +104,37 @@ else
     @if (faktor.Count > 0)
     {
         <section class="panel">
-            <h2>Faktor yang digunakan</h2>
+            <h2>@B.T("Faktor yang digunakan")</h2>
             <table>
-                <thead><tr><th>Mod</th><th>Tenaga</th><th>Penggunaan / 100 km</th><th>kg CO2e seunit</th><th>g/km</th><th>Garis dasar</th></tr></thead>
+                <thead><tr><th>@B.T("Mod")</th><th>@B.T("Tenaga")</th><th>@B.T("Penggunaan / 100 km")</th><th>@B.T("kg CO2e seunit")</th><th>g/km</th><th>@B.T("Garis dasar")</th></tr></thead>
                 <tbody>
                     @foreach (var f in faktor)
                     {
                         <tr><td>@f.Mod</td><td>@f.Tenaga</td><td>@f.Penggunaan.ToString("0.##", CultureInfo.InvariantCulture)</td><td>@f.Kg.ToString("0.####", CultureInfo.InvariantCulture)</td>
-                            <td>@((f.Penggunaan * f.Kg * 10).ToString("N0", CultureInfo.InvariantCulture))</td><td>@(f.Dasar ? "Ya" : "")</td></tr>
+                            <td>@((f.Penggunaan * f.Kg * 10).ToString("N0", CultureInfo.InvariantCulture))</td><td>@(f.Dasar ? B.T("Ya") : "")</td></tr>
                     }
                 </tbody>
             </table>
-            <p class="bantuan">Faktor dibekukan bersama penyata semasa dikira (jurang GPS maksimum @jurang saat, lompatan melebihi @laju km/j diabaikan).</p>
+            <p class="bantuan">@B.F("Faktor dibekukan bersama penyata semasa dikira (jurang GPS maksimum {0} saat, lompatan melebihi {1} km/j diabaikan).", jurang, laju)</p>
         </section>
     }
 
     @if (data.Transaksi.Count > 0)
     {
         <section class="panel">
-            <h2>Transaksi</h2>
+            <h2>@B.T("Transaksi")</h2>
             <table>
-                <thead><tr><th>Masa</th><th>Jenis</th><th>Unit</th><th>Catatan</th><th>Oleh</th></tr></thead>
+                <thead><tr><th>@B.T("Masa")</th><th>@B.T("Jenis")</th><th>@B.T("Unit")</th><th>@B.T("Catatan")</th><th>@B.T("Oleh")</th></tr></thead>
                 <tbody>
                     @foreach (var x in data.Transaksi)
                     {
-                        <tr><td>@Label.Masa(x.Masa)</td><td>@Label.JenisTransaksiKarbon(x.Jenis)</td><td>@x.Unit</td><td>@x.Catatan</td><td>@x.Oleh</td></tr>
+                        <tr><td>@Label.Masa(x.Masa)</td><td>@Label.JenisTransaksiKarbon(x.Jenis)</td><td>@x.Unit</td><td>@B.D(x.Catatan)</td><td>@x.Oleh</td></tr>
                     }
                 </tbody>
             </table>
         </section>
     }
-    <p><a href="/karbon/kredit">Kembali ke kredit karbon</a></p>
+    <p><a href="/karbon/kredit">@B.T("Kembali ke kredit karbon")</a></p>
 }
 
 @code {

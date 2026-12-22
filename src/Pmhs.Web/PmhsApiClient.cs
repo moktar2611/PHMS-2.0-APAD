@@ -309,7 +309,11 @@ public sealed partial class PmhsApiClient(HttpClient http)
         return new Hasil<T>(default, await RalatAsync(res, ct));
     }
 
-    internal static async Task<IReadOnlyList<string>> RalatAsync(HttpResponseMessage res, CancellationToken ct)
+    /// <summary>The API's refusal in the user's language (the API answers in BM).</summary>
+    internal static async Task<IReadOnlyList<string>> RalatAsync(HttpResponseMessage res, CancellationToken ct) =>
+        [.. (await RalatMsAsync(res, ct)).Select(r => Bahasa.KiniD(r) ?? r)];
+
+    private static async Task<IReadOnlyList<string>> RalatMsAsync(HttpResponseMessage res, CancellationToken ct)
     {
         try
         {

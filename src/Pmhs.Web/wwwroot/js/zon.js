@@ -91,7 +91,7 @@
         melukis = true;
         bucu = [];
         map.getCanvas().style.cursor = "crosshair";
-        arahan.textContent = "Klik pada peta untuk setiap bucu sempadan (sekurang-kurangnya 3).";
+        arahan.textContent = pmhsT("Klik pada peta untuk setiap bucu sempadan (sekurang-kurangnya 3).");
         kemasKini();
     });
 
@@ -105,7 +105,7 @@
         melukis = false;
         bucu = [];
         map.getCanvas().style.cursor = "";
-        arahan.textContent = "Sempadan dimasukkan ke dalam borang. Simpan untuk menyemak dan merekodkannya.";
+        arahan.textContent = pmhsT("Sempadan dimasukkan ke dalam borang. Simpan untuk menyemak dan merekodkannya.");
         kemasKini();
         muatSemasa();
     });

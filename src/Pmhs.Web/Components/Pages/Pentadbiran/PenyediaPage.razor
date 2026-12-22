@@ -3,61 +3,59 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Penyedia telematik · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Penyedia telematik · PMHS 2.0")</PageTitle>
 
-<h1>Penyedia telematik</h1>
+<h1>@B.T("Penyedia telematik")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <section class="panel">
-    <h2>@(Borang.Baru ? "Daftar penyedia" : $"Kemas kini {Borang.Kod}")</h2>
+    <h2>@(Borang.Baru ? B.T("Daftar penyedia") : B.F("Kemas kini {0}", Borang.Kod))</h2>
     <EditForm Model="Borang" FormName="penyedia" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
         <input type="hidden" name="Borang.Mode" value="@(Borang.Baru ? "baru" : "kemaskini")" />
         <label>
-            Kod
+            @B.T("Kod")
             @if (Borang.Baru)
             {
-                <InputText @bind-Value="Borang.Kod" required placeholder="cth. telematik-abc" />
+                <InputText @bind-Value="Borang.Kod" required placeholder="@B.T("cth. telematik-abc")" />
             }
             else
             {
                 <InputText @bind-Value="Borang.Kod" readonly />
             }
         </label>
-        <label>Nama syarikat telematik <InputText @bind-Value="Borang.Nama" required /></label>
-        <label>Klien Keycloak (hantar REST) <InputText @bind-Value="Borang.KlienId" placeholder="cth. pmhs-telematik-abc" /></label>
-        <label>URL API penyedia (tarik) <InputText @bind-Value="Borang.UrlTarik" placeholder="https://api.penyedia.com.my/pmhs/v1" /></label>
-        <label>URL token OAuth2 <InputText @bind-Value="Borang.UrlToken" placeholder="https://api.penyedia.com.my/oauth/token" /></label>
-        <label>ID klien APAD di penyedia <InputText @bind-Value="Borang.KlienTarik" /></label>
-        <label>Selang tarikan (saat) <InputNumber @bind-Value="Borang.SelangTarikSaat" min="10" max="3600" class="pendek" /></label>
-        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+        <label>@B.T("Nama syarikat telematik") <InputText @bind-Value="Borang.Nama" required /></label>
+        <label>@B.T("Klien Keycloak (hantar REST)") <InputText @bind-Value="Borang.KlienId" placeholder="@B.T("cth. pmhs-telematik-abc")" /></label>
+        <label>@B.T("URL API penyedia (tarik)") <InputText @bind-Value="Borang.UrlTarik" placeholder="https://api.penyedia.com.my/pmhs/v1" /></label>
+        <label>@B.T("URL token OAuth2") <InputText @bind-Value="Borang.UrlToken" placeholder="https://api.penyedia.com.my/oauth/token" /></label>
+        <label>@B.T("ID klien APAD di penyedia") <InputText @bind-Value="Borang.KlienTarik" /></label>
+        <label>@B.T("Selang tarikan (saat)") <InputNumber @bind-Value="Borang.SelangTarikSaat" min="10" max="3600" class="pendek" /></label>
+        <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
         <div class="tindakan">
-            <button type="submit">@(Borang.Baru ? "Daftar" : "Simpan")</button>
+            <button type="submit">@(Borang.Baru ? B.T("Daftar") : B.T("Simpan"))</button>
             @if (!Borang.Baru)
             {
-                <a href="/pentadbiran/penyedia">Batal</a>
+                <a href="/pentadbiran/penyedia">@B.T("Batal")</a>
             }
         </div>
     </EditForm>
     <p class="bantuan">
-        Tiga saluran: <strong>REST tolak</strong> (penyedia memanggil <code>POST /api/telematik/kedudukan</code>, <code>/peristiwa</code>, <code>/rakaman</code>
-        dengan klien Keycloak berperanan sistem-telematik), <strong>REST tarik</strong> (PMHS memanggil API penyedia mengikut draf kontrak
-        pmhs2-api-telematik.yaml) dan <strong>MQTT</strong> (topik <code>pmhs/telematik/&lt;kod&gt;/&lt;no_pendaftaran&gt;</code>).
-        Rahsia OAuth2 penyedia tidak disimpan di sini: ia dibaca daripada konfigurasi <code>Telematik:RahsiaPenyedia:&lt;kod&gt;</code> (OpenBao dalam produksi).
+        @B.T("Tiga saluran:") <strong>@B.T("REST tolak")</strong> @B.T("(penyedia memanggil") <code>POST /api/telematik/kedudukan</code>, <code>/peristiwa</code>, <code>/rakaman</code>
+        @B.T("dengan klien Keycloak berperanan sistem-telematik),") <strong>@B.T("REST tarik")</strong> @B.T("(PMHS memanggil API penyedia mengikut draf kontrak pmhs2-api-telematik.yaml) dan") <strong>MQTT</strong> @B.T("(topik") <code>pmhs/telematik/&lt;kod&gt;/&lt;no_pendaftaran&gt;</code>@B.T("). Rahsia OAuth2 penyedia tidak disimpan di sini: ia dibaca daripada konfigurasi") <code>Telematik:RahsiaPenyedia:&lt;kod&gt;</code> @B.T("(OpenBao dalam produksi).")
     </p>
 </section>
 
 <section class="panel">
-    <h2>Senarai penyedia</h2>
+    <h2>@B.T("Senarai penyedia")</h2>
     @if (senarai.Count == 0)
     {
-        <p>Belum ada penyedia didaftarkan.</p>
+        <p>@B.T("Belum ada penyedia didaftarkan.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table data-testid="senarai-penyedia">
-                <thead><tr><th>Kod</th><th>Nama</th><th>Saluran</th><th>Data terakhir</th><th>Rekod sejam lepas</th><th>Tarikan terakhir</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Saluran")</th><th>@B.T("Data terakhir")</th><th>@B.T("Rekod sejam lepas")</th><th>@B.T("Tarikan terakhir")</th><th>@B.T("Status")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var p in senarai)
                     {
@@ -77,18 +75,18 @@
                                     <span>@Label.Masa(p.TerakhirTarik)</span>
                                     @if (p.RalatTarik is not null)
                                     {
-                                        <div class="kecil">Ralat: @p.RalatTarik</div>
+                                        <div class="kecil">@B.F("Ralat: {0}", p.RalatTarik)</div>
                                     }
                                 }
                             </td>
-                            <td>@(p.Aktif ? "Aktif" : "Tidak aktif")</td>
+                            <td>@(p.Aktif ? B.T("Aktif") : B.T("Tidak aktif"))</td>
                             <td class="tindakan">
-                                <a href="/pentadbiran/penyedia?edit=@p.Kod">Kemas kini</a>
+                                <a href="/pentadbiran/penyedia?edit=@p.Kod">@B.T("Kemas kini")</a>
                                 @if (p.UrlTarik is not null && p.Aktif)
                                 {
                                     <form method="post" @formname="@($"tarik-{p.Kod}")" @onsubmit="() => TarikAsync(p.Kod)" data-enhance="false">
                                         <AntiforgeryToken />
-                                        <button type="submit" class="kecil">Tarik sekarang</button>
+                                        <button type="submit" class="kecil">@B.T("Tarik sekarang")</button>
                                     </form>
                                 }
                             </td>
@@ -123,10 +121,10 @@
         }
     }
 
-    private static string Saluran(Penyedia p) => string.Join(", ", new[]
+    private string Saluran(Penyedia p) => string.Join(", ", new[]
     {
-        p.KlienId is null ? null : "REST tolak",
-        p.UrlTarik is null ? null : $"REST tarik ({p.SelangTarikSaat} s)",
+        p.KlienId is null ? null : B.T("REST tolak"),
+        p.UrlTarik is null ? null : B.F("REST tarik ({0} s)", p.SelangTarikSaat),
         "MQTT",
     }.Where(x => x is not null));
 
@@ -136,7 +134,7 @@
             Borang.UrlToken, Borang.KlienTarik, Borang.SelangTarikSaat ?? 30, Borang.Aktif));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/pentadbiran/penyedia?mesej={Uri.EscapeDataString($"Penyedia {Borang.Kod?.Trim()} disimpan.")}");
+            Nav.NavigateTo($"/pentadbiran/penyedia?mesej={Uri.EscapeDataString(B.F("Penyedia {0} disimpan.", Borang.Kod?.Trim()))}");
             return;
         }
         ralat = h.Ralat;
@@ -147,7 +145,7 @@
         var h = await Api.TarikSekarangAsync(kod);
         if (h.Berjaya && h.Nilai is { } t)
         {
-            Nav.NavigateTo($"/pentadbiran/penyedia?mesej={Uri.EscapeDataString($"Tarikan {kod}: {t.Kedudukan} kedudukan, {t.Peristiwa} peristiwa, {t.Amaran} amaran, {t.Rakaman} rakaman, {t.TidakDikenali} rekod kenderaan tidak dikenali.")}");
+            Nav.NavigateTo($"/pentadbiran/penyedia?mesej={Uri.EscapeDataString(B.F("Tarikan {0}: {1} kedudukan, {2} peristiwa, {3} amaran, {4} rakaman, {5} rekod kenderaan tidak dikenali.", kod, t.Kedudukan, t.Peristiwa, t.Amaran, t.Rakaman, t.TidakDikenali))}");
             return;
         }
         ralat = h.Ralat;

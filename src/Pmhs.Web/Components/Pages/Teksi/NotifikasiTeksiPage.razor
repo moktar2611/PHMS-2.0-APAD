@@ -3,61 +3,61 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Notifikasi teksi &amp; e-hailing · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Notifikasi teksi & e-hailing · PMHS 2.0")</PageTitle>
 
-<h1>Notifikasi teksi, kereta sewa &amp; e-hailing</h1>
+<h1>@B.T("Notifikasi teksi, kereta sewa & e-hailing")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.UrusTeksi">
     <section class="panel">
-        <h2>Hantar notifikasi kepada pengendali</h2>
+        <h2>@B.T("Hantar notifikasi kepada pengendali")</h2>
         <form method="post" @formname="hantar" @onsubmit="HantarAsync" data-enhance="false" class="borang">
             <AntiforgeryToken />
             <input type="hidden" name="amaranId" value="@AmaranBorang" />
             <input type="hidden" name="perjalananId" value="@PerjalananBorang" />
-            <label>No. pendaftaran <input name="no" value="@NoBorang" required /></label>
-            <label>Mesej <textarea name="mesej" rows="3" required minlength="5" maxlength="1000">@MesejBorang</textarea></label>
-            <div class="tindakan"><button type="submit">Hantar</button></div>
+            <label>@B.T("No. pendaftaran") <input name="no" value="@NoBorang" required /></label>
+            <label>@B.T("Mesej") <textarea name="mesej" rows="3" required minlength="5" maxlength="1000">@MesejBorang</textarea></label>
+            <div class="tindakan"><button type="submit">@B.T("Hantar")</button></div>
         </form>
-        <p class="bantuan">Notifikasi tentang perjalanan e-hailing dihantar kepada platform yang menghantar perjalanan itu; selainnya kepada syarikat pemilik kenderaan.
-            @if (PerjalananBorang is { } pid) { <span>Dikaitkan dengan perjalanan #@pid.</span> }</p>
+        <p class="bantuan">@B.T("Notifikasi tentang perjalanan e-hailing dihantar kepada platform yang menghantar perjalanan itu; selainnya kepada syarikat pemilik kenderaan.")
+            @if (PerjalananBorang is { } pid) { <span>@B.F("Dikaitkan dengan perjalanan #{0}.", pid)</span> }</p>
     </section>
 </AuthorizeView>
 
 <section class="panel">
     <div class="tajuk">
-        <h2>Notifikasi (@senarai.Count)</h2>
-        <a href="/teksi/notifikasi@(Semua ? "" : "?semua=true")">@(Semua ? "Belum diakui dan 7 hari terakhir" : "Tunjuk semua")</a>
+        <h2>@B.F("Notifikasi ({0})", senarai.Count)</h2>
+        <a href="/teksi/notifikasi@(Semua ? "" : "?semua=true")">@(Semua ? B.T("Belum diakui dan 7 hari terakhir") : B.T("Tunjuk semua"))</a>
     </div>
     @if (senarai.Count == 0)
     {
-        <p>Tiada notifikasi.</p>
+        <p>@B.T("Tiada notifikasi.")</p>
     }
     else
     {
         <table data-testid="senarai-notifikasi-teksi">
-            <thead><tr><th>Masa</th><th>Mod</th><th>Kenderaan</th><th>Syarikat</th><th>Mesej</th><th>Status</th></tr></thead>
+            <thead><tr><th>@B.T("Masa")</th><th>@B.T("Mod")</th><th>@B.T("Kenderaan")</th><th>@B.T("Syarikat")</th><th>@B.T("Mesej")</th><th>@B.T("Status")</th></tr></thead>
             <tbody>
                 @foreach (var n in senarai)
                 {
                     <tr>
                         <td>@Label.Masa(n.DihantarPada)<br /><span class="kecil">@n.DihantarOleh</span></td>
-                        <td>@(n.Modul == "EH" ? "E-hailing" : "Teksi / kereta sewa")</td>
+                        <td>@(n.Modul == "EH" ? "E-hailing" : B.T("Teksi / kereta sewa"))</td>
                         <td>@n.NoPendaftaran</td>
                         <td>@(n.NamaSyarikat ?? n.SyarikatId)</td>
                         <td>@n.Mesej</td>
                         <td>
                             @if (n.DiakuiPada is not null)
                             {
-                                <span class="status baik">Diakui</span> <span class="kecil">@n.DiakuiOleh @Label.Masa(n.DiakuiPada)</span>
+                                <span class="status baik">@B.T("Diakui")</span> <span class="kecil">@n.DiakuiOleh @Label.Masa(n.DiakuiPada)</span>
                             }
                             else
                             {
-                                <span class="status amaran">Belum diakui</span>
+                                <span class="status amaran">@B.T("Belum diakui")</span>
                                 <AuthorizeView Roles="@Label.PengendaliSyarikat" Context="op">
                                     <form method="post" @formname="@($"akui-{n.Id}")" @onsubmit="() => AkuiAsync(n.Id)" data-enhance="false">
-                                        <AntiforgeryToken /><button type="submit" class="kecil">Akui</button>
+                                        <AntiforgeryToken /><button type="submit" class="kecil">@B.T("Akui")</button>
                                     </form>
                                 </AuthorizeView>
                             }
@@ -91,14 +91,14 @@
     private async Task HantarAsync()
     {
         var h = await Api.HantarNotifikasiTeksiAsync(NoF ?? "", MesejBorang ?? "", AmaranF, PerjalananF);
-        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString("Notifikasi dihantar.")}");
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString(B.T("Notifikasi dihantar."))}");
         else ralat = h.Ralat;
     }
 
     private async Task AkuiAsync(long id)
     {
         var h = await Api.AkuiNotifikasiTeksiAsync(id);
-        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString("Notifikasi diakui.")}");
+        if (h.Berjaya) Nav.NavigateTo($"/teksi/notifikasi?mesej={Uri.EscapeDataString(B.T("Notifikasi diakui."))}");
         else ralat = h.Ralat;
     }
 }

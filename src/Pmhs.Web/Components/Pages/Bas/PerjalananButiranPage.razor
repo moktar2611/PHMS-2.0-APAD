@@ -4,41 +4,41 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Perjalanan @(p?.KodJadual) · PMHS 2.0</PageTitle>
+<PageTitle>@B.F("Perjalanan {0} · PMHS 2.0", p?.KodJadual)</PageTitle>
 
 @if (p is null || butiran is null)
 {
-    <p><a href="/bas/perjalanan">&larr; Perjalanan</a></p>
-    <h1>Perjalanan tidak dijumpai</h1>
+    <p><a href="/bas/perjalanan">@B.T("← Perjalanan")</a></p>
+    <h1>@B.T("Perjalanan tidak dijumpai")</h1>
 }
 else
 {
-    <p><a href="/bas/perjalanan?tarikh=@p.Tarikh.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">&larr; Perjalanan @Label.Tarikh(p.Tarikh)</a></p>
+    <p><a href="/bas/perjalanan?tarikh=@p.Tarikh.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@B.F("← Perjalanan {0}", Label.Tarikh(p.Tarikh))</a></p>
     <h1>@p.KodLaluan · @Label.Jam(p.RancangBertolak) <span class="@Label.KelasPerjalanan(p.Status)">@Label.StatusPerjalanan(p.Status)</span></h1>
-    <p class="kecil"><a href="/bas/laluan/@p.LaluanId">@p.NamaLaluan</a> · BOP @p.KodJadual · Permit @p.KategoriPermit · @p.SyarikatId</p>
+    <p class="kecil"><a href="/bas/laluan/@p.LaluanId">@p.NamaLaluan</a> @B.F("· BOP {0} · Permit {1} · {2}", p.KodJadual, p.KategoriPermit, p.SyarikatId)</p>
     <Notis Mesej="@Mesej" />
     <SenaraiRalat Ralat="ralat" />
 
     <div class="kad-kpi">
-        <div class="kad"><span>Bertolak (rancang / sebenar)</span><span class="nilai">@Label.Jam(p.RancangBertolak) / @Label.Jam(p.SebenarBertolak)</span></div>
-        <div class="kad @(p.LewatBertolakSaat > 300 ? "amaran" : "")"><span>Lewat bertolak</span><span class="nilai">@Label.Beza(p.LewatBertolakSaat)</span></div>
-        <div class="kad"><span>Hentian dilawati</span><span class="nilai">@p.HentianDilawati / @p.HentianJumlah</span></div>
-        <div class="kad"><span>Jarak (rancang / sebenar)</span><span class="nilai">@Km(p.JarakRancangKm) / @Km(p.JarakSebenarKm)</span></div>
-        <div class="kad @(p.Patuh == false ? "amaran" : "")"><span>Tepat masa · patuh</span><span class="nilai">@Label.YaTidak(p.TepatMasa) · @Label.YaTidak(p.Patuh)</span></div>
+        <div class="kad"><span>@B.T("Bertolak (rancang / sebenar)")</span><span class="nilai">@Label.Jam(p.RancangBertolak) / @Label.Jam(p.SebenarBertolak)</span></div>
+        <div class="kad @(p.LewatBertolakSaat > 300 ? "amaran" : "")"><span>@B.T("Lewat bertolak")</span><span class="nilai">@Label.Beza(p.LewatBertolakSaat)</span></div>
+        <div class="kad"><span>@B.T("Hentian dilawati")</span><span class="nilai">@p.HentianDilawati / @p.HentianJumlah</span></div>
+        <div class="kad"><span>@B.T("Jarak (rancang / sebenar)")</span><span class="nilai">@Km(p.JarakRancangKm) / @Km(p.JarakSebenarKm)</span></div>
+        <div class="kad @(p.Patuh == false ? "amaran" : "")"><span>@B.T("Tepat masa · patuh")</span><span class="nilai">@Label.YaTidak(p.TepatMasa) · @Label.YaTidak(p.Patuh)</span></div>
     </div>
 
-    <div id="peta-perjalanan" class="peta" role="region" aria-label="Peta laluan, hentian dan jejak bas" data-geojson="@geo"></div>
-    <p class="bantuan">Garis biru: laluan. Garis putus-putus: jejak GPS sebenar. Hijau: hentian dilawati; merah: dilangkau.
+    <div id="peta-perjalanan" class="peta" role="region" aria-label="@B.T("Peta laluan, hentian dan jejak bas")" data-geojson="@geo"></div>
+    <p class="bantuan">@B.T("Garis biru: laluan. Garis putus-putus: jejak GPS sebenar. Hijau: hentian dilawati; merah: dilangkau.")
         @if (p.NoPendaftaran is not null && p.SebenarBertolak is not null)
         {
-            <a href="@PautanMainSemula">Main semula jejak penuh &rarr;</a>
+            <a href="@PautanMainSemula">@B.T("Main semula jejak penuh →")</a>
         }
     </p>
 
     <section class="panel">
-        <h2>Hentian (rancang lawan sebenar)</h2>
+        <h2>@B.T("Hentian (rancang lawan sebenar)")</h2>
         <table>
-            <thead><tr><th>#</th><th>Hentian</th><th>Rancang</th><th>Sebenar</th><th>Beza</th></tr></thead>
+            <thead><tr><th>#</th><th>@B.T("Hentian")</th><th>@B.T("Rancang")</th><th>@B.T("Sebenar")</th><th>@B.T("Beza")</th></tr></thead>
             <tbody>
                 @foreach (var h in butiran.Hentian)
                 {
@@ -46,7 +46,7 @@ else
                         <td>@h.Urutan</td>
                         <td>@h.Kod · @h.Nama</td>
                         <td>@Label.Jam(h.Rancang)</td>
-                        <td>@(h.Sebenar is null ? (p.Status is "SELESAI" or "TIDAK_DIJALANKAN" ? "Dilangkau" : "-") : Label.Jam(h.Sebenar))</td>
+                        <td>@(h.Sebenar is null ? (p.Status is "SELESAI" or "TIDAK_DIJALANKAN" ? B.T("Dilangkau") : "-") : Label.Jam(h.Sebenar))</td>
                         <td>@Label.Beza(h.BezaSaat)</td>
                     </tr>
                 }
@@ -56,45 +56,43 @@ else
 
     <div class="dua-lajur">
         <section class="panel">
-            <h2>Kenderaan &amp; pemandu</h2>
-            <p>Kenderaan: <strong>@(p.NoPendaftaran ?? "belum ditetapkan")</strong> · Pemandu: <strong>@(p.NamaPemandu ?? "-")</strong></p>
+            <h2>@B.T("Kenderaan & pemandu")</h2>
+            <p>@B.T("Kenderaan:") <strong>@(p.NoPendaftaran ?? B.T("belum ditetapkan"))</strong> @B.T("· Pemandu:") <strong>@(p.NamaPemandu ?? "-")</strong></p>
             <AuthorizeView Roles="@Label.UrusOperasi" Context="u1">
                 @if (p.Status is "DIJADUALKAN" or "BERJALAN")
                 {
                     <EditForm Model="Tugas" FormName="tugasan" OnSubmit="TugaskanAsync" Enhance="false" class="borang">
-                        <label>No. pendaftaran <InputText @bind-Value="Tugas.NoPendaftaran" placeholder="cth. WXY1234" /></label>
+                        <label>@B.T("No. pendaftaran") <InputText @bind-Value="Tugas.NoPendaftaran" placeholder="@B.T("cth. WXY1234")" /></label>
                         <label>
-                            Pemandu
+                            @B.T("Pemandu")
                             <InputSelect @bind-Value="Tugas.PemanduId">
-                                <option value="">— Ikut penugasan kenderaan —</option>
+                                <option value="">@B.T("— Ikut penugasan kenderaan —")</option>
                                 @foreach (var d in pemandu)
                                 {
                                     <option value="@d.Id">@d.Nama@(d.KenderaanSemasa is null ? "" : $" ({d.KenderaanSemasa})")</option>
                                 }
                             </InputSelect>
                         </label>
-                        <div class="tindakan"><button type="submit">Simpan tugasan</button></div>
+                        <div class="tindakan"><button type="submit">@B.T("Simpan tugasan")</button></div>
                     </EditForm>
-                    <p class="bantuan">Jika pemandu tidak dipilih, sistem mengambil pemandu yang ditugaskan pada kenderaan semasa bertolak (Pangkalan Data Pemandu).</p>
+                    <p class="bantuan">@B.T("Jika pemandu tidak dipilih, sistem mengambil pemandu yang ditugaskan pada kenderaan semasa bertolak (Pangkalan Data Pemandu).")</p>
                 }
             </AuthorizeView>
         </section>
 
         <section class="panel">
-            <h2>Penumpang &amp; kutipan tambang</h2>
-            <p>Penumpang: <strong>@(p.Penumpang?.ToString(CultureInfo.InvariantCulture) ?? "-")</strong>
-                @(p.SumberPenumpang is null ? "" : $"({(p.SumberPenumpang == "ETM" ? "mesin tiket ETM" : "manual")})") ·
-                Kutipan: <strong>@(p.KutipanTambangSen is { } k ? Label.Ringgit(k) : "-")</strong></p>
+            <h2>@B.T("Penumpang & kutipan tambang")</h2>
+            <p>@B.T("Penumpang:") <strong>@(p.Penumpang?.ToString(CultureInfo.InvariantCulture) ?? "-")</strong>
+                @B.F("{0} · Kutipan:", p.SumberPenumpang is null ? "" : $"({(p.SumberPenumpang == "ETM" ? B.T("mesin tiket ETM") : "manual")})") <strong>@(p.KutipanTambangSen is { } k ? Label.Ringgit(k) : "-")</strong></p>
             <AuthorizeView Roles="@Label.UrusOperasi" Context="u2">
                 @if (p.Status is not "DIBATALKAN")
                 {
                     <EditForm Model="Penumpang" FormName="penumpang" OnSubmit="RekodPenumpangAsync" Enhance="false" class="borang sebaris">
-                        <label>Penumpang <InputNumber @bind-Value="Penumpang.Bilangan" min="0" max="500" class="pendek" required /></label>
-                        <label>Kutipan (RM) <InputNumber @bind-Value="Penumpang.KutipanRm" min="0" step="0.01" class="pendek" /></label>
-                        <div class="tindakan"><button type="submit">Rekod</button></div>
+                        <label>@B.T("Penumpang") <InputNumber @bind-Value="Penumpang.Bilangan" min="0" max="500" class="pendek" required /></label>
+                        <label>@B.T("Kutipan (RM)") <InputNumber @bind-Value="Penumpang.KutipanRm" min="0" step="0.01" class="pendek" /></label>
+                        <div class="tindakan"><button type="submit">@B.T("Rekod")</button></div>
                     </EditForm>
-                    <p class="bantuan">Data penumpang dan kutipan diperlukan untuk tuntutan dana ISBSF/SBST (Fasa 2). Mesin tiket (ETM) boleh menghantar
-                        terus melalui API <code>POST /api/bas/penumpang</code>.</p>
+                    <p class="bantuan">@B.T("Data penumpang dan kutipan diperlukan untuk tuntutan dana ISBSF/SBST (Fasa 2). Mesin tiket (ETM) boleh menghantar terus melalui API") <code>POST /api/bas/penumpang</code>.</p>
                 }
             </AuthorizeView>
         </section>
@@ -104,20 +102,20 @@ else
         @if (p.Status == "DIJADUALKAN")
         {
             <section class="panel">
-                <h2>Batal perjalanan</h2>
+                <h2>@B.T("Batal perjalanan")</h2>
                 <EditForm Model="Batal" FormName="batal" OnSubmit="BatalAsync" Enhance="false" class="borang sebaris">
-                    <label>Sebab <InputText @bind-Value="Batal.Sebab" required placeholder="cth. kerosakan kenderaan" /></label>
-                    <div class="tindakan"><button type="submit" class="bahaya">Batalkan perjalanan</button></div>
+                    <label>@B.T("Sebab") <InputText @bind-Value="Batal.Sebab" required placeholder="@B.T("cth. kerosakan kenderaan")" /></label>
+                    <div class="tindakan"><button type="submit" class="bahaya">@B.T("Batalkan perjalanan")</button></div>
                 </EditForm>
-                <p class="bantuan">Perjalanan yang dibatalkan dengan sebab tidak dikira sebagai "tidak dijalankan", tetapi tetap dilaporkan kepada APAD.</p>
+                <p class="bantuan">@B.T("Perjalanan yang dibatalkan dengan sebab tidak dikira sebagai \"tidak dijalankan\", tetapi tetap dilaporkan kepada APAD.")</p>
             </section>
         }
     </AuthorizeView>
     @if (p.SebabBatal is not null)
     {
-        <p class="notis">Dibatalkan: @p.SebabBatal</p>
+        <p class="notis">@B.F("Dibatalkan: {0}", B.D(p.SebabBatal))</p>
     }
-    <p class="kecil">Kali terakhir dinilai: @Label.Masa(p.DinilaiPada)</p>
+    <p class="kecil">@B.F("Kali terakhir dinilai: {0}", Label.Masa(p.DinilaiPada))</p>
 
     <link rel="stylesheet" href="@Assets["lib/maplibre-gl/maplibre-gl.css"]" />
     <script src="@Assets["lib/maplibre-gl/maplibre-gl.js"]"></script>
@@ -192,7 +190,7 @@ else
         foreach (var h in butiran.Hentian)
         {
             var kelas = h.Sebenar is not null ? "dilawati" : selesai ? "dilangkau" : "hentian";
-            g.Titik(h.Latitud, h.Longitud, $"{h.Urutan}. {h.Kod}", kelas, $"{h.Nama} · rancang {Label.Jam(h.Rancang)} · sebenar {Label.Jam(h.Sebenar)}");
+            g.Titik(h.Latitud, h.Longitud, $"{h.Urutan}. {h.Kod}", kelas, B.F("{0} · rancang {1} · sebenar {2}", h.Nama, Label.Jam(h.Rancang), Label.Jam(h.Sebenar)));
         }
         geo = g.ToString();
     }
@@ -200,20 +198,20 @@ else
     private async Task TugaskanAsync()
     {
         var h = await Api.TugaskanPerjalananAsync(Id, string.IsNullOrWhiteSpace(Tugas.NoPendaftaran) ? null : Tugas.NoPendaftaran, Tugas.PemanduId);
-        Selesai(h, "Tugasan disimpan.");
+        Selesai(h, B.T("Tugasan disimpan."));
     }
 
     private async Task RekodPenumpangAsync()
     {
         var sen = Penumpang.KutipanRm is { } rm ? (long)Math.Round(rm * 100m) : (long?)null;
         var h = await Api.RekodPenumpangAsync(Id, Penumpang.Bilangan ?? 0, sen);
-        Selesai(h, "Data penumpang direkodkan.");
+        Selesai(h, B.T("Data penumpang direkodkan."));
     }
 
     private async Task BatalAsync()
     {
         var h = await Api.BatalPerjalananAsync(Id, Batal.Sebab ?? "");
-        Selesai(h, "Perjalanan dibatalkan.");
+        Selesai(h, B.T("Perjalanan dibatalkan."));
     }
 
     private void Selesai(Hasil<bool> h, string mesej)

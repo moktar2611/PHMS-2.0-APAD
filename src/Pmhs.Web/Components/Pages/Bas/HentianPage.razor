@@ -3,46 +3,45 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Hentian &amp; terminal · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Hentian & terminal · PMHS 2.0")</PageTitle>
 
-<h1>Hentian &amp; terminal bas</h1>
+<h1>@B.T("Hentian & terminal bas")</h1>
 
-<ButangEksport Sumber="@("api/bas/hentian" + PmhsApiClient.Pertanyaan(("carian", Carian)))" Tajuk="Hentian bas" />
+<ButangEksport Sumber="@("api/bas/hentian" + PmhsApiClient.Pertanyaan(("carian", Carian)))" Tajuk="@B.T("Hentian bas")" />
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
 <AuthorizeView Roles="@Label.UrusHentian">
     <Authorized Context="pengguna">
         <section class="panel">
-            <h2>@(Borang.Id is null ? "Hentian baharu" : $"Kemas kini {Borang.Kod}")</h2>
-            <div id="peta-hentian" class="peta" role="region" aria-label="Peta hentian: klik untuk meletakkan hentian"
+            <h2>@(Borang.Id is null ? B.T("Hentian baharu") : B.F("Kemas kini {0}", Borang.Kod))</h2>
+            <div id="peta-hentian" class="peta" role="region" aria-label="@B.T("Peta hentian: klik untuk meletakkan hentian")"
                  data-geojson="@geo" data-klik="hentian-lat,hentian-lon"></div>
             <EditForm Model="Borang" FormName="hentian" OnSubmit="SimpanAsync" Enhance="false" class="borang sebaris">
                 <input type="hidden" name="Borang.Id" value="@Borang.Id" />
-                <label>Kod <InputText @bind-Value="Borang.Kod" required placeholder="cth. TBS-01" /></label>
-                <label>Nama <InputText @bind-Value="Borang.Nama" required placeholder="cth. Terminal Bersepadu Selatan" /></label>
+                <label>@B.T("Kod") <InputText @bind-Value="Borang.Kod" required placeholder="@B.T("cth. TBS-01")" /></label>
+                <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required placeholder="@B.T("cth. Terminal Bersepadu Selatan")" /></label>
                 <label>
-                    Jenis
+                    @B.T("Jenis")
                     <InputSelect @bind-Value="Borang.Jenis">
-                        <option value="HENTIAN">Hentian</option>
+                        <option value="HENTIAN">@B.T("Hentian")</option>
                         <option value="TERMINAL">Terminal</option>
                     </InputSelect>
                 </label>
-                <label>Latitud <InputNumber id="hentian-lat" @bind-Value="Borang.Latitud" step="any" required /></label>
-                <label>Longitud <InputNumber id="hentian-lon" @bind-Value="Borang.Longitud" step="any" required /></label>
+                <label>@B.T("Latitud") <InputNumber id="hentian-lat" @bind-Value="Borang.Latitud" step="any" required /></label>
+                <label>@B.T("Longitud") <InputNumber id="hentian-lon" @bind-Value="Borang.Longitud" step="any" required /></label>
                 <label>Radius (m) <InputNumber @bind-Value="Borang.RadiusM" min="10" max="1000" class="pendek" /></label>
-                <label class="pilihan"><InputCheckbox @bind-Value="Borang.MesraOku" /> Mesra OKU</label>
-                <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> Aktif</label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Borang.MesraOku" /> @B.T("Mesra OKU")</label>
+                <label class="pilihan"><InputCheckbox @bind-Value="Borang.Aktif" /> @B.T("Aktif")</label>
                 <div class="tindakan">
-                    <button type="submit">@(Borang.Id is null ? "Cipta" : "Simpan")</button>
+                    <button type="submit">@(Borang.Id is null ? B.T("Cipta") : B.T("Simpan"))</button>
                     @if (Borang.Id is not null)
                     {
-                        <a href="/bas/hentian">Batal</a>
+                        <a href="/bas/hentian">@B.T("Batal")</a>
                     }
                 </div>
             </EditForm>
-            <p class="bantuan">Klik pada peta untuk mengisi koordinat. Bas dalam radius ini dikira telah berhenti di hentian (pematuhan perjalanan).
-                GUESS: radius lalai 50 m bagi hentian; terminal biasanya lebih besar. Hentian dikongsi oleh semua pengendali dan diselenggara oleh APAD.</p>
+            <p class="bantuan">@B.T("Klik pada peta untuk mengisi koordinat. Bas dalam radius ini dikira telah berhenti di hentian (pematuhan perjalanan). GUESS: radius lalai 50 m bagi hentian; terminal biasanya lebih besar. Hentian dikongsi oleh semua pengendali dan diselenggara oleh APAD.")</p>
         </section>
     </Authorized>
 </AuthorizeView>
@@ -51,13 +50,12 @@
     @if (menunggu.Count > 0)
     {
         <section class="panel" data-testid="hentian-menunggu">
-            <h2>Menunggu kelulusan BPPP (@menunggu.Count)</h2>
-            <p class="bantuan">Hentian baharu daripada import GTFS pengendali (Parameter sistem bas.hentian_import_perlu_kelulusan). Hentian ini
-                belum dipaparkan dalam Perancang Perjalanan, carian hentian awam dan suapan GTFS awam sehingga diluluskan.</p>
+            <h2>@B.F("Menunggu kelulusan BPPP ({0})", menunggu.Count)</h2>
+            <p class="bantuan">@B.T("Hentian baharu daripada import GTFS pengendali (Parameter sistem bas.hentian_import_perlu_kelulusan). Hentian ini belum dipaparkan dalam Perancang Perjalanan, carian hentian awam dan suapan GTFS awam sehingga diluluskan.")</p>
             <div class="jadual-skrol">
                 <table>
-                    <caption class="sr-only">Hentian yang menunggu kelulusan</caption>
-                    <thead><tr><th scope="col">Kod</th><th scope="col">Nama</th><th scope="col">Pengendali</th><th scope="col">Koordinat</th><th scope="col">Keputusan</th></tr></thead>
+                    <caption class="sr-only">@B.T("Hentian yang menunggu kelulusan")</caption>
+                    <thead><tr><th scope="col">@B.T("Kod")</th><th scope="col">@B.T("Nama")</th><th scope="col">@B.T("Pengendali")</th><th scope="col">@B.T("Koordinat")</th><th scope="col">@B.T("Keputusan")</th></tr></thead>
                     <tbody>
                         @foreach (var h in menunggu)
                         {
@@ -70,10 +68,10 @@
                                     <form method="post" @formname="semakan" @onsubmit="SemakAsync" data-enhance="false" class="sebaris">
                                         <AntiforgeryToken />
                                         <input type="hidden" name="semakId" value="@h.Id" />
-                                        <label class="sr-only" for="catatan-@h.Id">Catatan bagi @h.Kod</label>
-                                        <input id="catatan-@h.Id" type="text" name="semakCatatan" maxlength="500" placeholder="Catatan (wajib jika ditolak)" />
-                                        <button type="submit" name="semakKeputusan" value="lulus">Luluskan</button>
-                                        <button type="submit" name="semakKeputusan" value="tolak" class="sekunder">Tolak</button>
+                                        <label class="sr-only" for="catatan-@h.Id">@B.F("Catatan bagi {0}", h.Kod)</label>
+                                        <input id="catatan-@h.Id" type="text" name="semakCatatan" maxlength="500" placeholder="@B.T("Catatan (wajib jika ditolak)")" />
+                                        <button type="submit" name="semakKeputusan" value="lulus">@B.T("Luluskan")</button>
+                                        <button type="submit" name="semakKeputusan" value="tolak" class="sekunder">@B.T("Tolak")</button>
                                     </form>
                                 </td>
                             </tr>
@@ -86,33 +84,33 @@
 </AuthorizeView>
 
 <section class="panel">
-    <h2>Senarai hentian (@senarai.Count)</h2>
+    <h2>@B.F("Senarai hentian ({0})", senarai.Count)</h2>
     <form method="get" class="penapis" data-enhance="false">
-        <label>Cari <input type="search" name="carian" value="@Carian" placeholder="kod atau nama" /></label>
-        <button type="submit">Tapis</button>
+        <label>@B.T("Cari") <input type="search" name="carian" value="@Carian" placeholder="@B.T("kod atau nama")" /></label>
+        <button type="submit">@B.T("Tapis")</button>
     </form>
     @if (senarai.Count == 0)
     {
-        <p>Tiada hentian.</p>
+        <p>@B.T("Tiada hentian.")</p>
     }
     else
     {
         <div class="jadual-skrol">
             <table>
-                <thead><tr><th>Kod</th><th>Nama</th><th>Jenis</th><th>Koordinat</th><th>Radius</th><th>Laluan</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Kod")</th><th>@B.T("Nama")</th><th>@B.T("Jenis")</th><th>@B.T("Koordinat")</th><th>Radius</th><th>@B.T("Laluan")</th><th>@B.T("Status")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var h in senarai)
                     {
                         <tr>
                             <td>@h.Kod</td>
                             <td>@h.Nama</td>
-                            <td>@(h.Jenis == "TERMINAL" ? "Terminal" : "Hentian")</td>
+                            <td>@(h.Jenis == "TERMINAL" ? "Terminal" : B.T("Hentian"))</td>
                             <td class="kecil">@h.Latitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture), @h.Longitud.ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td>@h.RadiusM m @if (h.MesraOku) { <span title="Mesra OKU">♿</span> }</td>
+                            <td>@h.RadiusM m @if (h.MesraOku) { <span title="@B.T("Mesra OKU")">♿</span> }</td>
                             <td>@h.BilanganLaluan</td>
-                            <td>@(h.StatusSemakan switch { "MENUNGGU" => "Menunggu kelulusan", "DITOLAK" => "Ditolak", _ => h.Aktif ? "Aktif" : "Tidak aktif" })@if (h.StatusSemakan == "DITOLAK" && h.CatatanSemakan is { } c) { <br /><span class="kecil">@c</span> }</td>
+                            <td>@(h.StatusSemakan switch { "MENUNGGU" => B.T("Menunggu kelulusan"), "DITOLAK" => B.T("Ditolak"), _ => h.Aktif ? B.T("Aktif") : B.T("Tidak aktif") })@if (h.StatusSemakan == "DITOLAK" && h.CatatanSemakan is { } c) { <br /><span class="kecil">@c</span> }</td>
                             <td>
-                                <AuthorizeView Roles="@Label.UrusHentian" Context="u"><a href="/bas/hentian?edit=@h.Id">Kemas kini</a></AuthorizeView>
+                                <AuthorizeView Roles="@Label.UrusHentian" Context="u"><a href="/bas/hentian?edit=@h.Id">@B.T("Kemas kini")</a></AuthorizeView>
                             </td>
                         </tr>
                     }
@@ -163,7 +161,7 @@
             Borang.Latitud ?? 0, Borang.Longitud ?? 0, Borang.RadiusM ?? 50, Borang.Aktif, Borang.MesraOku));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString($"Hentian {Borang.Kod?.Trim().ToUpperInvariant()} disimpan.")}");
+            Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString(B.F("Hentian {0} disimpan.", Borang.Kod?.Trim().ToUpperInvariant()))}");
             return;
         }
         ralat = h.Ralat;
@@ -175,7 +173,7 @@
         var h = await Api.SemakHentianAsync(SemakId, new SemakanHentian(lulus, SemakCatatan));
         if (h.Berjaya)
         {
-            Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString(lulus ? "Hentian diluluskan dan kini dipaparkan kepada orang awam." : "Hentian ditolak.")}");
+            Nav.NavigateTo($"/bas/hentian?mesej={Uri.EscapeDataString(lulus ? B.T("Hentian diluluskan dan kini dipaparkan kepada orang awam.") : B.T("Hentian ditolak."))}");
             return;
         }
         ralat = h.Ralat;

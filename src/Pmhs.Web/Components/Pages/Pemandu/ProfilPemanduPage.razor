@@ -3,12 +3,12 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Profil pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Profil pemandu · PMHS 2.0")</PageTitle>
 
 @if (p is null)
 {
-    <h1>Pemandu tidak dijumpai</h1>
-    <p><a href="/pemandu">Kembali ke senarai</a></p>
+    <h1>@B.T("Pemandu tidak dijumpai")</h1>
+    <p><a href="/pemandu">@B.T("Kembali ke senarai")</a></p>
 }
 else
 {
@@ -16,10 +16,10 @@ else
         <h1>@p.Nama</h1>
         <div class="tindakan">
             <form method="post" @formname="segerak" @onsubmit="SegerakAsync" data-enhance="false">
-                <AntiforgeryToken /><button type="submit">Segarkan data agensi</button>
+                <AntiforgeryToken /><button type="submit">@B.T("Segarkan data agensi")</button>
             </form>
-            <a href="/pemandu/@Id/kad">Kad QR</a>
-            <a href="/pemandu">Senarai</a>
+            <a href="/pemandu/@Id/kad">@B.T("Kad QR")</a>
+            <a href="/pemandu">@B.T("Senarai")</a>
         </div>
     </div>
     <Notis Mesej="@Mesej" />
@@ -27,11 +27,11 @@ else
 
     <section class="panel">
         <dl>
-            <dt>No. KP</dt><dd>@p.NoKp</dd>
-            <dt>No. telefon</dt><dd>@(p.NoTelefon ?? "-")</dd>
-            <dt>Syarikat</dt><dd>@(p.NamaSyarikat is null ? "Tiada" : $"{p.NamaSyarikat} ({p.SyarikatId})")</dd>
-            <dt>Status</dt><dd>@Label.StatusPemandu(p.Status)</dd>
-            <dt>Didaftarkan</dt><dd>@Label.Masa(p.DiciptaPada) oleh @p.DiciptaOleh</dd>
+            <dt>@B.T("No. KP")</dt><dd>@p.NoKp</dd>
+            <dt>@B.T("No. telefon")</dt><dd>@(p.NoTelefon ?? "-")</dd>
+            <dt>@B.T("Syarikat")</dt><dd>@(p.NamaSyarikat is null ? B.T("Tiada") : $"{p.NamaSyarikat} ({p.SyarikatId})")</dd>
+            <dt>@B.T("Status")</dt><dd>@Label.StatusPemandu(p.Status)</dd>
+            <dt>@B.T("Didaftarkan")</dt><dd>@B.F("{0} oleh {1}", Label.Masa(p.DiciptaPada), p.DiciptaOleh)</dd>
         </dl>
     </section>
 
@@ -39,9 +39,9 @@ else
 
     <div class="dua-lajur">
         <section class="panel">
-            <h2>Lesen (JPJ MySIKAP)</h2>
+            <h2>@B.T("Lesen (JPJ MySIKAP)")</h2>
             <table>
-                <thead><tr><th>Jenis</th><th>Kelas</th><th>Status</th><th>Tamat</th></tr></thead>
+                <thead><tr><th>@B.T("Jenis")</th><th>@B.T("Kelas")</th><th>@B.T("Status")</th><th>@B.T("Tamat")</th></tr></thead>
                 <tbody>
                     @foreach (var l in p.Lesen)
                     {
@@ -51,16 +51,16 @@ else
             </table>
         </section>
         <section class="panel">
-            <h2>Saman, saringan dan disiplin</h2>
-            @if (p.Rekod.Count == 0) { <p>Tiada rekod.</p> }
+            <h2>@B.T("Saman, saringan dan disiplin")</h2>
+            @if (p.Rekod.Count == 0) { <p>@B.T("Tiada rekod.")</p> }
             else
             {
                 <table>
-                    <thead><tr><th>Tarikh</th><th>Jenis</th><th>Sumber</th><th>Keputusan</th><th>Keterangan</th></tr></thead>
+                    <thead><tr><th>@B.T("Tarikh")</th><th>@B.T("Jenis")</th><th>@B.T("Sumber")</th><th>@B.T("Keputusan")</th><th>@B.T("Keterangan")</th></tr></thead>
                     <tbody>
                         @foreach (var r in p.Rekod)
                         {
-                            <tr><td>@Label.Tarikh(r.Tarikh)</td><td>@r.Jenis</td><td>@r.Sumber</td><td>@r.Keputusan</td><td>@r.Keterangan @(r.Rujukan is null ? "" : $"({r.Rujukan})")</td></tr>
+                            <tr><td>@Label.Tarikh(r.Tarikh)</td><td>@B.D(r.Jenis)</td><td>@r.Sumber</td><td>@B.D(r.Keputusan)</td><td>@B.D(r.Keterangan) @(r.Rujukan is null ? "" : $"({r.Rujukan})")</td></tr>
                         }
                     </tbody>
                 </table>
@@ -69,16 +69,16 @@ else
     </div>
 
     <section class="panel">
-        <h2>Penugasan kenderaan</h2>
-        @if (p.Penugasan.Count == 0) { <p>Belum pernah ditugaskan.</p> }
+        <h2>@B.T("Penugasan kenderaan")</h2>
+        @if (p.Penugasan.Count == 0) { <p>@B.T("Belum pernah ditugaskan.")</p> }
         else
         {
             <table>
-                <thead><tr><th>Kenderaan</th><th>Syarikat</th><th>Mula</th><th>Tamat</th><th>Oleh</th></tr></thead>
+                <thead><tr><th>@B.T("Kenderaan")</th><th>@B.T("Syarikat")</th><th>@B.T("Mula")</th><th>@B.T("Tamat")</th><th>@B.T("Oleh")</th></tr></thead>
                 <tbody>
                     @foreach (var t in p.Penugasan)
                     {
-                        <tr><td><a href="/telematik/main-semula?no=@t.NoPendaftaran">@t.NoPendaftaran</a></td><td>@t.SyarikatId</td><td>@Label.Masa(t.Mula)</td><td>@(t.Tamat is null ? "Semasa" : Label.Masa(t.Tamat))</td><td>@t.DiciptaOleh</td></tr>
+                        <tr><td><a href="/telematik/main-semula?no=@t.NoPendaftaran">@t.NoPendaftaran</a></td><td>@t.SyarikatId</td><td>@Label.Masa(t.Mula)</td><td>@(t.Tamat is null ? B.T("Semasa") : Label.Masa(t.Tamat))</td><td>@t.DiciptaOleh</td></tr>
                     }
                 </tbody>
             </table>
@@ -86,17 +86,17 @@ else
     </section>
 
     <section class="panel">
-        <h2>Aduan awam</h2>
-        @if (p.Aduan.Count == 0) { <p>Tiada aduan.</p> }
+        <h2>@B.T("Aduan awam")</h2>
+        @if (p.Aduan.Count == 0) { <p>@B.T("Tiada aduan.")</p> }
         else
         {
             <table>
-                <thead><tr><th>No. rujukan</th><th>Diterima</th><th>Kategori</th><th>Status</th><th>Berasas</th></tr></thead>
+                <thead><tr><th>@B.T("No. rujukan")</th><th>@B.T("Diterima")</th><th>@B.T("Kategori")</th><th>@B.T("Status")</th><th>@B.T("Berasas")</th></tr></thead>
                 <tbody>
                     @foreach (var a in p.Aduan)
                     {
                         <tr><td><a href="/aduan/@a.Id">@a.NoRujukan</a></td><td>@Label.Masa(a.DiciptaPada)</td><td>@Label.Kategori(a.Kategori)</td><td>@Label.StatusAduan(a.Status)</td>
-                            <td>@(a.Berasas switch { true => "Ya", false => "Tidak", _ => "-" })</td></tr>
+                            <td>@(a.Berasas switch { true => B.T("Ya"), false => B.T("Tidak"), _ => "-" })</td></tr>
                     }
                 </tbody>
             </table>
@@ -106,13 +106,13 @@ else
     <AuthorizeView Roles="@Label.PentadbirSistem" Context="admin">
         <div class="dua-lajur">
             <section class="panel">
-                <h2>Kemas kini pemandu</h2>
+                <h2>@B.T("Kemas kini pemandu")</h2>
                 <EditForm Model="Borang" FormName="kemaskini" OnSubmit="KemasKiniAsync" Enhance="false" class="borang">
-                    <label>Nama <InputText @bind-Value="Borang.Nama" required /></label>
-                    <label>No. telefon <InputText @bind-Value="Borang.NoTelefon" /></label>
-                    <label>ID syarikat <InputText @bind-Value="Borang.SyarikatId" /></label>
+                    <label>@B.T("Nama") <InputText @bind-Value="Borang.Nama" required /></label>
+                    <label>@B.T("No. telefon") <InputText @bind-Value="Borang.NoTelefon" /></label>
+                    <label>@B.T("ID syarikat") <InputText @bind-Value="Borang.SyarikatId" /></label>
                     <label>
-                        Status
+                        @B.T("Status")
                         <InputSelect @bind-Value="Borang.Status">
                             @foreach (var s in new[] { "AKTIF", "DIGANTUNG", "TIDAK_AKTIF" })
                             {
@@ -120,22 +120,22 @@ else
                             }
                         </InputSelect>
                     </label>
-                    <div class="tindakan"><button type="submit">Simpan</button></div>
+                    <div class="tindakan"><button type="submit">@B.T("Simpan")</button></div>
                 </EditForm>
-                <p class="bantuan">Menukar syarikat atau menggantung pemandu menamatkan penugasan kenderaan semasa. No. KP tidak boleh diubah.</p>
+                <p class="bantuan">@B.T("Menukar syarikat atau menggantung pemandu menamatkan penugasan kenderaan semasa. No. KP tidak boleh diubah.")</p>
                 <form method="post" @formname="kod-qr" @onsubmit="KodQrAsync" data-enhance="false">
                     <AntiforgeryToken />
-                    <button type="submit" class="kecil" data-sahkan="Kad QR lama akan berhenti berfungsi. Teruskan?">Keluarkan semula kod QR</button>
+                    <button type="submit" class="kecil" data-sahkan="@B.T("Kad QR lama akan berhenti berfungsi. Teruskan?")">@B.T("Keluarkan semula kod QR")</button>
                 </form>
             </section>
             <section class="panel">
-                <h2>Tambah rekod disiplin</h2>
+                <h2>@B.T("Tambah rekod disiplin")</h2>
                 <EditForm Model="Disiplin" FormName="disiplin" OnSubmit="DisiplinAsync" Enhance="false" class="borang">
-                    <label>Tarikh <InputText type="date" @bind-Value="Disiplin.Tarikh" required /></label>
-                    <label>Tindakan / keputusan <InputText @bind-Value="Disiplin.Keputusan" required placeholder="cth. Amaran bertulis" /></label>
-                    <label>Keterangan <InputTextArea class="teks" @bind-Value="Disiplin.Keterangan" /></label>
-                    <label>Rujukan <InputText @bind-Value="Disiplin.Rujukan" /></label>
-                    <div class="tindakan"><button type="submit">Tambah</button></div>
+                    <label>@B.T("Tarikh") <InputText type="date" @bind-Value="Disiplin.Tarikh" required /></label>
+                    <label>@B.T("Tindakan / keputusan") <InputText @bind-Value="Disiplin.Keputusan" required placeholder="@B.T("cth. Amaran bertulis")" /></label>
+                    <label>@B.T("Keterangan") <InputTextArea class="teks" @bind-Value="Disiplin.Keterangan" /></label>
+                    <label>@B.T("Rujukan") <InputText @bind-Value="Disiplin.Rujukan" /></label>
+                    <div class="tindakan"><button type="submit">@B.T("Tambah")</button></div>
                 </EditForm>
             </section>
         </div>
@@ -168,26 +168,26 @@ else
     {
         var h = await Api.SegerakPemanduAsync(Id);
         if (!h.Berjaya || h.Nilai is null) { ralat = h.Ralat; return; }
-        Selesai(h.Nilai.AgensiGagal.Count == 0 ? "Data MySIKAP, PDRM dan AADK disegarkan." : $"Agensi tidak dapat dihubungi: {string.Join(", ", h.Nilai.AgensiGagal)}.");
+        Selesai(h.Nilai.AgensiGagal.Count == 0 ? B.T("Data MySIKAP, PDRM dan AADK disegarkan.") : B.F("Agensi tidak dapat dihubungi: {0}.", string.Join(", ", h.Nilai.AgensiGagal)));
     }
 
     private async Task KemasKiniAsync()
     {
         var h = await Api.KemasKiniPemanduAsync(Id, new PemanduMasuk("", Borang.Nama ?? "", Borang.NoTelefon, Borang.SyarikatId, Borang.Status ?? "AKTIF"));
-        if (h.Berjaya) Selesai("Pemandu dikemas kini."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.T("Pemandu dikemas kini.")); else ralat = h.Ralat;
     }
 
     private async Task KodQrAsync()
     {
         var h = await Api.KodQrBaharuAsync(Id);
-        if (h.Berjaya) Selesai("Kod QR baharu dikeluarkan. Cetak kad baharu untuk pemandu."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.T("Kod QR baharu dikeluarkan. Cetak kad baharu untuk pemandu.")); else ralat = h.Ralat;
     }
 
     private async Task DisiplinAsync()
     {
-        if (!DateOnly.TryParse(Disiplin.Tarikh, System.Globalization.CultureInfo.InvariantCulture, out var t)) { ralat = ["Tarikh tidak sah."]; return; }
+        if (!DateOnly.TryParse(Disiplin.Tarikh, System.Globalization.CultureInfo.InvariantCulture, out var t)) { ralat = [B.T("Tarikh tidak sah.")]; return; }
         var h = await Api.TambahDisiplinAsync(Id, new RekodDisiplinMasuk(t, Disiplin.Keputusan ?? "", Disiplin.Keterangan, Disiplin.Rujukan));
-        if (h.Berjaya) Selesai("Rekod disiplin ditambah."); else ralat = h.Ralat;
+        if (h.Berjaya) Selesai(B.T("Rekod disiplin ditambah.")); else ralat = h.Ralat;
     }
 
     public sealed class BorangKemasKini

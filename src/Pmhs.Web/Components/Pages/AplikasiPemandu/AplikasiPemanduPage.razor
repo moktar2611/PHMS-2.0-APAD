@@ -4,13 +4,13 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Aplikasi pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Aplikasi pemandu · PMHS 2.0")</PageTitle>
 
-<h1>Aplikasi mudah alih pemandu</h1>
+<h1>@B.T("Aplikasi mudah alih pemandu")</h1>
 <Notis Mesej="@Mesej" />
 <SenaraiRalat Ralat="ralat" />
 
-<nav class="tab" aria-label="Bahagian aplikasi pemandu">
+<nav class="tab" aria-label="@B.T("Bahagian aplikasi pemandu")">
     @foreach (var (kod, nama) in Tab)
     {
         <a href="/aplikasi-pemandu?tab=@kod" class="@(Semasa == kod ? "aktif" : "")">@nama
@@ -26,23 +26,22 @@
     case "kesediaan":
         <section class="panel" data-langsung="kesediaan">
             <div class="tajuk">
-                <h2>Kesediaan pemandu @Label.Tarikh(Hari)</h2>
+                <h2>@B.F("Kesediaan pemandu {0}", Label.Tarikh(Hari))</h2>
                 <form method="get" class="penapis" data-enhance="false">
                     <input type="hidden" name="tab" value="kesediaan" />
-                    <label>Tarikh <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
-                    <button type="submit">Tapis</button>
+                    <label>@B.T("Tarikh") <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <button type="submit">@B.T("Tapis")</button>
                 </form>
             </div>
-            <p class="bantuan">Senarai semak harian kenderaan dan pemandu dengan tandatangan digital, dihantar melalui aplikasi sebelum memulakan perkhidmatan
-                (proposal 8.5). Item senarai semak diurus dalam <a href="/pentadbiran/senarai-kod">Senarai kod</a>.</p>
+            <p class="bantuan">@B.T("Senarai semak harian kenderaan dan pemandu dengan tandatangan digital, dihantar melalui aplikasi sebelum memulakan perkhidmatan (proposal 8.5). Item senarai semak diurus dalam") <a href="/pentadbiran/senarai-kod">@B.T("Senarai kod")</a>.</p>
             <div class="kad-kpi">
-                <div class="kad "><span>Pemandu aktif</span><span class="nilai">@(kesediaan.Count.ToString(CultureInfo.InvariantCulture))</span></div>
-                <div class="kad bergerak"><span>Lengkap &amp; lulus</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == true && k.Pemandu == true).ToString(CultureInfo.InvariantCulture))</span></div>
-                <div class="kad amaran"><span>Ada item tidak lulus</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == false || k.Pemandu == false).ToString(CultureInfo.InvariantCulture))</span></div>
-                <div class="kad tiada"><span>Belum dihantar</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan is null || k.Pemandu is null).ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad "><span>@B.T("Pemandu aktif")</span><span class="nilai">@(kesediaan.Count.ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad bergerak"><span>@B.T("Lengkap & lulus")</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == true && k.Pemandu == true).ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad amaran"><span>@B.T("Ada item tidak lulus")</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan == false || k.Pemandu == false).ToString(CultureInfo.InvariantCulture))</span></div>
+                <div class="kad tiada"><span>@B.T("Belum dihantar")</span><span class="nilai">@(kesediaan.Count(k => k.Kenderaan is null || k.Pemandu is null).ToString(CultureInfo.InvariantCulture))</span></div>
             </div>
             <table data-testid="senarai-kesediaan">
-                <thead><tr><th>Pemandu</th><th>Syarikat</th><th>Kenderaan ditugaskan</th><th>Semakan kenderaan</th><th>Semakan pemandu</th><th>Terakhir</th></tr></thead>
+                <thead><tr><th>@B.T("Pemandu")</th><th>@B.T("Syarikat")</th><th>@B.T("Kenderaan ditugaskan")</th><th>@B.T("Semakan kenderaan")</th><th>@B.T("Semakan pemandu")</th><th>@B.T("Terakhir")</th></tr></thead>
                 <tbody>
                     @foreach (var k in kesediaan)
                     {
@@ -63,39 +62,39 @@
     case "semakan":
         <section class="panel" data-langsung="semakan">
             <div class="tajuk">
-                <h2>Senarai semak harian @Label.Tarikh(Hari) (@semakan.Count)</h2>
+                <h2>@B.F("Senarai semak harian {0} ({1})", Label.Tarikh(Hari), semakan.Count)</h2>
                 <form method="get" class="penapis" data-enhance="false">
                     <input type="hidden" name="tab" value="semakan" />
-                    <label>Tarikh <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
-                    <label class="pilihan"><input type="checkbox" name="gagal" value="true" checked="@Gagal" /> Tidak lulus sahaja</label>
-                    <button type="submit">Tapis</button>
+                    <label>@B.T("Tarikh") <input type="date" name="tarikh" value="@Hari.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" /></label>
+                    <label class="pilihan"><input type="checkbox" name="gagal" value="true" checked="@Gagal" /> @B.T("Tidak lulus sahaja")</label>
+                    <button type="submit">@B.T("Tapis")</button>
                 </form>
             </div>
             <table data-testid="senarai-semakan">
-                <thead><tr><th>Masa ditandatangani</th><th>Pemandu</th><th>Jenis</th><th>Kenderaan</th><th>Keputusan</th><th>Tandatangan</th></tr></thead>
+                <thead><tr><th>@B.T("Masa ditandatangani")</th><th>@B.T("Pemandu")</th><th>@B.T("Jenis")</th><th>@B.T("Kenderaan")</th><th>@B.T("Keputusan")</th><th>@B.T("Tandatangan")</th></tr></thead>
                 <tbody>
                     @foreach (var s in semakan)
                     {
                         <tr>
                             <td>@Label.Masa(s.MasaKlien)
-                                @if (s.DiterimaPada - s.MasaKlien > TimeSpan.FromMinutes(10)) { <br /><span class="kecil" title="Dihantar semasa luar talian">diterima @Label.Masa(s.DiterimaPada)</span> }
+                                @if (s.DiterimaPada - s.MasaKlien > TimeSpan.FromMinutes(10)) { <br /><span class="kecil" title="@B.T("Dihantar semasa luar talian")">@B.F("diterima {0}", Label.Masa(s.DiterimaPada))</span> }
                             </td>
                             <td>@s.NamaPemandu<br /><span class="kecil">@s.SyarikatId</span></td>
-                            <td>@(s.Jenis == "KENDERAAN" ? "Kenderaan" : "Pemandu")</td>
+                            <td>@(s.Jenis == "KENDERAAN" ? B.T("Kenderaan") : B.T("Pemandu"))</td>
                             <td>@(s.NoPendaftaran ?? "-")</td>
                             <td>
-                                @if (s.Lulus) { <span class="status baik">Lulus</span> }
+                                @if (s.Lulus) { <span class="status baik">@B.T("Lulus")</span> }
                                 else
                                 {
-                                    <span class="status buruk">Tidak lulus</span>
+                                    <span class="status buruk">@B.T("Tidak lulus")</span>
                                     <ul class="kecil">
-                                        @foreach (var i in s.Item.Where(i => !i.Ok)) { <li>@i.Nama@(i.Catatan is null ? "" : $": {i.Catatan}")</li> }
+                                        @foreach (var i in s.Item.Where(i => !i.Ok)) { <li>@B.D(i.Nama)@(i.Catatan is null ? "" : $": {i.Catatan}")</li> }
                                     </ul>
                                 }
                             </td>
                             <td>
-                                <img class="tandatangan" src="/aplikasi-pemandu/data/semakan/@s.Id/tandatangan.png" alt="Tandatangan @s.NamaPemandu" loading="lazy" />
-                                <br /><span class="kecil" title="SHA-256 kandungan yang ditandatangani">#@s.CincangSha256[..12]</span>
+                                <img class="tandatangan" src="/aplikasi-pemandu/data/semakan/@s.Id/tandatangan.png" alt="@B.F("Tandatangan {0}", s.NamaPemandu)" loading="lazy" />
+                                <br /><span class="kecil" title="@B.T("SHA-256 kandungan yang ditandatangani")">#@s.CincangSha256[..12]</span>
                             </td>
                         </tr>
                     }
@@ -107,35 +106,35 @@
     case "sos":
         <section class="panel" data-langsung="sos">
             <div class="tajuk">
-                <h2>Butang kecemasan (SOS)</h2>
-                <a href="/aplikasi-pemandu?tab=sos@(Semua ? "" : "&semua=true")">@(Semua ? "Belum ditangani sahaja" : "Tunjuk semua")</a>
+                <h2>@B.T("Butang kecemasan (SOS)")</h2>
+                <a href="/aplikasi-pemandu?tab=sos@(Semua ? "" : "&semua=true")">@(Semua ? B.T("Belum ditangani sahaja") : B.T("Tunjuk semua"))</a>
             </div>
-            <p class="bantuan">SOS mencipta amaran kritikal pada Papan Pemuka dan membuka rakaman hentaman (accident reconstruction) bagi kenderaan yang ditugaskan.</p>
-            @if (sos.Count == 0) { <p>Tiada SOS.</p> }
+            <p class="bantuan">@B.T("SOS mencipta amaran kritikal pada Papan Pemuka dan membuka rakaman hentaman (accident reconstruction) bagi kenderaan yang ditugaskan.")</p>
+            @if (sos.Count == 0) { <p>@B.T("Tiada SOS.")</p> }
             <table data-testid="senarai-sos">
-                <thead><tr><th>Masa</th><th>Pemandu</th><th>Kenderaan</th><th>Lokasi</th><th>Catatan</th><th>Tindakan</th></tr></thead>
+                <thead><tr><th>@B.T("Masa")</th><th>@B.T("Pemandu")</th><th>@B.T("Kenderaan")</th><th>@B.T("Lokasi")</th><th>@B.T("Catatan")</th><th>@B.T("Tindakan")</th></tr></thead>
                 <tbody>
                     @foreach (var s in sos)
                     {
                         <tr class="@(s.DitanganiPada is null ? "tahap-kritikal" : "")">
                             <td>@Label.Masa(s.MasaKlien)</td>
                             <td>@s.NamaPemandu<br /><span class="kecil">@s.SyarikatId</span></td>
-                            <td>@(s.NoPendaftaran ?? "Tiada kenderaan ditugaskan")
-                                @if (s.RakamanId is { } r) { <br /><a class="kecil" href="/telematik/main-semula?rakaman=@r">Rakaman #@r</a> }
+                            <td>@(s.NoPendaftaran ?? B.T("Tiada kenderaan ditugaskan"))
+                                @if (s.RakamanId is { } r) { <br /><a class="kecil" href="/telematik/main-semula?rakaman=@r">@B.F("Rakaman #{0}", r)</a> }
                             </td>
                             <td class="kecil">@(s.Latitud is { } la && s.Longitud is { } lo ? $"{la.ToString("0.00000", CultureInfo.InvariantCulture)}, {lo.ToString("0.00000", CultureInfo.InvariantCulture)}" : "-")</td>
                             <td>@s.Catatan</td>
                             <td>
                                 @if (s.DitanganiPada is { } t)
                                 {
-                                    <span class="status baik">Ditangani</span> <span class="kecil">@s.DitanganiOleh @Label.Masa(t)</span><br />@s.Tindakan
+                                    <span class="status baik">@B.T("Ditangani")</span> <span class="kecil">@s.DitanganiOleh @Label.Masa(t)</span><br />@s.Tindakan
                                 }
                                 else
                                 {
                                     <form method="post" @formname="@($"sos-{s.Id}")" @onsubmit="() => TanganiAsync(s.Id)" data-enhance="false" class="sebaris">
                                         <AntiforgeryToken />
-                                        <input name="tindakan" placeholder="Tindakan diambil" required minlength="3" maxlength="500" />
-                                        <button type="submit" class="kecil">Tandakan ditangani</button>
+                                        <input name="tindakan" placeholder="@B.T("Tindakan diambil")" required minlength="3" maxlength="500" />
+                                        <button type="submit" class="kecil">@B.T("Tandakan ditangani")</button>
                                     </form>
                                 }
                             </td>
@@ -149,8 +148,8 @@
     case "mesej":
         <div class="dua-lajur">
             <section class="panel" data-langsung="benang">
-                <h2>Perbualan</h2>
-                @if (benang.Count == 0) { <p>Tiada mesej.</p> }
+                <h2>@B.T("Perbualan")</h2>
+                @if (benang.Count == 0) { <p>@B.T("Tiada mesej.")</p> }
                 <ul class="senarai-benang">
                     @foreach (var b in benang)
                     {
@@ -165,7 +164,7 @@
             <section class="panel">
                 @if (perbualan is null)
                 {
-                    <p>Pilih perbualan.</p>
+                    <p>@B.T("Pilih perbualan.")</p>
                 }
                 else
                 {
@@ -175,14 +174,14 @@
                         {
                             <div class="mesej @(m.Arah == "DARI_PEMANDU" ? "masuk" : "keluar")">
                                 <p>@m.Isi</p>
-                                <span class="kecil">@m.Pengirim · @Label.Masa(m.Masa)@(m.Arah == "KE_PEMANDU" && m.DibacaPada is not null ? " · dibaca" : "")</span>
+                                <span class="kecil">@m.Pengirim · @Label.Masa(m.Masa)@(m.Arah == "KE_PEMANDU" && m.DibacaPada is not null ? B.T(" · dibaca") : "")</span>
                             </div>
                         }
                     </div>
                     <form method="post" @formname="balas" @onsubmit="BalasAsync" data-enhance="false" class="borang">
                         <AntiforgeryToken />
-                        <label>Balas <textarea name="isi" rows="2" required maxlength="1000"></textarea></label>
-                        <div class="tindakan"><button type="submit">Hantar</button></div>
+                        <label>@B.T("Balas") <textarea name="isi" rows="2" required maxlength="1000"></textarea></label>
+                        <div class="tindakan"><button type="submit">@B.T("Hantar")</button></div>
                     </form>
                 }
             </section>
@@ -191,11 +190,11 @@
 
     case "ganjaran":
         <section class="panel">
-            <h2>Mata ganjaran pemandu: @Hari.ToString("MM/yyyy", CultureInfo.InvariantCulture)</h2>
-            <p class="bantuan">Mata diberi untuk senarai semak lengkap, hari tanpa amaran pemanduan dan perjalanan bas tepat masa. Nilai mata dan skor minimum dalam
-                <a href="/pentadbiran/parameter">Parameter sistem</a> (Aplikasi mudah alih pemandu). GUESS: APAD belum menetapkan cara penebusan mata.</p>
+            <h2>@B.F("Mata ganjaran pemandu: {0}", Hari.ToString("MM/yyyy", CultureInfo.InvariantCulture))</h2>
+            <p class="bantuan">@B.T("Mata diberi untuk senarai semak lengkap, hari tanpa amaran pemanduan dan perjalanan bas tepat masa. Nilai mata dan skor minimum dalam")
+                <a href="/pentadbiran/parameter">@B.T("Parameter sistem")</a> @B.T("(Aplikasi mudah alih pemandu). GUESS: APAD belum menetapkan cara penebusan mata.")</p>
             <table data-testid="senarai-ganjaran">
-                <thead><tr><th>#</th><th>Pemandu</th><th>Syarikat</th><th>Mata bulan ini</th><th>Jumlah mata</th></tr></thead>
+                <thead><tr><th>#</th><th>@B.T("Pemandu")</th><th>@B.T("Syarikat")</th><th>@B.T("Mata bulan ini")</th><th>@B.T("Jumlah mata")</th></tr></thead>
                 <tbody>
                     @for (var i = 0; i < ganjaran.Count; i++)
                     {
@@ -220,8 +219,8 @@
     [SupplyParameterFromForm(Name = "tindakan")] public string? TindakanF { get; set; }
     [SupplyParameterFromForm(Name = "isi")] public string? IsiF { get; set; }
 
-    private static readonly (string Kod, string Nama)[] Tab =
-        [("kesediaan", "Kesediaan hari ini"), ("semakan", "Senarai semak"), ("sos", "SOS"), ("mesej", "Mesej"), ("ganjaran", "Mata ganjaran")];
+    private (string Kod, string Nama)[] Tab =>
+        [("kesediaan", B.T("Kesediaan hari ini")), ("semakan", B.T("Senarai semak")), ("sos", "SOS"), ("mesej", B.T("Mesej")), ("ganjaran", B.T("Mata ganjaran"))];
 
     private string Semasa => Tab.Any(t => t.Kod == TabQ) ? TabQ! : "kesediaan";
     private DateOnly Hari => Tarikh ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
@@ -235,11 +234,11 @@
     private IReadOnlyList<string>? ralat;
     private int sosBaru, mesejBaru;
 
-    private static RenderFragment Status(bool? lulus) => lulus switch
+    private RenderFragment Status(bool? lulus) => lulus switch
     {
-        true => @<span class="status baik">Lulus</span>,
-        false => @<span class="status buruk">Tidak lulus</span>,
-        _ => @<span class="status amaran">Belum dihantar</span>,
+        true => @<span class="status baik">@B.T("Lulus")</span>,
+        false => @<span class="status buruk">@B.T("Tidak lulus")</span>,
+        _ => @<span class="status amaran">@B.T("Belum dihantar")</span>,
     };
 
     protected override async Task OnInitializedAsync()
@@ -263,7 +262,7 @@
     private async Task TanganiAsync(long id)
     {
         var h = await Api.TanganiSosAsync(id, TindakanF ?? "");
-        if (h.Berjaya) Nav.NavigateTo("/aplikasi-pemandu?tab=sos&mesej=" + Uri.EscapeDataString("SOS ditandakan sebagai ditangani."));
+        if (h.Berjaya) Nav.NavigateTo("/aplikasi-pemandu?tab=sos&mesej=" + Uri.EscapeDataString(B.T("SOS ditandakan sebagai ditangani.")));
         else ralat = h.Ralat;
     }
 

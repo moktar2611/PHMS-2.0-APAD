@@ -3,20 +3,20 @@
 
 @if (Baris.Count == 0)
 {
-    <p>Tiada data.</p>
+    <p>@B.T("Tiada data.")</p>
 }
 else
 {
     var maks = Math.Max(Baris.Max(b => b.KgCo2e), 1m);
     <div class="jadual-skrol">
         <table>
-            <thead><tr><th>@Kepala</th><th>Kenderaan</th><th>Km</th><th>Pelepasan</th><th></th><th>g/km</th><th>Penjimatan</th></tr></thead>
+            <thead><tr><th>@Kepala</th><th>@B.T("Kenderaan")</th><th>Km</th><th>@B.T("Pelepasan")</th><th></th><th>g/km</th><th>@B.T("Penjimatan")</th></tr></thead>
             <tbody>
                 @foreach (var b in Baris)
                 {
                     <tr>
                         <td>
-                            @if (Pautan is not null) { <a href="@Pautan(b.Kod)">@(b.Nama ?? b.Kod)</a> } else { @(b.Nama ?? b.Kod) }
+                            @if (Pautan is not null) { <a href="@Pautan(b.Kod)">@(B.D(b.Nama) ?? b.Kod)</a> } else { @(B.D(b.Nama) ?? b.Kod) }
                             @if (b.Nama is not null && Pautan is not null) { <span class="label-kecil">@b.Kod</span> }
                         </td>
                         <td>@Label.Nombor(b.Kenderaan)</td>

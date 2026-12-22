@@ -30,8 +30,8 @@
             <dl class="senarai-lesen">
                 @foreach (var k in ahli)
                 {
-                    <dt>@k.Nama</dt>
-                    <dd>@(k.Keterangan ?? "-")</dd>
+                    <dt>@B.D(k.Nama)</dt>
+                    <dd>@(B.D(k.Keterangan) ?? "-")</dd>
                 }
             </dl>
         </section>

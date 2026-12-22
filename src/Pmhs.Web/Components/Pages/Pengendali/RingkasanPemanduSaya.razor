@@ -3,43 +3,43 @@
 @inject PmhsApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Pemandu · PMHS 2.0</PageTitle>
+<PageTitle>@B.T("Pemandu · PMHS 2.0")</PageTitle>
 
 @if (data is null)
 {
-    <h1>Pemandu tidak dijumpai</h1>
-    <p><a href="/pengendali/pemandu">Kembali</a></p>
+    <h1>@B.T("Pemandu tidak dijumpai")</h1>
+    <p><a href="/pengendali/pemandu">@B.T("Kembali")</a></p>
 }
 else
 {
     <div class="tajuk">
         <h1>@data.Ringkasan.Nama</h1>
-        <div class="tindakan"><a href="/pemandu/@Id/kad">Cetak kad QR</a> <a href="/pengendali/pemandu">Kembali</a></div>
+        <div class="tindakan"><a href="/pemandu/@Id/kad">@B.T("Cetak kad QR")</a> <a href="/pengendali/pemandu">@B.T("Kembali")</a></div>
     </div>
-    <p class="kecil">No. KP @data.NoKp</p>
+    <p class="kecil">@B.F("No. KP {0}", data.NoKp)</p>
     <SenaraiRalat Ralat="ralat" />
     <KadRingkasan R="data.Ringkasan" />
 
     <section class="panel">
-        <h2>Penugasan kenderaan</h2>
+        <h2>@B.T("Penugasan kenderaan")</h2>
         @if (data.Penugasan.Count == 0)
         {
-            <p>Belum pernah ditugaskan.</p>
+            <p>@B.T("Belum pernah ditugaskan.")</p>
         }
         else
         {
             <table>
-                <thead><tr><th>Kenderaan</th><th>Mula</th><th>Tamat</th><th>Oleh</th><th></th></tr></thead>
+                <thead><tr><th>@B.T("Kenderaan")</th><th>@B.T("Mula")</th><th>@B.T("Tamat")</th><th>@B.T("Oleh")</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var t in data.Penugasan)
                     {
                         <tr>
-                            <td>@t.NoPendaftaran</td><td>@Label.Masa(t.Mula)</td><td>@(t.Tamat is null ? "Semasa" : Label.Masa(t.Tamat))</td><td>@t.DiciptaOleh</td>
+                            <td>@t.NoPendaftaran</td><td>@Label.Masa(t.Mula)</td><td>@(t.Tamat is null ? B.T("Semasa") : Label.Masa(t.Tamat))</td><td>@t.DiciptaOleh</td>
                             <td>
                                 @if (t.Tamat is null)
                                 {
                                     <form method="post" @formname="@($"tamat-{t.Id}")" @onsubmit="() => TamatAsync(t.Id)" data-enhance="false">
-                                        <AntiforgeryToken /><button type="submit" class="kecil">Tamatkan</button>
+                                        <AntiforgeryToken /><button type="submit" class="kecil">@B.T("Tamatkan")</button>
                                     </form>
                                 }
                             </td>
