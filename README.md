@@ -4,16 +4,16 @@ Skeleton for the PMHS 2.0 hub (APAD). One stack, open source only, aimed at MyGo
 
 | Layer | Choice |
 |---|---|
-| Portal | Blazor Web App (.NET 10, static server rendering for now) |
-| API | ASP.NET Core minimal APIs (.NET 10) |
+| Portal | Blazor Web App (.NET 11, static server rendering for now) |
+| API | ASP.NET Core minimal APIs (.NET 11) |
 | Identity | Keycloak 26: OIDC, realm roles (RBAC), mandatory TOTP 2FA |
-| Database | PostgreSQL 17 + PostGIS + TimescaleDB |
+| Database | PostgreSQL 18 + PostGIS + TimescaleDB |
 | Migrations | Plain SQL in `src/Pmhs.Api/Migrations`, applied by DbUp |
 | CI | GitHub Actions: build, format, vulnerable-package check, integration tests, end-to-end login, image build |
 
 ## Run locally
 
-Needs Docker, the .NET 10 SDK and Python 3.
+Needs Docker, the .NET 11 SDK and Python 3.
 
 ```bash
 docker compose up -d --wait                                   # PostgreSQL :5432, Keycloak :8080, Mosquitto :1883
@@ -36,7 +36,12 @@ Dev/CI service accounts (client credentials, secrets in `keycloak/realm-pmhs.jso
 Keycloak admin console: http://localhost:8080/admin (`admin` / `admin-dev-only`).
 
 If `quay.io` is blocked on your network, use the same Keycloak image from Docker Hub:
-`PMHS_KEYCLOAK_IMAGE=keycloak/keycloak:26.8 docker compose up -d --wait`.
+`PMHS_KEYCLOAK_IMAGE=keycloak/keycloak:26.8.4 docker compose up -d --wait`.
+
+**Databases created before the PostgreSQL 18 upgrade** live in the old volumes (`pgdata`, `kcdata`). Copy them once, with the
+API and portal stopped: `docker compose down` (without `-v`), then `scripts/sandaran/naik_taraf_pg.sh`, then
+`docker compose up -d --wait`. The script compares the row count of every table and leaves the old volumes untouched.
+Skip it to start with an empty database.
 
 Push some sample positions so the dashboard has data:
 
@@ -83,7 +88,7 @@ How it fits together:
 - **Alerts**: overspeed uses the vehicle's limit (its own, else its mode's default, else the
   `amaran.had_laju_tanpa_daftar_kmj` parameter). Since Q2 it must last `amaran.tempoh_laju_berterusan_saat` (10 s)
   before one `LAJU_BERLEBIHAN` alert is raised; see the SF-TB section for the full trigger engine.
-- **Map**: the page loads MapLibre GL JS 5.24.2 (vendored in `wwwroot/lib`, BSD-3-Clause) and polls
+- **Map**: the page loads MapLibre GL JS 6 (vendored in `wwwroot/lib` by `scripts/bina_maplibre.sh`, BSD-3-Clause) and polls
   `/papan-pemuka/data`, which the portal proxies to the API with the user's token, so the browser never holds it.
   Tiles come from `Peta:UrlJubin`. The default is OpenStreetMap's public server, which is fine for development only;
   production on MyGovCloud needs its own tile server.

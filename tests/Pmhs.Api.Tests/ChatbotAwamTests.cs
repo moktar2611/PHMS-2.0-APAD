@@ -15,7 +15,7 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
 {
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         factory.Llm.SetSemula();
         // Every test client is the same visitor (no client IP in the test server), so per-visitor limits are lifted here
@@ -23,7 +23,7 @@ public sealed class ChatbotAwamTests(ApiFactory factory) : IClassFixture<ApiFact
         await SqlAsync("UPDATE tadbir.parameter SET nilai = maksimum WHERE kunci IN ('llm_awam.had_seminit_pelawat', 'llm_awam.had_sehari_pelawat')");
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private HttpClient Awam() => factory.CreateClient();
 

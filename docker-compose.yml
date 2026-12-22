@@ -4,14 +4,14 @@ name: pmhs
 
 services:
   postgres:
-    # PostgreSQL 17 with PostGIS and TimescaleDB preinstalled.
-    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg17}
+    # PostgreSQL 18 with PostGIS and TimescaleDB preinstalled.
+    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg18.7-ts2.32.3}
     environment:
       POSTGRES_DB: pmhs
       POSTGRES_USER: pmhs
       POSTGRES_PASSWORD: pmhs-dev-only
     ports: ["5432:5432"]
-    volumes: [pgdata:/home/postgres/pgdata/data]
+    volumes: [pgdata18:/home/postgres/pgdata/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pmhs -d pmhs"]
       interval: 5s
@@ -19,12 +19,12 @@ services:
       retries: 20
 
   keycloak-db:
-    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg17}
+    image: ${PMHS_POSTGRES_IMAGE:-timescale/timescaledb-ha:pg18.7-ts2.32.3}
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: keycloak-dev-only
-    volumes: [kcdata:/home/postgres/pgdata/data]
+    volumes: [kcdata18:/home/postgres/pgdata/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
       interval: 5s
@@ -32,7 +32,7 @@ services:
       retries: 20
 
   keycloak:
-    image: ${PMHS_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8}
+    image: ${PMHS_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.4}
     command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
@@ -55,7 +55,7 @@ services:
   # MQTT broker for telematics providers (SF-TB). DEV ONLY: anonymous access. Production needs one account per
   # provider and an ACL that limits each to pmhs/telematik/<kod>/#, because PMHS trusts the topic's provider code.
   mosquitto:
-    image: ${PMHS_MQTT_IMAGE:-eclipse-mosquitto:2}
+    image: ${PMHS_MQTT_IMAGE:-eclipse-mosquitto:2.0.23}
     command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
     ports: ["1883:1883"]
     healthcheck:
@@ -70,7 +70,7 @@ services:
   # On a laptop without a GPU use a smaller model (PMHS_LLM_MODEL=qwen2.5:1.5b, and set Llm__ModelLalai to match).
   # Production runs vLLM on a GPU node instead; see docs/pembantu-ai.md.
   ollama:
-    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:latest}
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.25}
     profiles: ["llm"]
     ports: ["11434:11434"]
     volumes: [ollama:/root/.ollama]
@@ -82,7 +82,7 @@ services:
 
   # Downloads the development model once into the ollama volume, then exits.
   ollama-tarik:
-    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:latest}
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.25}
     profiles: ["llm"]
     environment:
       OLLAMA_HOST: http://ollama:11434
@@ -93,7 +93,7 @@ services:
   # Notification e-mails in development (Mailpit, MIT): SMTP on :1025, web inbox on http://localhost:8025.
   #   docker compose --profile emel up -d   and set Emel__Hos=localhost Emel__Port=1025 Emel__Tls=Tiada for the API.
   mailpit:
-    image: ${PMHS_MAILPIT_IMAGE:-axllent/mailpit:latest}
+    image: ${PMHS_MAILPIT_IMAGE:-axllent/mailpit:v1.35.1}
     profiles: ["emel"]
     ports: ["1025:1025", "8025:8025"]
 
@@ -103,7 +103,7 @@ services:
   # Run the API with ProksiTerbalik__Aktif=true ProksiTerbalik__RangkaianDipercayai__0=172.16.0.0/12 so it logs
   # the caller's IP. Routes and limits: deploy/kong/kong.yml.
   kong:
-    image: ${PMHS_KONG_IMAGE:-kong:3.9.1}
+    image: ${PMHS_KONG_IMAGE:-kong:3.9.5}
     profiles: ["gateway"]
     environment:
       KONG_DATABASE: "off"
@@ -125,7 +125,7 @@ services:
   # Grafana http://localhost:3000 (admin / admin-dev-only), dashboard "PMHS 2.0 - Ringkasan operasi".
   # All open source: OpenTelemetry Collector and Prometheus (Apache-2.0), Grafana, Loki and Tempo (AGPL-3.0).
   otel-collector:
-    image: ${PMHS_OTEL_IMAGE:-otel/opentelemetry-collector-contrib:latest}
+    image: ${PMHS_OTEL_IMAGE:-otel/opentelemetry-collector-contrib:0.167.0}
     profiles: ["pemantauan"]
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes: [./deploy/pemantauan/otel-collector.yaml:/etc/otelcol/config.yaml:ro]
@@ -133,7 +133,7 @@ services:
     depends_on: [loki, tempo]
 
   prometheus:
-    image: ${PMHS_PROMETHEUS_IMAGE:-prom/prometheus:latest}
+    image: ${PMHS_PROMETHEUS_IMAGE:-prom/prometheus:v3.17.0}
     profiles: ["pemantauan"]
     volumes:
       - ./deploy/pemantauan/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -141,18 +141,18 @@ services:
     ports: ["9090:9090"]
 
   loki:
-    image: ${PMHS_LOKI_IMAGE:-grafana/loki:latest}
+    image: ${PMHS_LOKI_IMAGE:-grafana/loki:3.7.11}
     profiles: ["pemantauan"]
     command: ["-config.file=/etc/loki/local-config.yaml"]
 
   tempo:
-    image: ${PMHS_TEMPO_IMAGE:-grafana/tempo:latest}
+    image: ${PMHS_TEMPO_IMAGE:-grafana/tempo:3.1.2}
     profiles: ["pemantauan"]
     command: ["-config.file=/etc/tempo.yaml"]
     volumes: [./deploy/pemantauan/tempo.yaml:/etc/tempo.yaml:ro]
 
   grafana:
-    image: ${PMHS_GRAFANA_IMAGE:-grafana/grafana-oss:latest}
+    image: ${PMHS_GRAFANA_IMAGE:-grafana/grafana:13.4.1}
     profiles: ["pemantauan"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
@@ -163,7 +163,9 @@ services:
     ports: ["3000:3000"]
     depends_on: [prometheus, loki, tempo]
 
+# The volume names carry the PostgreSQL major version: a data folder only opens on the version that made it. Data from the
+# PostgreSQL 17 volumes (pgdata, kcdata) is copied over by scripts/sandaran/naik_taraf_pg.sh, which leaves them untouched.
 volumes:
-  pgdata:
-  kcdata:
+  pgdata18:
+  kcdata18:
   ollama:

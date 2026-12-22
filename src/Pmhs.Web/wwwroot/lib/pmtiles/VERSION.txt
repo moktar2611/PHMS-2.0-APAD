@@ -1,0 +1,1 @@
+PMTiles 4.5.0 (BSD-3-Clause), copied from the npm package pmtiles/dist by scripts/bina_maplibre.sh.
