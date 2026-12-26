@@ -106,7 +106,7 @@ HALAMAN_STATIK = [
     "/pentadbiran/pengumuman", "/pentadbiran/penyedia", "/pentadbiran/senarai-kod", "/pentadbiran/status", "/pentadbiran/syarikat",
     "/pentadbiran/zon", "/perancang/urus", "/teksi", "/teksi/kawasan", "/teksi/notifikasi", "/teksi/perjalanan", "/teksi/tarif",
     "/telematik/main-semula", "/telematik/peta-langsung", "/telematik/rakaman", "/pembantu-ai", "/pentadbiran/pembantu-ai",
-    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/kualiti-data", "/pentadbiran/cuti-umum",
+    "/pentadbiran/chatbot-awam", "/pentadbiran/log-eksport", "/pentadbiran/import", "/kualiti-data", "/carian", "/notifikasi/tetapan", "/pentadbiran/cuti-umum",
     "/notifikasi", "/pentadbiran/notifikasi", "/pentadbiran/maklumat-awam", "/pentadbiran/maklumat-awam/soalan-lazim",
     "/pentadbiran/maklumat-awam/talian", "/perancang/rangkaian",
 ]
@@ -486,6 +486,13 @@ def main():
         for url in [f"/api/pemandu/{i}/kad-qr.svg", f"/api/pengendali/pemandu/{i}", f"/api/aplikasi-pemandu/urus/mesej/{i}"]:
             s, d = minta("GET", API + url, op)
             semak(s in (403, 404) or d == [], f"operator GET {url} of another company's driver -> {s}")
+    if asing:
+        # Global search: the other company's vehicle is found by an officer but not by the operator.
+        s, d = minta("GET", f"{API}/api/carian?q={asing[0]}", token_klien("pmhs-pemantau-ujian", "pmhs-pemantau-dev-secret"))
+        semak(s == 200 and any(h["rujukan"] == asing[0] for k in d["kumpulan"] for h in k["hasil"]), f"officer search finds vehicle {asing[0]} ({s})")
+        s, d = minta("GET", f"{API}/api/carian?q={asing[0]}", op)
+        semak(s == 200 and not [h for k in d["kumpulan"] for h in k["hasil"] if h.get("syarikatId") not in (None, "SYK001")],
+              f"operator search for {asing[0]} shows no other company's records ({s})")
     for url in ["/api/pentadbiran/ping", "/api/pemandu", "/api/aduan", "/api/luaran/v1/syarikat/SYK002/prestasi"]:
         s, _ = minta("GET", API + url, op)
         semak(s == 403, f"operator forbidden on {url} ({s})")

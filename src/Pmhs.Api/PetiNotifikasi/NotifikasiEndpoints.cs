@@ -38,6 +38,12 @@ public sealed record JenisNotifikasi
 /// <summary>Emel: also send by e-mail (null keeps the current setting, for older clients).</summary>
 public sealed record JenisNotifikasiMasuk(bool Aktif, string[] Peranan, string Tahap, string? TahapMinimum, string TajukTemplat, string IsiTemplat, bool? Emel = null);
 
+/// <summary>One notification type in "Tetapan notifikasi saya". BolehSenyap is false for KRITIKAL types while notifikasi.kritikal_wajib = 1.</summary>
+public sealed record KeutamaanNotifikasi(string Jenis, string Modul, string Nama, string Keterangan, string Tahap, bool EmelDihantar,
+    bool DalamAplikasi, bool Emel, bool BolehSenyap);
+
+public sealed record KeutamaanMasuk(string Jenis, bool DalamAplikasi, bool Emel);
+
 public sealed record PengumumanDalamanMasuk(string Tajuk, string Isi, string[] Peranan, string? SyarikatId, string Tahap = "MAKLUMAN");
 
 public sealed record NotifikasiDihantar
@@ -75,6 +81,8 @@ public static class NotifikasiEndpoints
         g.MapGet("", Senarai);
         g.MapPost("/{id:long}/dibaca", TandaDibaca);
         g.MapPost("/dibaca-semua", TandaSemuaDibaca);
+        g.MapGet("/keutamaan", Keutamaan);
+        g.MapPut("/keutamaan", SimpanKeutamaan);
 
         admin.MapGet("/notifikasi/jenis", SenaraiJenis);
         admin.MapPut("/notifikasi/jenis/{kod}", KemasKiniJenis);
@@ -117,6 +125,7 @@ public static class NotifikasiEndpoints
             OR (@pemanduId::uuid IS NOT NULL AND 'pemandu' = ANY (n.peranan)
                 AND (n.pemandu_id = @pemanduId OR (n.pemandu_id IS NULL AND (n.syarikat_id IS NULL OR n.syarikat_id = @sykPemandu))))
         )
+        AND NOT notifikasi.disenyapkan(@pengguna, n.jenis, n.tahap, 'APLIKASI')
         """;
 
     private static object Param(Penerima p, int simpanHari, object? tambahan = null)
@@ -191,6 +200,66 @@ public static class NotifikasiEndpoints
             ON CONFLICT DO NOTHING
             """, Param(p, simpan), cancellationToken: ct));
         return TypedResults.Ok(new { ditanda = bil });
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Personal settings: a recipient may turn a type off for the bell/app and for e-mail.
+    // ------------------------------------------------------------------------------------------------
+    public const string KunciKritikalWajib = "notifikasi.kritikal_wajib";
+
+    private static string[] PerananSaya(ClaimsPrincipal user) => PerananPeti.Where(user.IsInRole).ToArray();
+
+    private static async Task<IResult> Keutamaan(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        return TypedResults.Ok(await KeutamaanAsync(conn, user, ct));
+    }
+
+    private static async Task<List<KeutamaanNotifikasi>> KeutamaanAsync(NpgsqlConnection conn, ClaimsPrincipal user, CancellationToken ct)
+    {
+        var wajib = (await ParameterSistem.BacaTetapanAsync(conn, ct)).Integer(KunciKritikalWajib, 1) == 1;
+        var sub = user.FindFirstValue("sub") ?? user.Identity?.Name ?? "";
+        // Only types this user can actually receive: switched on and routed to one of the user's roles.
+        return (await conn.QueryAsync<KeutamaanNotifikasi>(new CommandDefinition("""
+            SELECT j.kod AS Jenis, j.modul AS Modul, j.nama AS Nama, j.keterangan AS Keterangan, j.tahap AS Tahap, j.emel AS EmelDihantar,
+                   coalesce(k.dalam_aplikasi, true) AS DalamAplikasi, coalesce(k.emel, true) AS Emel,
+                   NOT (@wajib AND j.tahap = 'KRITIKAL') AS BolehSenyap
+            FROM notifikasi.jenis j
+            LEFT JOIN notifikasi.keutamaan k ON k.jenis = j.kod AND k.pengguna = @sub
+            WHERE j.aktif AND j.peranan && @peranan::text[]
+            ORDER BY j.modul, j.susunan, j.nama
+            """, new { sub, peranan = PerananSaya(user), wajib }, cancellationToken: ct))).ToList();
+    }
+
+    private static async Task<IResult> SimpanKeutamaan(KeutamaanMasuk[]? masuk, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
+    {
+        if (masuk is null || masuk.Length > 500) return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["keutamaan"] = ["Senarai tidak sah."] });
+        var sub = user.FindFirstValue("sub") ?? user.Identity?.Name ?? "";
+        if (sub.Length == 0) return TypedResults.Forbid();
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var boleh = (await KeutamaanAsync(conn, user, ct)).ToDictionary(k => k.Jenis, StringComparer.Ordinal);
+        var tidakSah = masuk.Where(m => m is null || m.Jenis is null || !boleh.ContainsKey(m.Jenis)).Select(m => m?.Jenis ?? "").Distinct().ToArray();
+        if (tidakSah.Length > 0)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["jenis"] = [$"Jenis notifikasi tidak dikenali atau bukan untuk anda: {string.Join(", ", tidakSah)}"] });
+
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        foreach (var m in masuk.DistinctBy(m => m.Jenis))
+        {
+            // A type that cannot be turned off is always stored as "on"; rows that equal the default are removed.
+            var (apl, emel) = boleh[m.Jenis].BolehSenyap ? (m.DalamAplikasi, m.Emel) : (true, true);
+            if (apl && emel)
+            {
+                await conn.ExecuteAsync(new CommandDefinition("DELETE FROM notifikasi.keutamaan WHERE pengguna = @sub AND jenis = @jenis",
+                    new { sub, jenis = m.Jenis }, tx, cancellationToken: ct));
+                continue;
+            }
+            await conn.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO notifikasi.keutamaan (pengguna, jenis, dalam_aplikasi, emel) VALUES (@sub, @jenis, @apl, @emel)
+                ON CONFLICT (pengguna, jenis) DO UPDATE SET dalam_aplikasi = EXCLUDED.dalam_aplikasi, emel = EXCLUDED.emel, dikemas_kini_pada = now()
+                """, new { sub, jenis = m.Jenis, apl, emel }, tx, cancellationToken: ct));
+        }
+        await tx.CommitAsync(ct);
+        return TypedResults.Ok(await KeutamaanAsync(conn, user, ct));
     }
 
     // ------------------------------------------------------------------------------------------------

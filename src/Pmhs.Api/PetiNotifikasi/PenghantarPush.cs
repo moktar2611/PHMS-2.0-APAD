@@ -129,6 +129,7 @@ public sealed class PenghantarPush(NpgsqlDataSource db, IPosPush pos, ILogger<Pe
     private sealed class Calon
     {
         public long Id { get; init; }
+        public string Jenis { get; init; } = "";
         public string Tajuk { get; init; } = "";
         public string Isi { get; init; } = "";
         public string Tahap { get; init; } = "";
@@ -158,7 +159,7 @@ public sealed class PenghantarPush(NpgsqlDataSource db, IPosPush pos, ILogger<Pe
             int n = 0, hantar = 0, gagal = 0, buang = 0;
 
             var calon = (await conn.QueryAsync<Calon>(new CommandDefinition("""
-                SELECT n.id AS Id, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap, n.syarikat_id AS SyarikatId, n.pemandu_id AS PemanduId
+                SELECT n.id AS Id, n.jenis AS Jenis, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap, n.syarikat_id AS SyarikatId, n.pemandu_id AS PemanduId
                 FROM notifikasi.notifikasi n
                 WHERE 'pemandu' = ANY (n.peranan) AND n.dicipta_pada > now() - interval '1 hour'
                   AND NOT EXISTS (SELECT 1 FROM notifikasi.push_proses p WHERE p.sumber = 'notifikasi' AND p.sumber_id = n.id)
@@ -169,9 +170,10 @@ public sealed class PenghantarPush(NpgsqlDataSource db, IPosPush pos, ILogger<Pe
                 var peranti = (await conn.QueryAsync<Peranti>(new CommandDefinition("""
                     SELECT r.id AS Id, r.token AS Token
                     FROM notifikasi.peranti r JOIN pemandu.pemandu d ON d.id = r.pemandu_id
-                    WHERE (@pemandu::uuid IS NOT NULL AND r.pemandu_id = @pemandu)
-                       OR (@pemandu::uuid IS NULL AND (@syarikat::text IS NULL OR d.syarikat_id = @syarikat))
-                    """, new { pemandu = c.PemanduId, syarikat = c.SyarikatId }, cancellationToken: ct))).ToList();
+                    WHERE ((@pemandu::uuid IS NOT NULL AND r.pemandu_id = @pemandu)
+                       OR (@pemandu::uuid IS NULL AND (@syarikat::text IS NULL OR d.syarikat_id = @syarikat)))
+                      AND NOT notifikasi.disenyapkan(r.pengguna, @jenis, @tahap, 'APLIKASI')
+                    """, new { pemandu = c.PemanduId, syarikat = c.SyarikatId, jenis = c.Jenis, tahap = c.Tahap }, cancellationToken: ct))).ToList();
                 var data = new Dictionary<string, string> { ["jenis"] = "notifikasi", ["id"] = c.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) };
                 var (tajuk, isi) = butiran ? (c.Tajuk, c.Isi) : ("PMHS APAD", "Anda ada notifikasi baharu. Buka aplikasi untuk membaca.");
                 int ok = 0, salah = 0;

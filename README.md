@@ -478,6 +478,12 @@ weather, vehicle sensor status, document scanning, APAD tile server (OSM public 
   operator its own) lists silent vehicles, missing or expiring permits/PUSPAKOM/PSV, drivers never checked with the
   agencies, drivers without a company and companies without vehicles. Job `RINGKASAN_MINGGUAN` sends a weekly summary
   notification to APAD roles and to each operator (bell and e-mail; `ringkasan.*`, `kualiti.*` parameters).
+- **Global search and personal notification settings** (V0026): a search box in the top strip (`/carian`,
+  `GET /api/carian?q=`) finds vehicles, companies, drivers (name or full IC), complaints and bus stops in one go, with
+  each group following its own page's access rules (operators only their own company). Searches that reach drivers or
+  complaints are written to the access log (`CARIAN_SISTEM`). Under Notifikasi > Tetapan notifikasi saya
+  (`/notifikasi/tetapan`) each user can turn a notification type off for the bell/app and for e-mail; KRITIKAL is always
+  sent while `notifikasi.kritikal_wajib` = 1 (`carian.*` parameters, see [docs/operasi.md](docs/operasi.md)).
 - **English**: the BM | EN switch in the top strip (cookie `pmhs_bahasa`, BM default) covers the public pages and every
   signed-in page: page texts, API messages, notifications, code lists, parameters, the live map, exports and the browser
   scripts. The BM text is the key; a text without an entry stays in BM. Text that people typed (names, notes, complaints)

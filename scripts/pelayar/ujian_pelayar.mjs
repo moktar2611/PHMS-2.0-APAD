@@ -105,6 +105,40 @@ console.log("--- phone");
     }
 }
 
+console.log("--- search and notification settings");
+{
+    const p = await halaman(pentadbir);
+    await p.goto(WEB + "/amaran");
+    const href = await p.locator('main a[href^="/telematik/main-semula?no="]').first().getAttribute("href").catch(() => null);
+    const no = href ? new URL(href, WEB).searchParams.get("no") : null;
+    semak(!!no, "a vehicle to search for (demo data)");
+    if (no) {
+        await p.fill("#carian-atas", no.toLowerCase());
+        await Promise.all([p.waitForURL(/\/carian\?q=/), p.press("#carian-atas", "Enter")]);
+        const hasil = p.locator(`[data-testid="carian-kenderaan"] a[href="/telematik/peta-langsung?no=${no}"]`);
+        semak(await hasil.count() === 1, `top-bar search finds ${no}`);
+        if (await hasil.count()) {
+            await Promise.all([p.waitForURL(u => u.href.includes("/telematik/peta-langsung")), hasil.click()]);
+            semak(await p.locator("main canvas.maplibregl-canvas").first().waitFor().then(() => true, () => false), "search result opens the live map");
+        }
+    }
+
+    await p.goto(WEB + "/notifikasi");
+    await Promise.all([p.waitForURL(WEB + "/notifikasi/tetapan"), p.click('main a[href="/notifikasi/tetapan"]')]);
+    const kotak = p.locator('input[name="Aplikasi"]:not([disabled])').first();
+    const jenis = await kotak.getAttribute("value");
+    const sekarang = await kotak.isChecked();
+    const tukar = async nilai => {
+        await p.goto(WEB + "/notifikasi/tetapan");
+        await p.locator(`input[name="Aplikasi"][value="${jenis}"]`).setChecked(nilai);
+        await Promise.all([p.waitForURL(/mesej=/), p.click('[data-testid="borang-keutamaan"] button[type="submit"]')]);
+    };
+    await tukar(!sekarang);
+    semak(await p.locator(`input[name="Aplikasi"][value="${jenis}"]`).isChecked() === !sekarang, `notification setting for ${jenis} is saved`);
+    await tukar(sekarang);
+    semak(await p.locator('input[name="Aplikasi"][disabled]').count() > 0, "critical notification types cannot be turned off");
+}
+
 console.log("--- settings and refusals");
 {
     const p = await halaman(pentadbir);

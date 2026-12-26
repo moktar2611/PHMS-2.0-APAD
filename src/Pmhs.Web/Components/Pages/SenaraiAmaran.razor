@@ -49,7 +49,7 @@ else
                         <td><NamaKod Kategori="jenis_amaran" Kod="@a.Jenis" Lalai="@Label.JenisAmaran(a.Jenis)" /></td>
                         <td><NamaKod Kategori="tahap_amaran" Kod="@a.Tahap" Lalai="@Label.Tahap(a.Tahap)" /></td>
                         <td>@B.D(a.Mesej) @if (a.Sumber != "PMHS") { <span class="label-kecil" title="@B.T("Dikesan oleh peranti penyedia")">@a.Sumber</span> }</td>
-                        <td><a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? B.T("Jejak ±5 minit") : B.T("Playback hentaman"))</a></td>
+                        <td>@if (a.RakamanId is null && a.NoPendaftaran == "-") { <span class="kecil">—</span> } else { <a href="@Label.PautanMainSemula(a)">@(a.RakamanId is null ? B.T("Jejak ±5 minit") : B.T("Playback hentaman"))</a> }</td>
                         @if (ai)
                         {
                             <td><a href="/pembantu-ai/insiden/@a.Id"><Ikon Nama="ai" /> @B.T("Ringkasan punca")</a></td>

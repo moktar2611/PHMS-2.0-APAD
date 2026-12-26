@@ -7,6 +7,7 @@
 
 <div class="tajuk">
     <h1>@B.T("Notifikasi")</h1>
+    <a class="butang" href="/notifikasi/tetapan">@B.T("Tetapan notifikasi saya")</a>
     @if (data.BelumDibaca > 0)
     {
         <form method="post" @formname="tanda-semua" @onsubmit="TandaSemuaAsync" data-enhance="false">

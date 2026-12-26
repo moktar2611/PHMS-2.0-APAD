@@ -14,7 +14,7 @@ public static partial class TerjemahanEn
     public static IReadOnlyDictionary<string, string> Teks => Semua.Value;
 
     private static FrozenDictionary<string, string> Gabung() =>
-        Staf.Concat(Awam).DistinctBy(kv => kv.Key).ToFrozenDictionary(StringComparer.Ordinal);
+        Staf.Concat(Awam).Concat(Carian).DistinctBy(kv => kv.Key).ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly Dictionary<string, string> Awam = new(StringComparer.Ordinal)
     {

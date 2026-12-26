@@ -66,6 +66,17 @@ a:hover { color: var(--biru-gelap); }
 .jalur-atas .tarikh { text-transform: uppercase; letter-spacing: .03em; }
 .jalur-atas .who { font-weight: 600; }
 .jalur-atas form { margin: 0; }
+/* Global search in the top strip. */
+.jalur-atas .carian-atas { display: inline-flex; align-items: stretch; }
+.jalur-atas .carian-atas input { width: 15rem; max-width: 46vw; font: inherit; font-size: .8rem; padding: .25rem .5rem; border: 1px solid rgba(255,255,255,.6); border-right: none; border-radius: 3px 0 0 3px; background: #fff; color: var(--teks, #1a1a1a); }
+.jalur-atas .carian-atas button { display: inline-flex; align-items: center; padding: .2rem .45rem; border: 1px solid rgba(255,255,255,.6); border-radius: 0 3px 3px 0; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+.jalur-atas .carian-atas button:hover, .jalur-atas .carian-atas button:focus-visible { background: rgba(255,255,255,.3); }
+.jalur-atas .carian-atas svg { width: 1rem; height: 1rem; fill: currentColor; }
+.senarai-carian { list-style: none; margin: 0; padding: 0; }
+.senarai-carian li { padding: .45rem 0; border-bottom: 1px solid var(--garis, #e3e8ef); }
+.senarai-carian li:last-child { border-bottom: none; }
+/* Personal notification settings. */
+.jadual-keutamaan td.pilih, .jadual-keutamaan th.pilih { text-align: center; width: 7rem; }
 .jalur-atas a { color: #fff; }
 .butang-gelap, .jalur-atas button.butang-gelap { background: #0b0f1f; color: #fff; border: none; border-radius: 3px; padding: .3rem .8rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; text-decoration: none; cursor: pointer; }
 .butang-gelap:hover { background: #000; color: #fff; }
