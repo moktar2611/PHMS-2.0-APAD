@@ -1,0 +1,131 @@
+@page "/carian"
+@attribute [Authorize(Roles = Label.StafPmhs)]
+@inject PmhsApiClient Api
+
+<PageTitle>@B.T("Carian · PMHS 2.0")</PageTitle>
+
+<h1>@B.T("Carian")</h1>
+
+<form method="get" class="penapis" role="search" data-enhance="false">
+    <label>@B.T("No. pendaftaran, syarikat, nama pemandu, no. KP, no. rujukan aduan atau hentian")
+        <input type="search" name="q" value="@Q" maxlength="100" autofocus data-testid="carian-input" />
+    </label>
+    <button type="submit">@B.T("Cari")</button>
+</form>
+
+@if (ralat is not null)
+{
+    <p class="notis ralat" role="alert">@ralat</p>
+}
+else if (jawapan is null)
+{
+    <p class="bantuan">@B.T("Satu kotak untuk semua rekod. Carian yang melibatkan pemandu atau aduan direkodkan dalam log capaian data peribadi.")</p>
+}
+else if (jawapan.Q.Length < jawapan.AksaraMinimum)
+{
+    <p class="bantuan">@B.F("Taip sekurang-kurangnya {0} aksara.", jawapan.AksaraMinimum)</p>
+}
+else if (jawapan.Kumpulan.Count == 0)
+{
+    <p class="notis" data-testid="carian-kosong">@B.F("Tiada rekod sepadan dengan \"{0}\".", jawapan.Q)</p>
+}
+else
+{
+    <p class="bantuan" data-testid="carian-ringkasan">@B.F("{0} hasil bagi \"{1}\".", jawapan.Kumpulan.Sum(k => k.Hasil.Count), jawapan.Q)</p>
+    @foreach (var k in jawapan.Kumpulan)
+    {
+        <section class="panel" id="@k.Kod.ToLowerInvariant()" data-testid="carian-@k.Kod.ToLowerInvariant()">
+            <h2>@Tajuk(k.Kod) (@k.Hasil.Count@(k.Lebih ? "+" : ""))</h2>
+            <ul class="senarai-carian">
+                @foreach (var h in k.Hasil)
+                {
+                    <li>
+                        <a href="@Pautan(k.Kod, h)"><strong>@h.Tajuk</strong></a>
+                        @if (!string.IsNullOrEmpty(h.Keterangan)) { <span class="kecil"> · @B.D(h.Keterangan)</span> }
+                        @if (k.Kod != "SYARIKAT" && h.SyarikatId is not null) { <span class="kecil"> · @h.SyarikatId</span> }
+                        @foreach (var (teks, url) in PautanLain(k.Kod, h))
+                        {
+                            <span class="kecil"> · <a href="@url">@teks</a></span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (k.Lebih)
+            {
+                <p class="bantuan">@B.T("Lebih banyak rekod sepadan. Taip carian yang lebih tepat atau buka senarai penuh.")
+                    @if (SenaraiPenuh(k.Kod) is { } penuh) { <a href="@penuh">@B.T("Senarai penuh")</a> }
+                </p>
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [SupplyParameterFromQuery] public string? Q { get; set; }
+
+    private JawapanCarianSistem? jawapan;
+    private string? ralat;
+
+    private bool Pentadbir => HttpContext?.User.IsInRole(Label.PentadbirSistem) == true;
+    private bool Pengendali => HttpContext?.User.IsInRole(Label.PengendaliSyarikat) == true && !Pegawai;
+    private bool Pegawai => Label.PegawaiApad.Split(',').Any(r => HttpContext?.User.IsInRole(r) == true);
+    private bool UrusAduan => Label.UrusAduan.Split(',').Any(r => HttpContext?.User.IsInRole(r) == true);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Q)) return;
+        try
+        {
+            jawapan = await Api.CarianAsync(Q.Trim());
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            ralat = B.T("Sesi anda telah tamat. Sila log keluar dan log masuk semula.");
+        }
+        catch (HttpRequestException)
+        {
+            ralat = B.T("Carian tidak dapat dijalankan sekarang.");
+        }
+    }
+
+    private string Tajuk(string kod) => kod switch
+    {
+        "KENDERAAN" => B.T("Kenderaan"),
+        "SYARIKAT" => B.T("Syarikat"),
+        "PEMANDU" => B.T("Pemandu"),
+        "ADUAN" => B.T("Aduan awam"),
+        "HENTIAN" => B.T("Hentian bas"),
+        _ => kod,
+    };
+
+    private static string E(string s) => Uri.EscapeDataString(s);
+
+    private string Pautan(string kod, HasilCarianSistem h) => kod switch
+    {
+        "KENDERAAN" => "/telematik/peta-langsung?no=" + E(h.Rujukan),
+        "SYARIKAT" => Pentadbir ? "/pentadbiran/syarikat?edit=" + E(h.Rujukan) : "/kualiti-data" + (Pengendali ? "" : "?syarikat=" + E(h.Rujukan)),
+        "PEMANDU" => Pengendali ? "/pengendali/pemandu/" + E(h.Rujukan) : "/pemandu/" + E(h.Rujukan),
+        "ADUAN" => UrusAduan ? "/aduan/" + E(h.Rujukan) : "/pengendali/aduan",
+        "HENTIAN" => "/bas/hentian?carian=" + E(h.Rujukan),
+        _ => "#",
+    };
+
+    private IEnumerable<(string Teks, string Url)> PautanLain(string kod, HasilCarianSistem h)
+    {
+        if (kod == "KENDERAAN")
+        {
+            yield return (B.T("Main semula"), "/telematik/main-semula?no=" + E(h.Rujukan));
+            if (Pentadbir) yield return (B.T("Rekod kenderaan"), "/pentadbiran/kenderaan?carian=" + E(h.Rujukan));
+        }
+    }
+
+    private string? SenaraiPenuh(string kod) => kod switch
+    {
+        "KENDERAAN" when Pentadbir => "/pentadbiran/kenderaan?carian=" + E(jawapan!.Q),
+        "PEMANDU" when Pegawai => "/pemandu?carian=" + E(jawapan!.Q),
+        "ADUAN" when UrusAduan => "/aduan?carian=" + E(jawapan!.Q),
+        "HENTIAN" => "/bas/hentian?carian=" + E(jawapan!.Q),
+        _ => null,
+    };
+}

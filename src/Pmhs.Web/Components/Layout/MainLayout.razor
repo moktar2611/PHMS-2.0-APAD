@@ -21,6 +21,15 @@
         <span class="ruang"></span>
         <AuthorizeView>
             <Authorized>
+                @if (Label.StafPmhs.Split(',').Any(context.User.IsInRole))
+                {
+                    @* Global search (Carian): plain GET form, works without scripts. *@
+                    <form class="carian-atas" method="get" action="/carian" role="search" data-enhance="false">
+                        <label for="carian-atas" class="sr-only">@B.T("Carian")</label>
+                        <input id="carian-atas" type="search" name="q" maxlength="100" placeholder="@B.T("Cari kenderaan, pemandu, aduan…")" />
+                        <button type="submit" aria-label="@B.T("Cari")"><Ikon Nama="cari" /></button>
+                    </form>
+                }
                 @if (AdaPeti(context.User))
                 {
                     @* Notification bell (js/notifikasi.js). data-permanent keeps it, and its state, across enhanced navigation. *@

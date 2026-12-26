@@ -237,3 +237,17 @@ Pentadbiran > Import data pukal (`/pentadbiran/import`, admins only; API `POST /
   copy; admins can send the current week's summary from the Kualiti data page. Deployment setting
   `Ringkasan:Aktif=false` stops the job (tests use it).
 
+## Global search and personal notification settings
+
+- `GET /api/carian?q=` (portal: the box in the top strip and `/carian`) searches five groups at once and returns up to
+  `carian.had_kumpulan` hits per group once the text has `carian.aksara_minimum` characters. Vehicles match on the plate
+  (spaces and dashes ignored), companies on name, id or licence number, drivers on name or an exact 12-digit IC (hashed
+  index, the IC is never returned), complaints on reference or plate, stops on code or name.
+- Access follows each group's own page: drivers only for roles that may open driver profiles, complaints only for
+  complaint handlers; an operator gets its own company's vehicles, drivers and complaints. A search by a role that can
+  see drivers or complaints writes `CARIAN_SISTEM` to the audit log (skipped when `audit.log_capaian` = 0).
+- Table `notifikasi.keutamaan` holds each user's opt-outs (by token `sub`). Function `notifikasi.disenyapkan()` is used by
+  the inbox, the driver-app push sender and (as a set) the e-mail sender, so all three agree. Administrators still decide
+  who receives a type; a user can only switch off what they receive. Notifications at level KRITIKAL ignore the opt-out
+  while `notifikasi.kritikal_wajib` = 1 (GUESS: yes).
+

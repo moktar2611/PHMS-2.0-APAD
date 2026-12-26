@@ -76,6 +76,7 @@ public sealed class PenghantarEmel(
     private sealed class Calon
     {
         public long Id { get; init; }
+        public string Jenis { get; init; } = "";
         public string Tajuk { get; init; } = "";
         public string Isi { get; init; } = "";
         public string Tahap { get; init; } = "";
@@ -125,7 +126,7 @@ public sealed class PenghantarEmel(
     {
         // Only recent notifications: switching e-mail on must not mail out a backlog.
         var calon = (await conn.QueryAsync<Calon>(new CommandDefinition("""
-            SELECT n.id AS Id, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap, n.pautan_pegawai AS PautanPegawai,
+            SELECT n.id AS Id, n.jenis AS Jenis, n.tajuk AS Tajuk, n.isi AS Isi, n.tahap AS Tahap, n.pautan_pegawai AS PautanPegawai,
                    n.pautan_pengendali AS PautanPengendali, n.peranan AS Peranan, n.syarikat_id AS SyarikatId
             FROM notifikasi.notifikasi n
             JOIN notifikasi.jenis j ON j.kod = n.jenis
@@ -137,6 +138,10 @@ public sealed class PenghantarEmel(
         if (calon.Count == 0) return (0, 0);
 
         var cache = new Dictionary<string, IReadOnlyList<Pengguna>>(StringComparer.Ordinal);
+        // Users who turned e-mail off for a type (Tetapan notifikasi saya). KRITIKAL is checked per notification below.
+        var wajib = (await ParameterSistem.BacaTetapanAsync(conn, ct)).Integer(NotifikasiEndpoints.KunciKritikalWajib, 1) == 1;
+        var senyap = (await conn.QueryAsync<(string Pengguna, string Jenis)>(new CommandDefinition(
+            "SELECT pengguna, jenis FROM notifikasi.keutamaan WHERE NOT emel", cancellationToken: ct))).ToHashSet();
         var diatur = 0;
         foreach (var c in calon)
         {
@@ -148,6 +153,7 @@ public sealed class PenghantarEmel(
                 foreach (var u in pengguna)
                 {
                     if (!u.Aktif || string.IsNullOrWhiteSpace(u.Emel)) continue;
+                    if (senyap.Contains((u.Id, c.Jenis)) && !(wajib && c.Tahap == "KRITIKAL")) continue;
                     if (!semuaSyarikat && c.SyarikatId is not null && u.SyarikatId != c.SyarikatId) continue;
                     if (!semuaSyarikat && u.SyarikatId is null) continue;
                     penerima.TryAdd(u.Emel.Trim(), ($"{u.NamaPertama} {u.NamaAkhir}".Trim(), peranan));

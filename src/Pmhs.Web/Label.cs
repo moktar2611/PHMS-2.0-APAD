@@ -421,6 +421,7 @@ public static class Label
         ("CUTI_UMUM_DIPADAM", "Cuti umum dipadam"),
         ("ADUAN_DILIHAT", "Butiran aduan dibuka (capaian data peribadi)"),
         ("CARIAN_PEMANDU", "Carian pemandu (capaian data peribadi)"),
+        ("CARIAN_SISTEM", "Carian sistem (capaian data peribadi)"),
         ("PEMANDU_DICIPTA", "Pemandu didaftarkan"),
         ("PEMANDU_DIKEMAS_KINI", "Pemandu dikemas kini"),
         ("PEMANDU_DISEGERAK_AGENSI", "Data agensi pemandu disegarkan"),

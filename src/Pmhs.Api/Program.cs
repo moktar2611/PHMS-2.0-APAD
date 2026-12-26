@@ -360,6 +360,7 @@ app.MapKarbon(pentadbiran);
 app.MapPeranti();
 app.MapEksport(pentadbiran);
 app.MapKualitiData();
+app.MapCarian();
 app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 
 app.Run();

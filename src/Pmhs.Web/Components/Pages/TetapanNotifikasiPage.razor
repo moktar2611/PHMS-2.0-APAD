@@ -1,0 +1,104 @@
+@page "/notifikasi/tetapan"
+@attribute [Authorize(Roles = "pentadbir-sistem,pegawai-bppp,pegawai-bat,pegawai-uppl,pengendali-syarikat,pemandu")]
+@inject PmhsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@B.T("Tetapan notifikasi saya · PMHS 2.0")</PageTitle>
+
+<div class="tajuk">
+    <h1>@B.T("Tetapan notifikasi saya")</h1>
+    <a class="butang" href="/notifikasi">@B.T("Kembali ke notifikasi")</a>
+</div>
+
+<p>@B.T("Pilih jenis notifikasi yang anda mahu terima. Pentadbir menentukan siapa yang menerima setiap jenis; di sini anda hanya boleh mematikan jenis yang tidak berkaitan dengan tugas anda. Notifikasi bertahap kritikal sentiasa dihantar.")</p>
+
+<Notis Mesej="@Mesej" />
+@foreach (var r in ralat)
+{
+    <div class="notis ralat" role="alert">@r</div>
+}
+
+@if (senarai.Count == 0)
+{
+    <p class="kecil">@B.T("Tiada jenis notifikasi dihantar kepada peranan anda sekarang.")</p>
+}
+else
+{
+    <form method="post" @formname="keutamaan" @onsubmit="SimpanAsync" data-enhance="false" data-testid="borang-keutamaan">
+        <AntiforgeryToken />
+        @foreach (var kumpulan in senarai.GroupBy(k => k.Modul))
+        {
+            <section class="panel">
+                <h2>@B.D(kumpulan.Key)</h2>
+                <div class="jadual-skrol">
+                    <table class="jadual-keutamaan">
+                        <thead><tr><th>@B.T("Jenis")</th><th class="pilih">@B.T("Loceng & aplikasi")</th><th class="pilih">@B.T("E-mel")</th></tr></thead>
+                        <tbody>
+                            @foreach (var k in kumpulan)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="hidden" name="Jenis" value="@k.Jenis" />
+                                        <strong>@B.D(k.Nama)</strong>
+                                        <div class="kecil">@B.D(k.Keterangan)</div>
+                                        @if (!k.BolehSenyap) { <div class="kecil">@B.T("Kritikal: tidak boleh dimatikan.")</div> }
+                                    </td>
+                                    <td class="pilih">
+                                        <input type="checkbox" name="Aplikasi" value="@k.Jenis" checked="@k.DalamAplikasi" disabled="@(!k.BolehSenyap)"
+                                               aria-label="@($"{B.D(k.Nama)}: {B.T("Loceng & aplikasi")}")" />
+                                    </td>
+                                    <td class="pilih">
+                                        @if (k.EmelDihantar)
+                                        {
+                                            <input type="checkbox" name="Emel" value="@k.Jenis" checked="@k.Emel" disabled="@(!k.BolehSenyap)"
+                                                   aria-label="@($"{B.D(k.Nama)}: {B.T("E-mel")}")" />
+                                        }
+                                        else
+                                        {
+                                            <span class="kecil" title="@B.T("Jenis ini tidak dihantar melalui e-mel.")">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+        <button type="submit">@B.T("Simpan tetapan")</button>
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Mesej { get; set; }
+    [SupplyParameterFromForm(FormName = "keutamaan", Name = "Jenis")] public string[]? JenisMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "keutamaan", Name = "Aplikasi")] public string[]? AplikasiMasuk { get; set; }
+    [SupplyParameterFromForm(FormName = "keutamaan", Name = "Emel")] public string[]? EmelMasuk { get; set; }
+
+    private IReadOnlyList<KeutamaanNotifikasi> senarai = [];
+    private IReadOnlyList<string> ralat = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        senarai = await Api.KeutamaanNotifikasiAsync();
+    }
+
+    private async Task SimpanAsync()
+    {
+        // An unticked box is not posted at all, so every type shown is listed in a hidden field.
+        var apl = (AplikasiMasuk ?? []).ToHashSet(StringComparer.Ordinal);
+        var emel = (EmelMasuk ?? []).ToHashSet(StringComparer.Ordinal);
+        var semasa = senarai.ToDictionary(k => k.Jenis, StringComparer.Ordinal);
+        var masuk = (JenisMasuk ?? []).Where(semasa.ContainsKey).Distinct()
+            // A type not sent by e-mail has no e-mail box; keep its stored choice.
+            .Select(j => new KeutamaanMasuk(j, apl.Contains(j), semasa[j].EmelDihantar ? emel.Contains(j) : semasa[j].Emel))
+            .ToList();
+        var h = await Api.SimpanKeutamaanNotifikasiAsync(masuk);
+        if (!h.Berjaya)
+        {
+            ralat = h.Ralat;
+            return;
+        }
+        Nav.NavigateTo("/notifikasi/tetapan?mesej=" + Uri.EscapeDataString(B.T("Tetapan notifikasi disimpan.")));
+    }
+}
