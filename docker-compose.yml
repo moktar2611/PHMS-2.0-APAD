@@ -70,7 +70,7 @@ services:
   # On a laptop without a GPU use a smaller model (PMHS_LLM_MODEL=qwen2.5:1.5b, and set Llm__ModelLalai to match).
   # Production runs vLLM on a GPU node instead; see docs/pembantu-ai.md.
   ollama:
-    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.25}
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.26}
     profiles: ["llm"]
     ports: ["11434:11434"]
     volumes: [ollama:/root/.ollama]
@@ -82,7 +82,7 @@ services:
 
   # Downloads the development model once into the ollama volume, then exits.
   ollama-tarik:
-    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.25}
+    image: ${PMHS_OLLAMA_IMAGE:-ollama/ollama:0.40.26}
     profiles: ["llm"]
     environment:
       OLLAMA_HOST: http://ollama:11434
